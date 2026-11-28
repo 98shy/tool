@@ -108,14 +108,14 @@ function applySnapshot(next) {
   }
 }
 
-function connectLive() {
+function connectLive(openStatus = "실시간 공유 중") {
   if (!room || liveSocket) return;
   const url = new URL(api + "/room/live");
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   const socket = new WebSocket(url, ["bingo-v1", room]);
   liveSocket = socket;
   socket.addEventListener("open", () => {
-    if (liveSocket === socket) status.textContent = "실시간 공유 중";
+    if (liveSocket === socket) status.textContent = openStatus;
   });
   socket.addEventListener("message", ({ data }) => {
     if (liveSocket !== socket) return;
@@ -419,24 +419,37 @@ setupForm.addEventListener("submit", (event) => {
   setup.close();
 });
 
+function shareNotice(copied) {
+  return copied
+    ? "공유 링크를 복사했습니다. 링크를 받은 사람은 함께 편집할 수 있습니다."
+    : "공유 방이 열렸습니다. 주소창의 링크를 복사해 주세요.";
+}
+
 share.addEventListener("click", async () => {
   if (!api || !board || connecting || pending) return;
   connecting = true;
   share.disabled = true;
   workspace.inert = true;
   try {
+    const invite = new URL(location.pathname, location.origin);
+    let token = room;
     if (!room) {
-      const { token } = await request("/rooms", "POST", board);
+      ({ token } = await request("/rooms", "POST", board));
       if (!roomPattern.test(token)) throw new Error("Invalid room token");
-      setRoom(token);
-      board.revision = 0;
-      connectLive();
     }
+    invite.hash = new URLSearchParams({ room: token }).toString();
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(location.href);
-      status.textContent = "공유 링크를 복사했습니다. 링크를 받은 사람은 함께 편집할 수 있습니다.";
+      await navigator.clipboard.writeText(invite.href);
+      copied = true;
     } catch {
-      status.textContent = "공유 방이 열렸습니다. 주소창의 링크를 복사해 주세요.";
+      // The shared board still opens and its address can be copied manually.
+    }
+    if (!room) {
+      invite.searchParams.set("share-copy", copied ? "1" : "0");
+      location.replace(invite);
+    } else {
+      status.textContent = shareNotice(copied);
     }
   } catch {
     status.textContent = "공유 방을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
@@ -448,6 +461,13 @@ share.addEventListener("click", async () => {
 });
 
 if (requestedRoom) {
+  const url = new URL(location.href);
+  const copyResult = url.searchParams.get("share-copy");
+  if (copyResult !== null) {
+    url.searchParams.delete("share-copy");
+    history.replaceState(null, "", url);
+  }
+  const notice = copyResult === null ? "" : shareNotice(copyResult === "1");
   connecting = true;
   status.textContent = "공유 빙고판을 여는 중…";
   try {
@@ -456,8 +476,8 @@ if (requestedRoom) {
     const next = await request("/room");
     if (!validBoard(next)) throw new Error("Invalid board");
     mount(next);
-    status.textContent = "공유 중 · 이 링크를 가진 사람이 함께 편집할 수 있습니다.";
-    connectLive();
+    status.textContent = notice || "공유 중 · 이 링크를 가진 사람이 함께 편집할 수 있습니다.";
+    connectLive(notice || undefined);
   } catch {
     room = "";
     status.textContent = "공유 빙고판을 열 수 없습니다. 링크를 확인하거나 새 판을 만들어 주세요.";
