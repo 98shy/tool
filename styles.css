@@ -34,6 +34,19 @@ button { color: inherit; }
 
 .app-shell { width: min(1480px, 100%); margin: 0 auto; padding: 28px 36px 20px; }
 
+.hero,
+.toolbar,
+.search-wrap input,
+.mixer-record,
+.mixer-card,
+.history-page__header,
+.history-summary,
+.history-card,
+.memo-page__header,
+.memo-card,
+.memo-format-toolbar,
+.memo-editor { border-radius: 6px; }
+
 .category-home { min-height: 100vh; }
 .category-home__shell {
   width: min(1120px, calc(100% - 32px));
@@ -185,7 +198,6 @@ button { color: inherit; }
   background-size: cover, cover;
   background-repeat: no-repeat;
   border: 1px solid rgba(227, 185, 93, 0.28);
-  border-radius: 4px;
   box-shadow: var(--shadow);
 }
 
@@ -302,7 +314,6 @@ button { color: inherit; }
   color: var(--ink);
   background: var(--surface);
   border: 1px solid #cec8bc;
-  border-radius: 2px;
   outline: none;
   transition: border-color 160ms, box-shadow 160ms;
 }
@@ -847,7 +858,6 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
     repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--memo-line-height) - 1px), rgba(104, 116, 123, .13) var(--memo-line-height)),
     var(--surface);
   border: 1px solid #cec8bc;
-  border-radius: 2px;
   outline: none;
   font-family: var(--memo-font-family);
   font-size: var(--memo-font-size);
