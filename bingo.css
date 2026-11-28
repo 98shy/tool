@@ -17,7 +17,13 @@
 .bingo-button:disabled { opacity: .48; cursor: default; }
 .bingo-button--accent { background: #e5b56a; color: #24190f; border-color: #e5b56a; }
 .bingo-button--accent:hover:not(:disabled) { background: #f3d298; }
-.bingo-new-board { min-width: 112px; min-height: 44px; padding-inline: 18px; font-size: 16px; }
+.bingo-header .bingo-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 434px);
+}
+.bingo-header .bingo-button { min-height: 44px; padding-inline: 6px; font-size: clamp(12px, 3.5vw, 16px); white-space: nowrap; }
+#newBoard { grid-column: 3; }
 .bingo-status { min-height: 23px; margin: 8px 0; color: var(--muted); font-size: 13px; }
 .bingo-workspace { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.32fr); align-items: start; gap: 16px; }
 .bingo-board-column { display: grid; gap: 10px; min-width: 0; }

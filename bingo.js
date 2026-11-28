@@ -465,12 +465,17 @@ if (requestedRoom) {
     connecting = false;
   }
 } else {
+  const url = new URL(location.href);
+  const createNew = url.searchParams.get("new") === "1";
+  if (createNew) {
+    url.searchParams.delete("new");
+    history.replaceState(null, "", url);
+  }
   const saved = storedBoard();
   if (saved) {
     mount(saved);
     status.textContent = "이 브라우저에 저장됨";
-  } else {
-    openSetup();
   }
+  if (createNew || !saved) openSetup();
 }
 if (api) setInterval(sync, 2500);
