@@ -4,12 +4,16 @@
 }
 .bingo-shell {
   --bingo-available: max(96px, calc(100svh - 200px));
-  --bingo-layout-columns: minmax(0, .88fr) minmax(0, 1.32fr);
+  --bingo-header-inset: 30px;
   width: min(1420px, calc(100% - 32px));
   margin-inline: auto;
-  padding-block: 22px;
+  padding-bottom: 22px;
 }
-.bingo-header, .bingo-workspace { display: grid; grid-template-columns: var(--bingo-layout-columns); gap: 16px; }
+.bingo-header {
+  display: grid;
+  grid-template-rows: minmax(var(--bingo-header-inset), 1fr) auto minmax(var(--bingo-header-inset), 1fr);
+  align-items: center;
+}
 .bingo-panel-heading, .bingo-actions { display: flex; align-items: center; gap: 10px; }
 .bingo-panel-heading { justify-content: space-between; }
 .bingo-actions { flex-wrap: wrap; }
@@ -20,15 +24,15 @@
 .bingo-button--accent:hover:not(:disabled) { background: #f3d298; }
 .bingo-header .bingo-actions {
   display: grid;
-  grid-column: -2 / -1;
+  grid-row: 2;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  justify-self: center;
+  justify-self: end;
   width: min(100%, 434px);
 }
 .bingo-header .bingo-button { min-height: 44px; padding-inline: 6px; font-size: clamp(12px, 3.5vw, 16px); white-space: nowrap; }
 #newBoard { grid-column: 3; }
-.bingo-status { min-height: 23px; margin: 8px 0; color: var(--muted); font-size: 13px; }
-.bingo-workspace { align-items: start; }
+.bingo-status { grid-row: 3; margin: 0; padding-block: 3px; color: var(--muted); font-size: 13px; }
+.bingo-workspace { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.32fr); align-items: start; gap: 16px; }
 .bingo-board-column { display: grid; gap: 10px; min-width: 0; }
 .bingo-panel { min-width: 0; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
 .bingo-panel-heading { margin-bottom: 12px; }
@@ -156,11 +160,11 @@
 .bingo-button--done[aria-pressed="true"] { color: #8c2d24; border-color: #c97a71; background: #f9dfd9; }
 .bingo-button--missionDone[aria-pressed="true"] { color: #69470f; border-color: #b08037; background: #faeac5; }
 .bingo-dialog { width: min(390px, calc(100% - 32px)); padding: 22px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
-.bingo-dialog::backdrop { background: #0009; }
+.bingo-dialog::backdrop { background: rgb(0 0 0 / .72); }
 .bingo-size { margin-block: 14px; }
 .bingo-dialog .bingo-actions { justify-content: flex-end; }
 @media (max-width: 850px) {
-  .bingo-shell { --bingo-layout-columns: minmax(0, 1fr); }
+  .bingo-workspace { grid-template-columns: minmax(0, 1fr); }
   .bingo-editor { max-height: none; }
 }
 @container (max-width: 460px) {
@@ -169,6 +173,6 @@
   .bingo-mission-group .bingo-button--missionDone { justify-self: end; }
 }
 @media (max-width: 430px) {
-  .bingo-shell { width: calc(100% - 20px); padding-block: 14px; }
+  .bingo-shell { --bingo-header-inset: 27px; width: calc(100% - 20px); padding-bottom: 14px; }
   .bingo-panel { padding: 9px; }
 }
