@@ -16,6 +16,8 @@ const reset = $("resetBingoCells");
 const status = $("bingoStatus");
 const roomPattern = /^[a-f0-9]{48}$/;
 const requestedRoom = new URLSearchParams(location.hash.slice(1)).get("room");
+const textDrafts = new Map();
+const composingInputs = new WeakSet();
 let room = "";
 let board = null;
 let editorRows = [];
@@ -24,6 +26,8 @@ let queue = Promise.resolve();
 let pending = 0;
 let connecting = false;
 let polling = false;
+let liveSocket = null;
+let reconnectTimer;
 
 function drawLines(lines) {
   const bounds = grid.getBoundingClientRect();
@@ -66,6 +70,12 @@ function saveLocalBoard() {
 }
 
 function setRoom(token) {
+  clearTimeout(reconnectTimer);
+  const previousSocket = liveSocket;
+  liveSocket = null;
+  previousSocket?.close();
+  for (const draft of textDrafts.values()) clearTimeout(draft.timer);
+  textDrafts.clear();
   room = token;
   const url = new URL(location.href);
   url.hash = token ? new URLSearchParams({ room: token }).toString() : "";
@@ -89,6 +99,39 @@ async function request(path, method = "GET", payload) {
     throw error;
   }
   return response.json();
+}
+
+function applySnapshot(next) {
+  if (validBoard(next) && next.revision > board.revision) {
+    board = next;
+    draw();
+  }
+}
+
+function connectLive() {
+  if (!room || liveSocket) return;
+  const url = new URL(api + "/room/live");
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  const socket = new WebSocket(url, ["bingo-v1", room]);
+  liveSocket = socket;
+  socket.addEventListener("open", () => {
+    if (liveSocket === socket) status.textContent = "실시간 공유 중";
+  });
+  socket.addEventListener("message", ({ data }) => {
+    if (liveSocket !== socket) return;
+    try {
+      applySnapshot(JSON.parse(data));
+    } catch {
+      socket.close();
+    }
+  });
+  socket.addEventListener("close", () => {
+    if (liveSocket !== socket) return;
+    liveSocket = null;
+    status.textContent = "실시간 연결을 다시 시도하는 중…";
+    sync();
+    reconnectTimer = setTimeout(connectLive, 3000);
+  });
 }
 
 function draw() {
@@ -121,15 +164,17 @@ function draw() {
     tile.button.title = description;
     tile.button.setAttribute("aria-label", description);
     for (const [field, input] of Object.entries(row.inputs)) {
-      if (document.activeElement !== input) input.value = cell[field] ?? "";
+      const value = cell[field] ?? "";
+      if (!textDrafts.has(input) && !composingInputs.has(input) &&
+          (document.activeElement !== input || (room && input.value.trim() !== value))) input.value = value;
     }
     const balloons = Number(cell.missionBalloons || 0);
     row.balloons.output.textContent = `${balloons.toLocaleString("ko-KR")}개`;
     row.balloons.minus.disabled = balloons === 0;
     row.balloons.plus.disabled = balloons > MAX_BALLOONS - 100;
-    row.done.disabled = !cell.label.trim();
+    row.done.disabled = !row.inputs.label.value.trim();
     row.done.setAttribute("aria-pressed", String(cell.done));
-    row.missionDone.disabled = !missionExists;
+    row.missionDone.disabled = !balloons && !row.inputs.missionName.value.trim() && !row.inputs.mission.value.trim();
     row.missionDone.setAttribute("aria-pressed", String(!!cell.missionDone));
   });
   drawLines(lines);
@@ -180,7 +225,7 @@ function mount(next) {
       input.maxLength = maxLength;
       input.required = field === "label";
       input.setAttribute("aria-label", `${index + 1}번 칸 ${title}`);
-      input.addEventListener("change", () => applyEdit({ index, field, value: input.value }));
+      bindTextInput(input, index, field);
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && !event.isComposing) input.blur();
       });
@@ -202,7 +247,10 @@ function mount(next) {
             !(field === "missionDone" && Number(board.cells[index].missionBalloons));
         });
       }
-      button.addEventListener("click", () => applyEdit({ index, field, value: !board.cells[index][field] }));
+      button.addEventListener("click", () => {
+        for (const input of relatedInputs) flushTextDraft(input);
+        applyEdit({ index, field, value: !board.cells[index][field] });
+      });
       parent.append(button);
       return button;
     }
@@ -247,6 +295,47 @@ function mount(next) {
   draw();
 }
 
+function flushTextDraft(input) {
+  const draft = textDrafts.get(input);
+  if (!draft || draft.sending || composingInputs.has(input)) return;
+  clearTimeout(draft.timer);
+  draft.sending = true;
+  applyEdit(draft.patch).finally(() => {
+    if (textDrafts.get(input) !== draft) return;
+    textDrafts.delete(input);
+    draw();
+  });
+}
+
+function bindTextInput(input, index, field) {
+  function schedule() {
+    const previous = textDrafts.get(input);
+    clearTimeout(previous?.timer);
+    const value = input.value;
+    const draft = { patch: { index, field, value }, sending: false };
+    textDrafts.set(input, draft);
+    if (document.activeElement !== input) flushTextDraft(input);
+    else if (value.trim()) draft.timer = setTimeout(() => flushTextDraft(input), 280);
+  }
+
+  input.addEventListener("compositionstart", () => {
+    composingInputs.add(input);
+    clearTimeout(textDrafts.get(input)?.timer);
+  });
+  input.addEventListener("compositionend", () => {
+    composingInputs.delete(input);
+    if (room) schedule();
+  });
+  input.addEventListener("input", (event) => {
+    if (room && !event.isComposing && !composingInputs.has(input)) schedule();
+  });
+  input.addEventListener("change", () => {
+    if (room) flushTextDraft(input);
+    else applyEdit({ index, field, value: input.value });
+  });
+  input.addEventListener("blur", () => flushTextDraft(input));
+}
+
 function showDuplicateLabel({ index, value }) {
   const input = editorRows[index].inputs.label;
   if (input.value === value) input.value = board.cells[index].label;
@@ -254,12 +343,10 @@ function showDuplicateLabel({ index, value }) {
 }
 
 function applyEdit(patch) {
-  if (patch.field === "label" && hasDuplicateLabel(board, patch.index, patch.value)) {
-    showDuplicateLabel(patch);
-    return;
-  }
   if (!room) {
-    if (updateCell(board, patch)) {
+    if (patch.field === "label" && hasDuplicateLabel(board, patch.index, patch.value)) {
+      showDuplicateLabel(patch);
+    } else if (updateCell(board, patch)) {
       saveLocalBoard();
       draw();
     }
@@ -267,13 +354,15 @@ function applyEdit(patch) {
   }
   const targetRoom = room;
   pending += 1;
-  queue = queue.then(async () => {
+  const edit = queue.then(async () => {
     if (room !== targetRoom) return;
+    const { index, field, value } = patch;
+    if (typeof value === "string" && board.cells[index]?.[field] === value.trim()) return;
     const next = await request("/room", "PATCH", patch);
-    if (room === targetRoom && validBoard(next)) {
-      board = next;
-      draw();
-      status.textContent = "공유 중 · 변경사항 저장됨";
+    if (room === targetRoom) {
+      applySnapshot(next);
+      status.textContent = liveSocket?.readyState === WebSocket.OPEN
+        ? "실시간 공유 중" : "공유 중 · 변경사항 저장됨";
     }
   }).catch((error) => {
     if (room === targetRoom) {
@@ -285,18 +374,17 @@ function applyEdit(patch) {
       status.textContent = "변경사항을 저장하지 못했습니다. 해당 칸을 다시 입력해 주세요.";
     }
   }).finally(() => { pending -= 1; });
+  queue = edit;
+  return edit;
 }
 
 async function sync() {
-  if (!room || !board || pending || polling || document.hidden) return;
+  if (!room || !board || polling || document.hidden || liveSocket?.readyState === WebSocket.OPEN) return;
   const targetRoom = room;
   polling = true;
   try {
     const next = await request("/room");
-    if (room === targetRoom && !pending && validBoard(next) && next.revision > board.revision) {
-      board = next;
-      draw();
-    }
+    if (room === targetRoom) applySnapshot(next);
   } catch {
     // The next visible polling cycle retries a temporary connection failure.
   } finally {
@@ -342,6 +430,7 @@ share.addEventListener("click", async () => {
       if (!roomPattern.test(token)) throw new Error("Invalid room token");
       setRoom(token);
       board.revision = 0;
+      connectLive();
     }
     try {
       await navigator.clipboard.writeText(location.href);
@@ -368,6 +457,7 @@ if (requestedRoom) {
     if (!validBoard(next)) throw new Error("Invalid board");
     mount(next);
     status.textContent = "공유 중 · 이 링크를 가진 사람이 함께 편집할 수 있습니다.";
+    connectLive();
   } catch {
     room = "";
     status.textContent = "공유 빙고판을 열 수 없습니다. 링크를 확인하거나 새 판을 만들어 주세요.";

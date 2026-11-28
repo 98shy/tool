@@ -1,6 +1,7 @@
 import { hasDuplicateLabel, updateCell, validBoard } from "../bingo-model.js";
 
 const ROOM_TOKEN = /^[a-f0-9]{48}$/;
+const BINGO_PROTOCOL = "bingo-v1";
 
 async function readJSON(request) {
   const reader = request.body?.getReader();
@@ -39,6 +40,19 @@ export default {
     };
     const { pathname } = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    if (pathname === "/room/live" && request.method === "GET") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("WebSocket required", { status: 426, headers });
+      }
+      const [protocol, token] = (request.headers.get("Sec-WebSocket-Protocol") ?? "").split(/\s*,\s*/);
+      if (protocol !== BINGO_PROTOCOL || !ROOM_TOKEN.test(token ?? "")) {
+        return new Response("Invalid room link", { status: 401, headers });
+      }
+      const room = env.ROOMS.get(env.ROOMS.idFromName(token));
+      return room.fetch("https://room.internal/live", {
+        headers: { Upgrade: "websocket" },
+      });
+    }
     if (pathname === "/rooms" && request.method === "POST") {
       const board = await readJSON(request);
       if (!validBoard(board)) return Response.json({ error: "Invalid board" }, { status: 400, headers });
@@ -81,6 +95,7 @@ export default {
 
 export class BingoRoom {
   constructor(ctx) {
+    this.ctx = ctx;
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, board TEXT NOT NULL)");
   }
@@ -94,14 +109,36 @@ export class BingoRoom {
       return Response.json(payload, { status: 201 });
     }
     if (!stored) return Response.json({ error: "Room not found" }, { status: 404 });
+    if (new URL(request.url).pathname === "/live") {
+      const [client, server] = Object.values(new WebSocketPair());
+      this.ctx.acceptWebSocket(server);
+      server.send(stored.board);
+      return new Response(null, {
+        status: 101,
+        webSocket: client,
+        headers: { "Sec-WebSocket-Protocol": BINGO_PROTOCOL },
+      });
+    }
     const board = JSON.parse(stored.board);
     if (request.method === "PATCH") {
       if (payload.field === "label" && hasDuplicateLabel(board, payload.index, payload.value)) {
         return Response.json({ error: "Duplicate label" }, { status: 409 });
       }
       if (!updateCell(board, payload)) return Response.json({ error: "Invalid edit" }, { status: 400 });
-      this.sql.exec("UPDATE state SET board = ? WHERE id = 1", JSON.stringify(board));
+      const snapshot = JSON.stringify(board);
+      this.sql.exec("UPDATE state SET board = ? WHERE id = 1", snapshot);
+      for (const socket of this.ctx.getWebSockets()) {
+        try {
+          socket.send(snapshot);
+        } catch {
+          // A disconnected client fetches the latest state when it reconnects.
+        }
+      }
     }
     return Response.json(board);
+  }
+
+  webSocketClose(socket) {
+    socket.close();
   }
 }
