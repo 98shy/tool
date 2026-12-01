@@ -175,15 +175,16 @@ function makeLadder(size) {
   return { rows, paths, destinations: paths.map((path) => path.at(-1)[0]) };
 }
 
-function drawTrackCover(width, top, bottom) {
-  const inset = 3;
+function drawTrackCover(width, laneWidth, top, bottom) {
+  const inset = Math.min(10, laneWidth * 0.23);
+  const edge = inset + 1;
   const material = context.createLinearGradient(0, top, 0, bottom);
   material.addColorStop(0, "#495661");
   material.addColorStop(0.14, "#3b4852");
   material.addColorStop(1, "#303b44");
   context.save();
   context.beginPath();
-  context.roundRect(inset, top, width - inset * 2, bottom - top, 7);
+  context.roundRect(edge, top, width - edge * 2, bottom - top, Math.min(7, inset));
   context.fillStyle = material;
   context.shadowColor = "#17202746";
   context.shadowOffsetY = 2;
@@ -230,7 +231,7 @@ function drawTrack() {
   context.strokeStyle = "#867e70";
   context.lineWidth = 2;
   context.stroke();
-  if (hideTracks.checked) drawTrackCover(width, y(0.21), y(0.79));
+  if (hideTracks.checked) drawTrackCover(width, laneWidth, y(0.15), y(0.85));
   if (compact) {
     context.fillStyle = "#172027";
     context.font = `700 ${Math.min(12, Math.max(8, laneWidth / 2))}px system-ui, sans-serif`;
