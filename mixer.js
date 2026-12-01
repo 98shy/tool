@@ -302,7 +302,7 @@ ui.shuffle.addEventListener("click", () => {
 
 function formatChatLineup(result) {
   const rows = result.map(([left, right]) => `${left} vs ${right}`);
-  return " ".repeat(24) + rows.join("\n");
+  return "-".repeat(27) + rows.join("\n");
 }
 
 async function copyResult() {
