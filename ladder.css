@@ -43,6 +43,7 @@
 .ladder-options input:checked::after { transform: translateX(13px); }
 .ladder-instruction { margin: 10px 0; color: var(--muted); font-size: 13px; }
 .ladder-surface { min-width: 0; padding-block: 8px; border: 1px solid var(--line); border-radius: 8px; background: #ebe7de; }
+.ladder-board { margin-top: 14px; }
 .ladder-entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 65px), 1fr)); row-gap: 16px; }
 .ladder-input-pair { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ladder-endpoints { display: grid; grid-template-columns: repeat(var(--ladder-columns), minmax(0, 1fr)); }
@@ -74,6 +75,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ladder-endpoints button[data-masked] {
+  color: #fffdf8;
+  background: repeating-linear-gradient(135deg, #ffffff09 0 2px, transparent 2px 6px), #455159;
+  border-color: #27343d;
+  box-shadow: inset 0 0 0 2px #ffffff15, 0 1px 2px #17202740;
+}
+.ladder-endpoints button[data-masked]:hover { border-color: var(--gold); }
 .ladder-endpoints button[aria-pressed="true"] { color: #fff; background: #111; border-color: #111; }
 .ladder-board--compact .ladder-endpoints { grid-template-columns: repeat(auto-fit, minmax(min(100%, 70px), 1fr)); gap: 5px 0; }
 .ladder-board--compact .ladder-endpoints button:not([data-masked])::before { content: attr(data-column); margin-right: 4px; font-size: 10px; }

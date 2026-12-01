@@ -175,6 +175,38 @@ function makeLadder(size) {
   return { rows, paths, destinations: paths.map((path) => path.at(-1)[0]) };
 }
 
+function drawTrackCover(width, laneWidth, top, bottom) {
+  const inset = Math.min(10, laneWidth * 0.23);
+  const left = inset + 1;
+  const right = width - left;
+  const material = context.createLinearGradient(0, top, 0, bottom);
+  material.addColorStop(0, "#495661");
+  material.addColorStop(0.14, "#3b4852");
+  material.addColorStop(1, "#303b44");
+  context.save();
+  context.beginPath();
+  context.roundRect(left, top, right - left, bottom - top, Math.min(7, inset));
+  context.fillStyle = material;
+  context.shadowColor = "#17202746";
+  context.shadowOffsetY = 2;
+  context.shadowBlur = 4;
+  context.fill();
+  context.shadowColor = "transparent";
+  context.strokeStyle = "#26343f";
+  context.lineWidth = 1;
+  context.stroke();
+
+  context.beginPath();
+  for (const edge of [top + 5, bottom - 5]) {
+    context.moveTo(left + 5, edge);
+    context.lineTo(right - 5, edge);
+  }
+  context.setLineDash([2, 3]);
+  context.strokeStyle = "#ffffff32";
+  context.stroke();
+  context.restore();
+}
+
 function drawTrack() {
   const { width, height } = canvas.getBoundingClientRect();
   if (!game || !context || !width || !height) return;
@@ -194,23 +226,22 @@ function drawTrack() {
   const inset = compact ? 18 : 6;
   const y = (position) => inset + position * (height - inset * 2);
 
-  if (!hideTracks.checked) {
-    context.beginPath();
-    for (let column = 0; column < game.names.length; column++) {
-      context.moveTo(x(column), y(0));
-      context.lineTo(x(column), y(1));
-    }
-    game.rows.forEach((rungs, row) => {
-      const level = y((row + 1) / (game.rows.length + 1));
-      for (const column of rungs) {
-        context.moveTo(x(column), level);
-        context.lineTo(x(column + 1), level);
-      }
-    });
-    context.strokeStyle = "#867e70";
-    context.lineWidth = 2;
-    context.stroke();
+  context.beginPath();
+  for (let column = 0; column < game.names.length; column++) {
+    context.moveTo(x(column), y(0));
+    context.lineTo(x(column), y(1));
   }
+  game.rows.forEach((rungs, row) => {
+    const level = y((row + 1) / (game.rows.length + 1));
+    for (const column of rungs) {
+      context.moveTo(x(column), level);
+      context.lineTo(x(column + 1), level);
+    }
+  });
+  context.strokeStyle = "#867e70";
+  context.lineWidth = 2;
+  context.stroke();
+  if (hideTracks.checked) drawTrackCover(width, laneWidth, y(0.21), y(0.79));
   if (compact) {
     context.fillStyle = "#172027";
     context.font = `700 ${Math.min(12, Math.max(8, laneWidth / 2))}px system-ui, sans-serif`;
@@ -375,11 +406,10 @@ setup.addEventListener("submit", (event) => {
 });
 byId("ladderRestart").addEventListener("click", startGame);
 byId("ladderReveal").addEventListener("click", revealAll);
-for (const toggle of [hideNames, hideTracks, hideOutcomes]) toggle.addEventListener("change", updateVisibility);
 byId("ladderEdit").addEventListener("click", () => {
   stopAnimation();
-  setup.reset();
   for (const { name, outcome } of entryPairs) {
+    name.value = outcome.value = "";
     name.setCustomValidity("");
     outcome.setCustomValidity("");
   }
