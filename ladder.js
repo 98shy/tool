@@ -295,6 +295,10 @@ function revealPath(index, reverse) {
   for (const button of [...starts.children, ...ends.children]) {
     button.setAttribute("aria-pressed", button === from);
   }
+  if (hideNames.checked && hideOutcomes.checked && from.hasAttribute("data-masked")) {
+    game.names.forEach((text, column) => setEndpointLabel(starts.children[column], text));
+    game.outcomes.forEach((text, column) => setEndpointLabel(ends.children[column], text));
+  }
   function uncover(button) {
     if (hideNames.checked === hideOutcomes.checked) return;
     if (button === name && hideNames.checked) setEndpointLabel(name, game.names[index]);
@@ -348,7 +352,7 @@ function makeEndpoint(index, isResult) {
   button.dataset.column = index + 1;
   const text = isResult ? game.outcomes[index] : game.names[index];
   const covered = isResult ? hideOutcomes.checked : hideNames.checked;
-  const label = isResult ? "결과" : "이름";
+  const label = isResult ? "하단" : "상단";
   setEndpointLabel(button, text, covered ? `${index + 1}번 ${label}` : "");
   button.setAttribute("aria-pressed", "false");
   button.addEventListener("click", () => revealPath(isResult ? game.destinations.indexOf(index) : index, isResult));

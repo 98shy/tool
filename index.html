@@ -8,9 +8,9 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=94" />
-    <link rel="stylesheet" href="ladder.css?v=9" />
+    <link rel="stylesheet" href="ladder.css?v=10" />
     <script src="suweet-profile.js?v=4" defer></script>
-    <script type="module" src="ladder.js?v=11"></script>
+    <script type="module" src="ladder.js?v=12"></script>
   </head>
   <body class="category-home">
     <main class="category-home__shell">
@@ -115,11 +115,10 @@
           </div>
         </div>
         <div class="ladder-options" role="group" aria-label="사다리 표시 설정">
-          <label><input id="ladderHideNames" type="checkbox" role="switch" /> 이름 가리개</label>
+          <label><input id="ladderHideNames" type="checkbox" role="switch" /> 상단 가리개</label>
           <label><input id="ladderHideTracks" type="checkbox" role="switch" /> 사다리 가리개</label>
-          <label><input id="ladderHideOutcomes" type="checkbox" role="switch" /> 결과 가리개</label>
+          <label><input id="ladderHideOutcomes" type="checkbox" role="switch" /> 하단 가리개</label>
         </div>
-        <p class="ladder-instruction">위쪽에 참가자 이름, 아래쪽에 결과를 입력하세요.</p>
         <div id="ladderEntries" class="ladder-surface ladder-entries" role="group" aria-label="참가자 이름과 결과 항목"></div>
         <div class="ladder-actions">
           <button id="ladderStart" class="ladder-primary" type="submit">시작</button>
