@@ -8,9 +8,9 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=94" />
-    <link rel="stylesheet" href="ladder.css?v=3" />
+    <link rel="stylesheet" href="ladder.css?v=4" />
     <script src="suweet-profile.js?v=4" defer></script>
-    <script type="module" src="ladder.js?v=3"></script>
+    <script type="module" src="ladder.js?v=4"></script>
   </head>
   <body class="category-home">
     <main class="category-home__shell">
@@ -114,6 +114,7 @@
             <button id="ladderMore" type="button" aria-label="참가자 한 명 늘리기">+</button>
           </div>
         </div>
+        <p class="ladder-instruction">위쪽에 참가자 이름, 아래쪽에 결과를 입력하세요.</p>
         <div id="ladderEntries" class="ladder-surface ladder-entries" role="group" aria-label="참가자 이름과 결과 항목"></div>
         <div class="ladder-actions">
           <button class="ladder-primary" type="submit">사다리 시작</button>
@@ -130,9 +131,9 @@
         <p id="ladderStatus" class="ladder-status" role="status"></p>
         <ol id="ladderResults" class="ladder-results" aria-label="전체 결과" hidden></ol>
         <div class="ladder-actions">
-          <button id="ladderEdit" type="button">입력 수정</button>
-          <button id="ladderRestart" type="button">다시 섞기</button>
-          <button id="ladderReveal" class="ladder-primary" type="button">전체 결과 보기</button>
+          <button id="ladderEdit" type="button">처음으로</button>
+          <button id="ladderRestart" type="button">사다리 섞기</button>
+          <button id="ladderReveal" class="ladder-primary" type="button">결과 보기</button>
         </div>
       </div>
     </dialog>

@@ -23,21 +23,33 @@ let selected = -1;
 let progress = 1;
 let animation = 0;
 
-function makeEntryInput(type, index) {
+function makeEntryInput(field, index) {
   const input = document.createElement("input");
   input.type = "text";
   input.maxLength = 24;
   input.autocomplete = "off";
-  input.placeholder = `${type} ${index + 1}`;
-  input.setAttribute("aria-label", input.placeholder);
+  const label = field === "name" ? "참가자 이름" : "결과 항목";
+  input.setAttribute("aria-label", `${index + 1}번 ${label}`);
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+    const nextIndex = index + (event.shiftKey ? -1 : 1);
+    let next;
+    if (nextIndex >= 0 && nextIndex < count) next = entryPairs[nextIndex][field];
+    else if (field === "name" && !event.shiftKey) next = entryPairs[0].outcome;
+    else if (field === "outcome" && event.shiftKey) next = entryPairs[count - 1].name;
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  });
   return input;
 }
 
 function updateEntries() {
   while (entryPairs.length < count) {
     const index = entryPairs.length;
-    const name = makeEntryInput("참가자", index);
-    const outcome = makeEntryInput("결과", index);
+    const name = makeEntryInput("name", index);
+    const outcome = makeEntryInput("outcome", index);
     const pair = document.createElement("div");
     pair.className = "ladder-input-pair";
     const track = document.createElement("span");
@@ -48,7 +60,7 @@ function updateEntries() {
     entries.append(pair);
   }
   entryPairs.forEach(({ pair }, index) => { pair.hidden = index >= count; });
-  dialog.style.setProperty("--ladder-preferred-width", `${704 + (count - 4) * 70}px`);
+  dialog.style.setProperty("--ladder-preferred-width", `${774 + Math.max(0, count - 5) * 70}px`);
   byId("ladderCount").textContent = `${count}명`;
   fewer.disabled = count <= minPlayers;
   more.disabled = count >= maxPlayers;
@@ -130,11 +142,11 @@ function drawTrack() {
       context.lineTo(x(column + 1), level);
     }
   });
-  context.strokeStyle = "#718271";
+  context.strokeStyle = "#867e70";
   context.lineWidth = 2;
   context.stroke();
   if (compact) {
-    context.fillStyle = "#405942";
+    context.fillStyle = "#172027";
     context.font = `700 ${Math.min(12, Math.max(8, laneWidth / 2))}px system-ui, sans-serif`;
     context.textAlign = "center";
     context.textBaseline = "middle";
@@ -158,8 +170,8 @@ function drawTrack() {
     context.lineTo(left + (right - left) * fraction, top + (bottom - top) * fraction);
     remaining -= distances[index];
   }
-  context.strokeStyle = "#ae502b";
-  context.lineWidth = 4;
+  context.strokeStyle = "#ba322e";
+  context.lineWidth = 6;
   context.lineJoin = "round";
   context.lineCap = "round";
   context.stroke();
@@ -187,7 +199,7 @@ function revealPath(index) {
   status.textContent = "";
   const began = performance.now();
   function follow(now) {
-    progress = Math.min(1, (now - began) / 875);
+    progress = Math.min(1, (now - began) / 1200);
     drawTrack();
     if (progress < 1) animation = requestAnimationFrame(follow);
     else {
@@ -214,8 +226,8 @@ function startGame() {
   const activeEntries = entryPairs.slice(0, count);
   game = {
     ...makeLadder(count),
-    names: activeEntries.map(({ name }) => name.value.trim() || name.placeholder),
-    outcomes: activeEntries.map(({ outcome }) => outcome.value.trim() || outcome.placeholder),
+    names: activeEntries.map(({ name }, index) => name.value.trim() || String(index + 1)),
+    outcomes: activeEntries.map(({ outcome }, index) => outcome.value.trim() || String(index + 1)),
   };
   selected = -1;
   progress = 1;
