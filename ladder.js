@@ -20,9 +20,10 @@ const hideTracks = byId("ladderHideTracks");
 const hideOutcomes = byId("ladderHideOutcomes");
 const minPlayers = 2;
 const maxPlayers = 24;
+const defaultLadderCount = 4;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-let count = 4;
+let count = defaultLadderCount;
 const entryPairs = [];
 let game;
 let activePath;
@@ -127,7 +128,7 @@ function updateEntries() {
     pair.hidden = name.disabled = outcome.disabled = index >= count;
   });
   dialog.style.setProperty("--ladder-preferred-width", `${774 + Math.max(0, count - 5) * 70}px`);
-  byId("ladderCount").textContent = `${count}명`;
+  byId("ladderCount").textContent = String(count);
   fewer.disabled = count <= minPlayers;
   more.disabled = count >= maxPlayers;
 }
@@ -402,7 +403,16 @@ function revealAll() {
   resultsDialog.scrollTop = 0;
 }
 
-byId("openLadder").addEventListener("click", () => dialog.showModal());
+byId("openLadder").addEventListener("click", () => {
+  stopAnimation();
+  count = defaultLadderCount;
+  hideNames.checked = hideTracks.checked = hideOutcomes.checked = false;
+  play.hidden = true;
+  setup.hidden = false;
+  updateEntries();
+  dialog.showModal();
+  dialog.scrollTop = 0;
+});
 fewer.addEventListener("click", () => { count--; updateEntries(); });
 more.addEventListener("click", () => { count++; updateEntries(); });
 setup.addEventListener("submit", (event) => {
