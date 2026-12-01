@@ -35,8 +35,7 @@
 .ladder-count button { width: 38px; padding: 0; font-size: 20px; }
 .ladder-count output { min-width: 3.5ch; text-align: center; font-variant-numeric: tabular-nums; }
 .ladder-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; margin-top: 15px; }
-.ladder-instruction, .ladder-status { margin: 10px 0; color: var(--muted); font-size: 13px; }
-.ladder-status { min-height: 1.5em; font-weight: 700; overflow-wrap: anywhere; }
+.ladder-instruction { margin: 10px 0; color: var(--muted); font-size: 13px; }
 .ladder-surface { min-width: 0; padding-block: 8px; border: 1px solid var(--line); border-radius: 8px; background: #ebe7de; }
 .ladder-entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 65px), 1fr)); row-gap: 16px; }
 .ladder-input-pair { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -69,10 +68,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ladder-endpoints button[aria-pressed="true"] { color: #fff; background: var(--navy); border-color: var(--navy); }
+.ladder-endpoints button[aria-pressed="true"] { color: #fff; background: #111; border-color: #111; }
 .ladder-board--compact .ladder-endpoints { grid-template-columns: repeat(auto-fit, minmax(min(100%, 70px), 1fr)); gap: 5px 0; }
 .ladder-board--compact .ladder-endpoints button::before { content: attr(data-column); margin-right: 4px; font-size: 10px; }
 #ladderCanvas { display: block; width: 100%; height: var(--ladder-track-height); }
-.ladder-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
-.ladder-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 7px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font-size: 13px; overflow-wrap: anywhere; }
+.ladder-results-dialog { width: min(410px, calc(100% - 24px)); }
+.ladder-results-dialog::backdrop { background: rgb(0 0 0 / .4); }
+.ladder-results { display: grid; gap: 7px; margin: 14px 0 0; padding: 0; list-style: none; }
+.ladder-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font-size: 14px; overflow-wrap: anywhere; }
+.ladder-results li strong { text-align: right; }
 .ladder-results li span { color: var(--muted); }

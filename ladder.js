@@ -6,11 +6,13 @@ const entries = byId("ladderEntries");
 const board = byId("ladderBoard");
 const fewer = byId("ladderFewer");
 const more = byId("ladderMore");
+const start = byId("ladderStart");
 const starts = byId("ladderStarts");
 const ends = byId("ladderEnds");
 const canvas = byId("ladderCanvas");
 const context = canvas.getContext("2d");
 const status = byId("ladderStatus");
+const resultsDialog = byId("ladderResultsDialog");
 const resultList = byId("ladderResults");
 const minPlayers = 2;
 const maxPlayers = 24;
@@ -19,17 +21,35 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let count = 4;
 const entryPairs = [];
 let game;
-let selected = -1;
+let activePath;
 let progress = 1;
 let animation = 0;
 
 function makeEntryInput(field, index) {
   const input = document.createElement("input");
   input.type = "text";
+  input.required = true;
   input.maxLength = 24;
   input.autocomplete = "off";
   const label = field === "name" ? "참가자 이름" : "결과 항목";
   input.setAttribute("aria-label", `${index + 1}번 ${label}`);
+  input.addEventListener("input", () => input.setCustomValidity(""));
+  let composing = false;
+  let pendingFocus;
+  let focusFallback;
+  function finishComposing() {
+    composing = false;
+    clearTimeout(focusFallback);
+    if (!pendingFocus) return;
+    const next = pendingFocus;
+    pendingFocus = null;
+    requestAnimationFrame(() => {
+      if (!setup.hidden && dialog.open &&
+          [input, dialog, document.body].includes(document.activeElement)) next.focus();
+    });
+  }
+  input.addEventListener("compositionstart", () => { composing = true; });
+  input.addEventListener("compositionend", finishComposing);
   input.addEventListener("keydown", (event) => {
     if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
     const nextIndex = index + (event.shiftKey ? -1 : 1);
@@ -37,8 +57,14 @@ function makeEntryInput(field, index) {
     if (nextIndex >= 0 && nextIndex < count) next = entryPairs[nextIndex][field];
     else if (field === "name" && !event.shiftKey) next = entryPairs[0].outcome;
     else if (field === "outcome" && event.shiftKey) next = entryPairs[count - 1].name;
-    if (next) {
-      event.preventDefault();
+    else next = event.shiftKey ? (more.disabled ? fewer : more) : start;
+    event.preventDefault();
+    if (composing || event.isComposing || event.keyCode === 229) {
+      pendingFocus = next;
+      // Commit the IME text in this input before the next one receives focus.
+      focusFallback = setTimeout(finishComposing, 120);
+      input.blur();
+    } else {
       next.focus();
     }
   });
@@ -59,7 +85,9 @@ function updateEntries() {
     entryPairs.push({ name, outcome, pair });
     entries.append(pair);
   }
-  entryPairs.forEach(({ pair }, index) => { pair.hidden = index >= count; });
+  entryPairs.forEach(({ pair, name, outcome }, index) => {
+    pair.hidden = name.disabled = outcome.disabled = index >= count;
+  });
   dialog.style.setProperty("--ladder-preferred-width", `${774 + Math.max(0, count - 5) * 70}px`);
   byId("ladderCount").textContent = `${count}명`;
   fewer.disabled = count <= minPlayers;
@@ -156,8 +184,8 @@ function drawTrack() {
     }
   }
 
-  if (selected < 0) return;
-  const points = game.paths[selected].map(([column, position]) => [x(column), y(position)]);
+  if (!activePath || progress === 0) return;
+  const points = activePath.map(([column, position]) => [x(column), y(position)]);
   const distances = points.slice(1).map(([right, down], index) =>
     Math.hypot(right - points[index][0], down - points[index][1]));
   let remaining = distances.reduce((sum, length) => sum + length, 0) * progress;
@@ -183,20 +211,30 @@ function stopAnimation() {
   animation = 0;
 }
 
-function revealPath(index) {
+function revealPath(index, reverse) {
   stopAnimation();
-  selected = index;
   const destination = game.destinations[index];
-  [...starts.children].forEach((button, column) => button.setAttribute("aria-pressed", column === index));
-  [...ends.children].forEach((button, column) => button.setAttribute("aria-pressed", column === destination));
-  const revealed = `${game.names[index]} → ${game.outcomes[destination]}`;
+  const name = starts.children[index];
+  const outcome = ends.children[destination];
+  const [from, to] = reverse ? [outcome, name] : [name, outcome];
+  const path = game.paths[index];
+  activePath = reverse ? [...path].reverse() : path;
+  for (const button of [...starts.children, ...ends.children]) {
+    button.setAttribute("aria-pressed", button === from);
+  }
+  function arrive() {
+    to.setAttribute("aria-pressed", "true");
+    status.textContent = `${from.textContent} → ${to.textContent}`;
+  }
   if (reducedMotion.matches) {
     progress = 1;
     drawTrack();
-    status.textContent = revealed;
+    arrive();
     return;
   }
   status.textContent = "";
+  progress = 0;
+  drawTrack();
   const began = performance.now();
   function follow(now) {
     progress = Math.min(1, (now - began) / 1200);
@@ -204,7 +242,7 @@ function revealPath(index) {
     if (progress < 1) animation = requestAnimationFrame(follow);
     else {
       animation = 0;
-      status.textContent = revealed;
+      arrive();
     }
   }
   animation = requestAnimationFrame(follow);
@@ -217,7 +255,7 @@ function makeEndpoint(text, index, isResult) {
   button.dataset.column = index + 1;
   button.title = text;
   button.setAttribute("aria-pressed", "false");
-  button.addEventListener("click", () => revealPath(isResult ? game.destinations.indexOf(index) : index));
+  button.addEventListener("click", () => revealPath(isResult ? game.destinations.indexOf(index) : index, isResult));
   return button;
 }
 
@@ -226,17 +264,15 @@ function startGame() {
   const activeEntries = entryPairs.slice(0, count);
   game = {
     ...makeLadder(count),
-    names: activeEntries.map(({ name }, index) => name.value.trim() || String(index + 1)),
-    outcomes: activeEntries.map(({ outcome }, index) => outcome.value.trim() || String(index + 1)),
+    names: activeEntries.map(({ name }) => name.value.trim()),
+    outcomes: activeEntries.map(({ outcome }) => outcome.value.trim()),
   };
-  selected = -1;
+  activePath = null;
   progress = 1;
   starts.replaceChildren(...game.names.map((name, index) => makeEndpoint(name, index, false)));
   ends.replaceChildren(...game.outcomes.map((outcome, index) => makeEndpoint(outcome, index, true)));
   board.style.setProperty("--ladder-columns", count);
   board.style.setProperty("--ladder-track-height", `${Math.min(425, Math.max(228, game.rows.length * 17 + 38))}px`);
-  resultList.hidden = true;
-  resultList.replaceChildren();
   status.textContent = "";
   setup.hidden = true;
   play.hidden = false;
@@ -246,9 +282,6 @@ function startGame() {
 }
 
 function revealAll() {
-  stopAnimation();
-  progress = 1;
-  drawTrack();
   const results = game.names.map((name, index) => {
     const item = document.createElement("li");
     const person = document.createElement("strong");
@@ -262,9 +295,8 @@ function revealAll() {
     return item;
   });
   resultList.replaceChildren(...results);
-  resultList.hidden = false;
-  status.textContent = `${count}명의 결과를 공개했어요.`;
-  resultList.scrollIntoView({ block: "nearest" });
+  resultsDialog.showModal();
+  resultsDialog.scrollTop = 0;
 }
 
 byId("openLadder").addEventListener("click", () => dialog.showModal());
@@ -272,12 +304,24 @@ fewer.addEventListener("click", () => { count--; updateEntries(); });
 more.addEventListener("click", () => { count++; updateEntries(); });
 setup.addEventListener("submit", (event) => {
   event.preventDefault();
+  const blank = entryPairs.slice(0, count).flatMap(({ name, outcome }) => [name, outcome])
+    .find((input) => !input.value.trim());
+  if (blank) {
+    blank.setCustomValidity("이 칸을 입력해 주세요.");
+    blank.reportValidity();
+    return;
+  }
   startGame();
 });
 byId("ladderRestart").addEventListener("click", startGame);
 byId("ladderReveal").addEventListener("click", revealAll);
 byId("ladderEdit").addEventListener("click", () => {
   stopAnimation();
+  setup.reset();
+  for (const { name, outcome } of entryPairs) {
+    name.setCustomValidity("");
+    outcome.setCustomValidity("");
+  }
   play.hidden = true;
   setup.hidden = false;
   dialog.scrollTop = 0;

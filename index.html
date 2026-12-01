@@ -8,9 +8,9 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=94" />
-    <link rel="stylesheet" href="ladder.css?v=4" />
+    <link rel="stylesheet" href="ladder.css?v=5" />
     <script src="suweet-profile.js?v=4" defer></script>
-    <script type="module" src="ladder.js?v=4"></script>
+    <script type="module" src="ladder.js?v=5"></script>
   </head>
   <body class="category-home">
     <main class="category-home__shell">
@@ -117,7 +117,7 @@
         <p class="ladder-instruction">위쪽에 참가자 이름, 아래쪽에 결과를 입력하세요.</p>
         <div id="ladderEntries" class="ladder-surface ladder-entries" role="group" aria-label="참가자 이름과 결과 항목"></div>
         <div class="ladder-actions">
-          <button class="ladder-primary" type="submit">사다리 시작</button>
+          <button id="ladderStart" class="ladder-primary" type="submit">시작</button>
         </div>
       </form>
 
@@ -128,14 +128,22 @@
           <canvas id="ladderCanvas" aria-hidden="true"></canvas>
           <div id="ladderEnds" class="ladder-endpoints" role="group" aria-label="결과 항목"></div>
         </div>
-        <p id="ladderStatus" class="ladder-status" role="status"></p>
-        <ol id="ladderResults" class="ladder-results" aria-label="전체 결과" hidden></ol>
+        <span id="ladderStatus" class="sr-only" role="status"></span>
         <div class="ladder-actions">
           <button id="ladderEdit" type="button">처음으로</button>
           <button id="ladderRestart" type="button">사다리 섞기</button>
-          <button id="ladderReveal" class="ladder-primary" type="button">결과 보기</button>
+          <button id="ladderReveal" class="ladder-primary" type="button" aria-haspopup="dialog" aria-controls="ladderResultsDialog">결과 보기</button>
         </div>
       </div>
+    </dialog>
+    <dialog id="ladderResultsDialog" class="ladder-dialog ladder-results-dialog" aria-labelledby="ladderResultsTitle">
+      <div class="ladder-heading">
+        <h2 id="ladderResultsTitle">사다리 결과</h2>
+        <form method="dialog">
+          <button class="ladder-close" type="submit" aria-label="사다리 결과 닫기" autofocus>×</button>
+        </form>
+      </div>
+      <ol id="ladderResults" class="ladder-results"></ol>
     </dialog>
   </body>
 </html>
