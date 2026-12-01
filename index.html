@@ -7,10 +7,11 @@
     <title>SUWEET PAGE</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=94" />
+    <link rel="stylesheet" href="styles.css?v=95" />
     <link rel="stylesheet" href="ladder.css?v=10" />
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
+    <script type="module" src="sheet-access.js?v=1"></script>
   </head>
   <body class="category-home">
     <main class="category-home__shell">
@@ -36,7 +37,7 @@
           <ul>
             <li><a href="memo.html">메모장</a></li>
             <li><button id="openLadder" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ladderDialog">사다리 게임</button></li>
-            <li><a href="https://docs.google.com/spreadsheets/d/1lkryOtl57XGtu3zS6tkXwcYZOdg-iY7RiO7I2hugWZs/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">시트지</a></li>
+            <li><button id="openSheet" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="sheetAccessDialog">시트지</button></li>
           </ul>
         </section>
       </div>
@@ -97,6 +98,18 @@
         </a>
       </div>
     </main>
+    <dialog id="sheetAccessDialog" class="sheet-access-dialog" aria-labelledby="sheetAccessTitle">
+      <form id="sheetAccessForm" method="post">
+        <h2 id="sheetAccessTitle">시트지</h2>
+        <label for="sheetPassword">비밀번호</label>
+        <input id="sheetPassword" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required autofocus />
+        <p id="sheetAccessStatus" role="status"></p>
+        <div class="sheet-access-actions">
+          <button type="submit" formmethod="dialog" formnovalidate>취소</button>
+          <button id="sheetAccessSubmit" type="submit">열기</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="ladderDialog" class="ladder-dialog" aria-labelledby="ladderTitle">
       <div class="ladder-heading">
         <h2 id="ladderTitle">사다리 게임</h2>

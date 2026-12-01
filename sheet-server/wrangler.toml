@@ -1,0 +1,14 @@
+name = "tool-sheet-access"
+main = "worker.js"
+compatibility_date = "2026-11-26"
+
+[vars]
+SITE_ORIGIN = "https://98shy.github.io"
+
+[[ratelimits]]
+name = "SHEET_ATTEMPTS"
+namespace_id = "9305"
+
+[ratelimits.simple]
+limit = 8
+period = 60

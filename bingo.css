@@ -177,6 +177,9 @@
 .bingo-dialog::backdrop { background: rgb(0 0 0 / .72); }
 .bingo-size { margin-block: 14px; }
 .bingo-dialog .bingo-actions { justify-content: flex-end; }
+#bingoShareForm label { display: block; margin-top: 12px; }
+#bingoShareForm .bingo-size { margin-block: 6px; }
+#bingoShareError { min-height: 1.5em; margin: 2px 0 12px; color: #983b35; }
 @media (max-width: 850px) {
   .bingo-workspace { grid-template-columns: minmax(0, 1fr); }
   .bingo-editor { max-height: none; }

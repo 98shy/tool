@@ -9,6 +9,14 @@ SITE_ORIGIN = "https://98shy.github.io"
 name = "ROOMS"
 class_name = "BingoRoom"
 
+[[ratelimits]]
+name = "SHARE_ATTEMPTS"
+namespace_id = "9306"
+
+[ratelimits.simple]
+limit = 8
+period = 60
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["BingoRoom"]

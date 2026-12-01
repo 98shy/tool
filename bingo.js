@@ -12,6 +12,11 @@ const editor = $("cellEditor");
 const setup = $("boardSetup");
 const setupForm = $("setupForm");
 const share = $("shareBoard");
+const shareDialog = $("bingoShareDialog");
+const shareForm = $("bingoShareForm");
+const sharePassword = $("bingoSharePassword");
+const shareError = $("bingoShareError");
+const shareSubmit = $("bingoShareSubmit");
 const reset = $("resetBingoCells");
 const status = $("bingoStatus");
 const roomPattern = /^[a-f0-9]{48}$/;
@@ -425,38 +430,80 @@ function shareNotice(copied) {
     : "공유 방이 열렸습니다. 주소창의 링크를 복사해 주세요.";
 }
 
-share.addEventListener("click", async () => {
+share.addEventListener("click", () => {
   if (!api || !board || connecting || pending) return;
+  shareForm.reset();
+  shareError.textContent = "";
+  shareDialog.showModal();
+});
+
+shareDialog.addEventListener("cancel", (event) => {
+  if (connecting) event.preventDefault();
+});
+
+shareForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (connecting) return;
+  if (event.submitter?.formMethod === "dialog") {
+    shareDialog.close();
+    return;
+  }
+
   connecting = true;
-  share.disabled = true;
-  workspace.inert = true;
+  shareSubmit.disabled = true;
+  shareError.textContent = "";
   try {
     const invite = new URL(location.pathname, location.origin);
-    let token = room;
-    if (!room) {
-      ({ token } = await request("/rooms", "POST", board));
-      if (!roomPattern.test(token)) throw new Error("Invalid room token");
+    const password = sharePassword.value;
+    const link = (async () => {
+      let token = room;
+      if (token) {
+        await request("/room/share", "POST", { password });
+      } else {
+        ({ token } = await request("/rooms", "POST", { password, board }));
+        if (!roomPattern.test(token)) throw new Error("Invalid room token");
+      }
+      invite.hash = new URLSearchParams({ room: token }).toString();
+      return invite.href;
+    })();
+
+    // Keep the submit gesture active while the server verifies the password.
+    const clipboard = navigator.clipboard;
+    let copy = Promise.resolve(false);
+    if (clipboard?.write && typeof ClipboardItem === "function") {
+      try {
+        const text = link.then((url) => new Blob([url], { type: "text/plain" }));
+        void text.catch(() => {});
+        copy = clipboard.write([new ClipboardItem({ "text/plain": text })]).then(() => true, () => false);
+      } catch {
+        // Browsers without ClipboardItem support can still use writeText.
+      }
     }
-    invite.hash = new URLSearchParams({ room: token }).toString();
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(invite.href);
-      copied = true;
-    } catch {
-      // The shared board still opens and its address can be copied manually.
+    const url = await link;
+    let copied = await copy;
+    if (!copied && clipboard?.writeText) {
+      copied = await clipboard.writeText(url).then(() => true, () => false);
     }
+    shareDialog.close();
+    shareForm.reset();
     if (!room) {
       invite.searchParams.set("share-copy", copied ? "1" : "0");
       location.replace(invite);
     } else {
       status.textContent = shareNotice(copied);
     }
-  } catch {
-    status.textContent = "공유 방을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+  } catch (error) {
+    if (error.status === 401) {
+      shareError.textContent = "비밀번호가 올바르지 않습니다.";
+      sharePassword.select();
+    } else if (error.status === 429) {
+      shareError.textContent = "입력 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+    } else {
+      shareError.textContent = "공유 링크를 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    }
   } finally {
-    workspace.inert = false;
     connecting = false;
-    share.disabled = false;
+    shareSubmit.disabled = false;
   }
 });
 

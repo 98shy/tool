@@ -2,6 +2,7 @@ import { hasDuplicateLabel, updateCell, validBoard } from "../bingo-model.js";
 
 const ROOM_TOKEN = /^[a-f0-9]{48}$/;
 const BINGO_PROTOCOL = "bingo-v1";
+const encoder = new TextEncoder();
 
 async function readJSON(request) {
   const reader = request.body?.getReader();
@@ -24,6 +25,21 @@ async function readJSON(request) {
   } catch {
     return null;
   }
+}
+
+async function shareDenied(request, env, password, headers) {
+  if (!/^[0-9]{6}$/.test(env.BINGO_SHARE_PASSWORD ?? "")) {
+    return new Response(null, { status: 503, headers });
+  }
+  const key = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (!(await env.SHARE_ATTEMPTS.limit({ key })).success) {
+    return new Response(null, { status: 429, headers: { ...headers, "Retry-After": "60" } });
+  }
+  if (typeof password !== "string" || !/^[0-9]{6}$/.test(password) ||
+      !crypto.subtle.timingSafeEqual(encoder.encode(password), encoder.encode(env.BINGO_SHARE_PASSWORD))) {
+    return new Response(null, { status: 401, headers });
+  }
+  return null;
 }
 
 export default {
@@ -53,8 +69,16 @@ export default {
         headers: { Upgrade: "websocket" },
       });
     }
-    if (pathname === "/rooms" && request.method === "POST") {
-      const board = await readJSON(request);
+    if (request.method === "POST" && ["/rooms", "/room/share"].includes(pathname)) {
+      const payload = await readJSON(request);
+      const denied = await shareDenied(request, env, payload?.password, headers);
+      if (denied) return denied;
+      if (pathname === "/room/share") {
+        const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
+        if (!ROOM_TOKEN.test(token ?? "")) return new Response(null, { status: 401, headers });
+        return Response.json({ ok: true }, { headers });
+      }
+      const board = payload?.board;
       if (!validBoard(board)) return Response.json({ error: "Invalid board" }, { status: 400, headers });
       const token = [...crypto.getRandomValues(new Uint8Array(24))]
         .map((byte) => byte.toString(16).padStart(2, "0")).join("");
