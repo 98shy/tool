@@ -35,6 +35,12 @@
 .ladder-count button { width: 38px; padding: 0; font-size: 20px; }
 .ladder-count output { min-width: 3.5ch; text-align: center; font-variant-numeric: tabular-nums; }
 .ladder-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; margin-top: 15px; }
+.ladder-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ladder-options label { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 12px; font-weight: 700; cursor: pointer; }
+.ladder-options input { appearance: none; flex: none; width: 31px; height: 18px; margin: 0; border: 2px solid transparent; border-radius: 20px; background: #a59f92; cursor: pointer; }
+.ladder-options input::after { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.ladder-options input:checked { background: var(--navy); }
+.ladder-options input:checked::after { transform: translateX(13px); }
 .ladder-instruction { margin: 10px 0; color: var(--muted); font-size: 13px; }
 .ladder-surface { min-width: 0; padding-block: 8px; border: 1px solid var(--line); border-radius: 8px; background: #ebe7de; }
 .ladder-entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 65px), 1fr)); row-gap: 16px; }
@@ -70,7 +76,7 @@
 }
 .ladder-endpoints button[aria-pressed="true"] { color: #fff; background: #111; border-color: #111; }
 .ladder-board--compact .ladder-endpoints { grid-template-columns: repeat(auto-fit, minmax(min(100%, 70px), 1fr)); gap: 5px 0; }
-.ladder-board--compact .ladder-endpoints button::before { content: attr(data-column); margin-right: 4px; font-size: 10px; }
+.ladder-board--compact .ladder-endpoints button:not([data-masked])::before { content: attr(data-column); margin-right: 4px; font-size: 10px; }
 #ladderCanvas { display: block; width: 100%; height: var(--ladder-track-height); }
 .ladder-results-dialog { width: min(410px, calc(100% - 24px)); }
 .ladder-results-dialog::backdrop { background: rgb(0 0 0 / .4); }

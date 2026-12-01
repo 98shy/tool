@@ -8,9 +8,9 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=94" />
-    <link rel="stylesheet" href="ladder.css?v=5" />
+    <link rel="stylesheet" href="ladder.css?v=6" />
     <script src="suweet-profile.js?v=4" defer></script>
-    <script type="module" src="ladder.js?v=5"></script>
+    <script type="module" src="ladder.js?v=6"></script>
   </head>
   <body class="category-home">
     <main class="category-home__shell">
@@ -122,6 +122,11 @@
       </form>
 
       <div id="ladderPlay" hidden>
+        <div class="ladder-options" role="group" aria-label="사다리 표시 설정">
+          <label><input id="ladderHideNames" type="checkbox" role="switch" /> 이름 가리기</label>
+          <label><input id="ladderHideTracks" type="checkbox" role="switch" /> 사다리 선 가리기</label>
+          <label><input id="ladderHideOutcomes" type="checkbox" role="switch" /> 결과 항목 가리기</label>
+        </div>
         <p class="ladder-instruction">이름이나 결과 항목을 누르면 경로를 볼 수 있어요.</p>
         <div id="ladderBoard" class="ladder-surface ladder-board" role="group" aria-label="사다리 경로">
           <div id="ladderStarts" class="ladder-endpoints" role="group" aria-label="참가자"></div>

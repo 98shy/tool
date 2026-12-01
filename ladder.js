@@ -14,6 +14,9 @@ const context = canvas.getContext("2d");
 const status = byId("ladderStatus");
 const resultsDialog = byId("ladderResultsDialog");
 const resultList = byId("ladderResults");
+const hideNames = byId("ladderHideNames");
+const hideTracks = byId("ladderHideTracks");
+const hideOutcomes = byId("ladderHideOutcomes");
 const minPlayers = 2;
 const maxPlayers = 24;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -22,8 +25,29 @@ let count = 4;
 const entryPairs = [];
 let game;
 let activePath;
+let activeEndpoints;
 let progress = 1;
 let animation = 0;
+
+function removeRepeatedCommit(input, tab, text) {
+  if (!text) return;
+  const prefix = tab.value.slice(0, tab.caret);
+  const suffix = tab.value.slice(tab.caret);
+  const expected = tab.origin
+    ? { prefix: tab.origin.prefix + text, suffix: tab.origin.suffix }
+    : null;
+  const lastCharacter = Array.from(text).at(-1);
+  for (const value of [expected, { prefix, suffix }]) {
+    if (!value) continue;
+    for (const repeated of [text, lastCharacter]) {
+      if (value.prefix.endsWith(repeated) && input.value === value.prefix + repeated + value.suffix) {
+        input.value = value.prefix + value.suffix;
+        input.setSelectionRange(value.prefix.length, value.prefix.length);
+        return;
+      }
+    }
+  }
+}
 
 function makeEntryInput(field, index) {
   const input = document.createElement("input");
@@ -34,24 +58,31 @@ function makeEntryInput(field, index) {
   const label = field === "name" ? "참가자 이름" : "결과 항목";
   input.setAttribute("aria-label", `${index + 1}번 ${label}`);
   input.addEventListener("input", () => input.setCustomValidity(""));
-  let composing = false;
-  let pendingFocus;
-  let focusFallback;
-  function finishComposing() {
-    composing = false;
-    clearTimeout(focusFallback);
-    if (!pendingFocus) return;
-    const next = pendingFocus;
-    pendingFocus = null;
+  let composition;
+  let pendingTab;
+  function finishComposing(text) {
+    composition = null;
+    const tab = pendingTab;
+    if (!tab) return;
+    clearTimeout(tab.fallback);
+    pendingTab = null;
     requestAnimationFrame(() => {
+      removeRepeatedCommit(input, tab, text || tab.origin?.text);
       if (!setup.hidden && dialog.open &&
-          [input, dialog, document.body].includes(document.activeElement)) next.focus();
+          [input, dialog, document.body].includes(document.activeElement)) tab.next.focus();
     });
   }
-  input.addEventListener("compositionstart", () => { composing = true; });
-  input.addEventListener("compositionend", finishComposing);
+  input.addEventListener("compositionstart", () => {
+    composition = {
+      prefix: input.value.slice(0, input.selectionStart),
+      suffix: input.value.slice(input.selectionEnd),
+      text: "",
+    };
+  });
+  input.addEventListener("compositionupdate", ({ data }) => { if (composition) composition.text = data; });
+  input.addEventListener("compositionend", ({ data }) => finishComposing(data));
   input.addEventListener("keydown", (event) => {
-    if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+    if ((event.key !== "Tab" && event.code !== "Tab") || event.altKey || event.ctrlKey || event.metaKey) return;
     const nextIndex = index + (event.shiftKey ? -1 : 1);
     let next;
     if (nextIndex >= 0 && nextIndex < count) next = entryPairs[nextIndex][field];
@@ -59,11 +90,16 @@ function makeEntryInput(field, index) {
     else if (field === "outcome" && event.shiftKey) next = entryPairs[count - 1].name;
     else next = event.shiftKey ? (more.disabled ? fewer : more) : start;
     event.preventDefault();
-    if (composing || event.isComposing || event.keyCode === 229) {
-      pendingFocus = next;
-      // Commit the IME text in this input before the next one receives focus.
-      focusFallback = setTimeout(finishComposing, 120);
-      input.blur();
+    if (pendingTab) return;
+    if (composition || event.isComposing || event.keyCode === 229) {
+      const tab = { next, origin: composition, value: input.value, caret: input.selectionEnd };
+      pendingTab = tab;
+      // Let the IME process the key before blurring the input to finish composition.
+      setTimeout(() => {
+        if (pendingTab !== tab) return;
+        tab.fallback = setTimeout(finishComposing, 120);
+        if (document.activeElement === input) input.blur();
+      }, 0);
     } else {
       next.focus();
     }
@@ -158,21 +194,23 @@ function drawTrack() {
   const inset = compact ? 18 : 6;
   const y = (position) => inset + position * (height - inset * 2);
 
-  context.beginPath();
-  for (let column = 0; column < game.names.length; column++) {
-    context.moveTo(x(column), y(0));
-    context.lineTo(x(column), y(1));
-  }
-  game.rows.forEach((rungs, row) => {
-    const level = y((row + 1) / (game.rows.length + 1));
-    for (const column of rungs) {
-      context.moveTo(x(column), level);
-      context.lineTo(x(column + 1), level);
+  if (!hideTracks.checked) {
+    context.beginPath();
+    for (let column = 0; column < game.names.length; column++) {
+      context.moveTo(x(column), y(0));
+      context.lineTo(x(column), y(1));
     }
-  });
-  context.strokeStyle = "#867e70";
-  context.lineWidth = 2;
-  context.stroke();
+    game.rows.forEach((rungs, row) => {
+      const level = y((row + 1) / (game.rows.length + 1));
+      for (const column of rungs) {
+        context.moveTo(x(column), level);
+        context.lineTo(x(column + 1), level);
+      }
+    });
+    context.strokeStyle = "#867e70";
+    context.lineWidth = 2;
+    context.stroke();
+  }
   if (compact) {
     context.fillStyle = "#172027";
     context.font = `700 ${Math.min(12, Math.max(8, laneWidth / 2))}px system-ui, sans-serif`;
@@ -217,6 +255,7 @@ function revealPath(index, reverse) {
   const name = starts.children[index];
   const outcome = ends.children[destination];
   const [from, to] = reverse ? [outcome, name] : [name, outcome];
+  activeEndpoints = [from, to];
   const path = game.paths[index];
   activePath = reverse ? [...path].reverse() : path;
   for (const button of [...starts.children, ...ends.children]) {
@@ -224,7 +263,7 @@ function revealPath(index, reverse) {
   }
   function arrive() {
     to.setAttribute("aria-pressed", "true");
-    status.textContent = `${from.textContent} → ${to.textContent}`;
+    announcePath();
   }
   if (reducedMotion.matches) {
     progress = 1;
@@ -248,12 +287,32 @@ function revealPath(index, reverse) {
   animation = requestAnimationFrame(follow);
 }
 
-function makeEndpoint(text, index, isResult) {
+function announcePath() {
+  status.textContent = activeEndpoints && progress === 1
+    ? activeEndpoints.map((button) => button.getAttribute("aria-label") || button.textContent).join(" → ")
+    : "";
+}
+
+function updateVisibility() {
+  [[starts, game.names, hideNames, "이름"], [ends, game.outcomes, hideOutcomes, "결과"]]
+    .forEach(([list, values, toggle, label]) => {
+      [...list.children].forEach((button, index) => {
+        const masked = toggle.checked;
+        button.toggleAttribute("data-masked", masked);
+        button.textContent = masked ? String(index + 1) : values[index];
+        button.title = masked ? `${index + 1}번 ${label}` : values[index];
+        if (masked) button.setAttribute("aria-label", button.title);
+        else button.removeAttribute("aria-label");
+      });
+    });
+  announcePath();
+  drawTrack();
+}
+
+function makeEndpoint(index, isResult) {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = text;
   button.dataset.column = index + 1;
-  button.title = text;
   button.setAttribute("aria-pressed", "false");
   button.addEventListener("click", () => revealPath(isResult ? game.destinations.indexOf(index) : index, isResult));
   return button;
@@ -268,16 +327,17 @@ function startGame() {
     outcomes: activeEntries.map(({ outcome }) => outcome.value.trim()),
   };
   activePath = null;
+  activeEndpoints = null;
   progress = 1;
-  starts.replaceChildren(...game.names.map((name, index) => makeEndpoint(name, index, false)));
-  ends.replaceChildren(...game.outcomes.map((outcome, index) => makeEndpoint(outcome, index, true)));
+  starts.replaceChildren(...game.names.map((_, index) => makeEndpoint(index, false)));
+  ends.replaceChildren(...game.outcomes.map((_, index) => makeEndpoint(index, true)));
   board.style.setProperty("--ladder-columns", count);
   board.style.setProperty("--ladder-track-height", `${Math.min(425, Math.max(228, game.rows.length * 17 + 38))}px`);
   status.textContent = "";
   setup.hidden = true;
   play.hidden = false;
   dialog.scrollTop = 0;
-  drawTrack();
+  updateVisibility();
   starts.firstElementChild.focus({ preventScroll: true });
 }
 
@@ -315,6 +375,7 @@ setup.addEventListener("submit", (event) => {
 });
 byId("ladderRestart").addEventListener("click", startGame);
 byId("ladderReveal").addEventListener("click", revealAll);
+for (const toggle of [hideNames, hideTracks, hideOutcomes]) toggle.addEventListener("change", updateVisibility);
 byId("ladderEdit").addEventListener("click", () => {
   stopAnimation();
   setup.reset();
