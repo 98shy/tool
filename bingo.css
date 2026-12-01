@@ -12,6 +12,13 @@
   margin-inline: auto;
   padding-bottom: 22px;
 }
+.bingo-shell > .main-return {
+  justify-content: flex-start;
+  padding-top: 8px;
+}
+.bingo-shell > .main-return:not([hidden]) + .bingo-header {
+  grid-template-rows: 0 auto minmax(var(--bingo-header-inset), 1fr);
+}
 .bingo-header {
   display: grid;
   grid-template-rows: minmax(var(--bingo-header-inset), 1fr) auto minmax(var(--bingo-header-inset), 1fr);

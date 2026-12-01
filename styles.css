@@ -40,14 +40,6 @@ button { color: inherit; }
   justify-content: flex-end;
   margin-bottom: 10px;
 }
-.bingo-page > .main-return {
-  position: absolute;
-  inset: 8px auto auto 12px;
-  margin: 0;
-}
-.main-return:not([hidden]) + .bingo-shell .bingo-header {
-  grid-template-rows: 54px auto minmax(var(--bingo-header-inset), 1fr);
-}
 .main-return a {
   display: inline-flex;
   align-items: center;
