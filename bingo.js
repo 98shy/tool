@@ -17,6 +17,7 @@ const shareForm = $("bingoShareForm");
 const sharePassword = $("bingoSharePassword");
 const shareError = $("bingoShareError");
 const shareSubmit = $("bingoShareSubmit");
+const shareCancel = $("bingoShareCancel");
 const reset = $("resetBingoCells");
 const status = $("bingoStatus");
 const roomPattern = /^[a-f0-9]{48}$/;
@@ -437,6 +438,8 @@ share.addEventListener("click", () => {
   shareDialog.showModal();
 });
 
+shareCancel.addEventListener("click", () => shareDialog.close());
+
 shareDialog.addEventListener("cancel", (event) => {
   if (connecting) event.preventDefault();
 });
@@ -444,13 +447,9 @@ shareDialog.addEventListener("cancel", (event) => {
 shareForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (connecting) return;
-  if (event.submitter?.formMethod === "dialog") {
-    shareDialog.close();
-    return;
-  }
-
   connecting = true;
   shareSubmit.disabled = true;
+  shareCancel.disabled = true;
   shareError.textContent = "";
   try {
     const invite = new URL(location.pathname, location.origin);
@@ -504,6 +503,7 @@ shareForm.addEventListener("submit", async (event) => {
   } finally {
     connecting = false;
     shareSubmit.disabled = false;
+    shareCancel.disabled = false;
   }
 });
 

@@ -8,7 +8,7 @@
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=85" />
     <link rel="stylesheet" href="bingo.css?v=18" />
-    <script type="module" src="bingo.js?v=11"></script>
+    <script type="module" src="bingo.js?v=12"></script>
   </head>
   <body class="bingo-page">
     <main class="bingo-shell">
@@ -60,7 +60,7 @@
         <input id="bingoSharePassword" class="bingo-size" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required autofocus />
         <p id="bingoShareError" role="status"></p>
         <div class="bingo-actions">
-          <button class="bingo-button" type="submit" formmethod="dialog" formnovalidate>취소</button>
+          <button id="bingoShareCancel" class="bingo-button" type="button">취소</button>
           <button id="bingoShareSubmit" class="bingo-button bingo-button--accent" type="submit">복사</button>
         </div>
       </form>
