@@ -41,7 +41,8 @@ button { color: inherit; }
 .main-return + :is(.app-shell, .mixer-page__shell, .history-page__shell, .memo-page__shell) {
   padding-top: 54px;
 }
-.main-return + .bingo-shell .bingo-header {
+.bingo-page > .main-return { inset: 8px auto auto 12px; }
+.main-return:not([hidden]) + .bingo-shell .bingo-header {
   grid-template-rows: 54px auto minmax(var(--bingo-header-inset), 1fr);
 }
 .main-return a {
