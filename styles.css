@@ -35,13 +35,16 @@ button { color: inherit; }
 .app-shell { width: min(1480px, 100%); margin: 0 auto; padding: 28px 36px 20px; }
 
 .main-return {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.bingo-page > .main-return {
   position: absolute;
-  inset: 8px 12px auto auto;
+  inset: 8px auto auto 12px;
+  margin: 0;
 }
-.main-return + :is(.app-shell, .mixer-page__shell, .history-page__shell, .memo-page__shell) {
-  padding-top: 54px;
-}
-.bingo-page > .main-return { inset: 8px auto auto 12px; }
 .main-return:not([hidden]) + .bingo-shell .bingo-header {
   grid-template-rows: 54px auto minmax(var(--bingo-header-inset), 1fr);
 }
