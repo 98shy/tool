@@ -71,7 +71,7 @@ function storedBoard() {
 function saveLocalBoard() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(board));
-    status.textContent = "이 브라우저에 저장됨";
+    status.textContent = "";
   } catch {
     status.textContent = "이 브라우저에 저장할 수 없습니다.";
   }
@@ -566,10 +566,7 @@ if (requestedRoom) {
     history.replaceState(null, "", url);
   }
   const saved = storedBoard();
-  if (saved) {
-    mount(saved);
-    status.textContent = "이 브라우저에 저장됨";
-  }
+  if (saved) mount(saved);
   if (createNew || !saved) openSetup();
 }
 if (api) setInterval(sync, 2500);

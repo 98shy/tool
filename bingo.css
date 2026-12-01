@@ -23,11 +23,9 @@
   justify-content: flex-start;
   margin: 0 12px 0 0;
 }
-.bingo-header > .main-return a { min-height: 44px; white-space: nowrap; }
 .bingo-header > .main-return:not([hidden]) ~ .bingo-status { align-self: start; }
 @media (max-width: 550px) {
   .bingo-header > .main-return { margin-right: 6px; }
-  .bingo-header > .main-return a { padding-inline: 8px; font-size: 12px; }
   .bingo-header > .main-return:not([hidden]) ~ .bingo-actions {
     gap: 4px;
     grid-template-columns: repeat(3, minmax(max-content, 1fr));
