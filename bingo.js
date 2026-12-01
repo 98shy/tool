@@ -451,6 +451,8 @@ shareForm.addEventListener("submit", async (event) => {
   shareSubmit.disabled = true;
   shareCancel.disabled = true;
   shareError.textContent = "";
+  let tab;
+  let opened = false;
   try {
     const invite = new URL(location.pathname, location.origin);
     const password = sharePassword.value;
@@ -478,19 +480,40 @@ shareForm.addEventListener("submit", async (event) => {
         // Browsers without ClipboardItem support can still use writeText.
       }
     }
+    // Reserve a tab before awaiting verification so the browser sees a user gesture.
+    tab = window.open("", "_blank");
+    if (tab) {
+      tab.opener = null;
+      tab.document.title = "빙고판";
+      tab.document.body.textContent = "비밀번호를 확인하는 중입니다.";
+    }
+
     const url = await link;
     let copied = await copy;
-    if (!copied && clipboard?.writeText) {
-      copied = await clipboard.writeText(url).then(() => true, () => false);
+    if (!copied) {
+      // Opening the tab can move focus away from the original page.
+      const activeClipboard = tab && !tab.closed ? tab.navigator.clipboard : clipboard;
+      if (activeClipboard?.writeText) {
+        copied = await activeClipboard.writeText(url).then(() => true, () => false);
+      }
+    }
+    if (tab && !tab.closed) {
+      invite.searchParams.set("share-copy", copied ? "1" : "0");
+      tab.location.replace(invite);
+      opened = true;
+      status.textContent = copied
+        ? shareNotice(true)
+        : "새 탭에서 공유 방을 열었습니다. 새 탭의 주소를 복사해 주세요.";
+    } else {
+      const openLink = document.createElement("a");
+      openLink.href = url;
+      openLink.target = "_blank";
+      openLink.rel = "noopener noreferrer";
+      openLink.textContent = "공유 빙고판 열기";
+      status.replaceChildren(copied ? "공유 링크를 복사했습니다. " : "", openLink);
     }
     shareDialog.close();
     shareForm.reset();
-    if (!room) {
-      invite.searchParams.set("share-copy", copied ? "1" : "0");
-      location.replace(invite);
-    } else {
-      status.textContent = shareNotice(copied);
-    }
   } catch (error) {
     if (error.status === 401) {
       shareError.textContent = "비밀번호가 올바르지 않습니다.";
@@ -501,6 +524,7 @@ shareForm.addEventListener("submit", async (event) => {
       shareError.textContent = "공유 링크를 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.";
     }
   } finally {
+    if (!opened) tab?.close();
     connecting = false;
     shareSubmit.disabled = false;
     shareCancel.disabled = false;

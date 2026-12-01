@@ -28,15 +28,16 @@ async function readJSON(request) {
 }
 
 async function shareDenied(request, env, password, headers) {
-  if (!/^[0-9]{6}$/.test(env.BINGO_SHARE_PASSWORD ?? "")) {
+  if (!env.BINGO_SHARE_PASSWORD) {
     return new Response(null, { status: 503, headers });
   }
   const key = request.headers.get("CF-Connecting-IP") || "unknown";
   if (!(await env.SHARE_ATTEMPTS.limit({ key })).success) {
     return new Response(null, { status: 429, headers: { ...headers, "Retry-After": "60" } });
   }
-  if (typeof password !== "string" || !/^[0-9]{6}$/.test(password) ||
-      !crypto.subtle.timingSafeEqual(encoder.encode(password), encoder.encode(env.BINGO_SHARE_PASSWORD))) {
+  const expected = encoder.encode(env.BINGO_SHARE_PASSWORD);
+  const submitted = typeof password === "string" ? encoder.encode(password) : new Uint8Array();
+  if (submitted.byteLength !== expected.byteLength || !crypto.subtle.timingSafeEqual(submitted, expected)) {
     return new Response(null, { status: 401, headers });
   }
   return null;

@@ -15,7 +15,7 @@ export default {
     if (new URL(request.url).pathname !== "/unlock") return new Response(null, { status: 404, headers });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST") return new Response(null, { status: 405, headers });
-    if (!/^[0-9]{6}$/.test(env.SHEET_PASSWORD ?? "") || !env.SHEET_URL) {
+    if (!env.SHEET_PASSWORD || !env.SHEET_URL) {
       return new Response(null, { status: 503, headers });
     }
 
@@ -26,8 +26,9 @@ export default {
     if (Number(request.headers.get("Content-Length")) > 256) return new Response(null, { status: 413, headers });
     const payload = await request.json().catch(() => null);
     const password = payload?.password;
-    if (typeof password !== "string" || !/^[0-9]{6}$/.test(password) ||
-        !crypto.subtle.timingSafeEqual(encoder.encode(password), encoder.encode(env.SHEET_PASSWORD))) {
+    const expected = encoder.encode(env.SHEET_PASSWORD);
+    const submitted = typeof password === "string" ? encoder.encode(password) : new Uint8Array();
+    if (submitted.byteLength !== expected.byteLength || !crypto.subtle.timingSafeEqual(submitted, expected)) {
       return new Response(null, { status: 401, headers });
     }
 
