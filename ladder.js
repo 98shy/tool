@@ -11,6 +11,7 @@ const starts = byId("ladderStarts");
 const ends = byId("ladderEnds");
 const canvas = byId("ladderCanvas");
 const context = canvas.getContext("2d");
+const coverStyle = getComputedStyle(dialog);
 const status = byId("ladderStatus");
 const resultsDialog = byId("ladderResultsDialog");
 const resultList = byId("ladderResults");
@@ -178,21 +179,28 @@ function makeLadder(size) {
 function drawTrackCover(width, laneWidth, top, bottom) {
   const inset = Math.min(10, laneWidth * 0.23);
   const edge = inset + 1;
-  const material = context.createLinearGradient(0, top, 0, bottom);
-  material.addColorStop(0, "#495661");
-  material.addColorStop(0.14, "#3b4852");
-  material.addColorStop(1, "#303b44");
+  const height = bottom - top;
   context.save();
   context.beginPath();
-  context.roundRect(edge, top, width - edge * 2, bottom - top, Math.min(7, inset));
-  context.fillStyle = material;
+  context.roundRect(edge, top, width - edge * 2, height, Math.min(7, inset));
+  context.fillStyle = coverStyle.getPropertyValue("--ladder-cover-color").trim();
   context.shadowColor = "#17202746";
   context.shadowOffsetY = 2;
   context.shadowBlur = 4;
   context.fill();
   context.shadowColor = "transparent";
-  context.strokeStyle = "#26343f";
+  context.strokeStyle = coverStyle.getPropertyValue("--ladder-cover-border").trim();
   context.lineWidth = 1;
+  context.stroke();
+  context.clip();
+
+  context.beginPath();
+  for (let x = edge - height; x < width - edge; x += 6 * Math.SQRT2) {
+    context.moveTo(x, bottom);
+    context.lineTo(x + height, top);
+  }
+  context.strokeStyle = coverStyle.getPropertyValue("--ladder-cover-stripe").trim();
+  context.lineWidth = 2;
   context.stroke();
   context.restore();
 }
@@ -231,7 +239,10 @@ function drawTrack() {
   context.strokeStyle = "#867e70";
   context.lineWidth = 2;
   context.stroke();
-  if (hideTracks.checked) drawTrackCover(width, laneWidth, y(0.15), y(0.85));
+  if (hideTracks.checked) {
+    const visibleEnd = Math.min(0.115, 0.75 / (game.rows.length + 1));
+    drawTrackCover(width, laneWidth, y(visibleEnd), y(1 - visibleEnd));
+  }
   if (compact) {
     context.fillStyle = "#172027";
     context.font = `700 ${Math.min(12, Math.max(8, laneWidth / 2))}px system-ui, sans-serif`;
