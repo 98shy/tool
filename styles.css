@@ -141,7 +141,6 @@ button { color: inherit; }
 .suweet-profile__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .suweet-profile__stats > div { min-width: 0; padding: 10px clamp(8px, 2vw, 20px); border: 1px solid #e7dfd1; border-radius: 5px; background: var(--surface); }
 .suweet-profile__stats dt { display: flex; align-items: center; gap: 4px; min-height: 19px; color: #4f575c; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.suweet-profile__stats dt a { color: inherit; text-underline-offset: 2px; }
 .suweet-profile__stat-icon { flex: none; width: 17px; height: 17px; }
 .suweet-profile__stat-icon--favorite { color: #e8a900; }
 .suweet-profile__stat-icon--subscription { color: #f45062; }
