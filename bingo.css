@@ -15,15 +15,15 @@
 .bingo-header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: minmax(var(--bingo-header-inset), 1fr) auto minmax(var(--bingo-header-inset), 1fr);
+  grid-template-rows: var(--bingo-header-inset) auto auto;
   align-items: center;
+  margin-bottom: var(--main-return-gap);
 }
 .bingo-header > .main-return {
   grid-area: 2 / 1;
   justify-content: flex-start;
   margin: 0 12px 0 0;
 }
-.bingo-header > .main-return:not([hidden]) ~ .bingo-status { align-self: start; }
 @media (max-width: 550px) {
   .bingo-header > .main-return { margin-right: 6px; }
   .bingo-header > .main-return:not([hidden]) ~ .bingo-actions {
@@ -53,6 +53,7 @@
 .bingo-header .bingo-button { min-height: 44px; padding-inline: 6px; font-size: clamp(12px, 3.5vw, 16px); white-space: nowrap; }
 #newBoard { grid-column: 3; }
 .bingo-status { grid-row: 3; grid-column: 1 / -1; margin: 0; padding-block: 3px; color: var(--muted); font-size: 13px; }
+.bingo-status:empty { padding: 0; }
 .bingo-workspace { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.32fr); align-items: start; gap: 16px; }
 .bingo-panel { min-width: 0; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
 .bingo-board { border-radius: 0; }
