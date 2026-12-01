@@ -3,8 +3,7 @@ const dialog = byId("ladderDialog");
 const setup = byId("ladderSetup");
 const play = byId("ladderPlay");
 const entries = byId("ladderEntries");
-const nameInputs = byId("ladderNameInputs");
-const outcomeInputs = byId("ladderOutcomeInputs");
+const board = byId("ladderBoard");
 const fewer = byId("ladderFewer");
 const more = byId("ladderMore");
 const starts = byId("ladderStarts");
@@ -39,12 +38,17 @@ function updateEntries() {
     const index = entryPairs.length;
     const name = makeEntryInput("참가자", index);
     const outcome = makeEntryInput("결과", index);
-    entryPairs.push({ name, outcome });
-    nameInputs.append(name);
-    outcomeInputs.append(outcome);
+    const pair = document.createElement("div");
+    pair.className = "ladder-input-pair";
+    const track = document.createElement("span");
+    track.className = "ladder-setup-track";
+    track.setAttribute("aria-hidden", "true");
+    pair.append(name, track, outcome);
+    entryPairs.push({ name, outcome, pair });
+    entries.append(pair);
   }
-  entryPairs.forEach(({ name, outcome }, index) => { name.hidden = outcome.hidden = index >= count; });
-  entries.style.setProperty("--ladder-columns", count);
+  entryPairs.forEach(({ pair }, index) => { pair.hidden = index >= count; });
+  dialog.style.setProperty("--ladder-preferred-width", `${704 + (count - 4) * 70}px`);
   byId("ladderCount").textContent = `${count}명`;
   fewer.disabled = count <= minPlayers;
   more.disabled = count >= maxPlayers;
@@ -98,6 +102,9 @@ function makeLadder(size) {
 function drawTrack() {
   const { width, height } = canvas.getBoundingClientRect();
   if (!game || !context || !width || !height) return;
+  const laneWidth = width / game.names.length;
+  const compact = laneWidth < 68;
+  board.classList.toggle("ladder-board--compact", compact);
   const scale = window.devicePixelRatio || 1;
   const pixelWidth = Math.round(width * scale);
   const pixelHeight = Math.round(height * scale);
@@ -107,8 +114,9 @@ function drawTrack() {
   }
   context.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
   context.clearRect(0, 0, width, height);
-  const x = (column) => (column + 0.5) * width / game.names.length;
-  const y = (position) => 6 + position * (height - 12);
+  const x = (column) => (column + 0.5) * laneWidth;
+  const inset = compact ? 18 : 6;
+  const y = (position) => inset + position * (height - inset * 2);
 
   context.beginPath();
   for (let column = 0; column < game.names.length; column++) {
@@ -125,6 +133,16 @@ function drawTrack() {
   context.strokeStyle = "#718271";
   context.lineWidth = 2;
   context.stroke();
+  if (compact) {
+    context.fillStyle = "#405942";
+    context.font = `700 ${Math.min(12, Math.max(8, laneWidth / 2))}px system-ui, sans-serif`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    for (let column = 0; column < game.names.length; column++) {
+      context.fillText(column + 1, x(column), inset / 2, laneWidth);
+      context.fillText(column + 1, x(column), height - inset / 2, laneWidth);
+    }
+  }
 
   if (selected < 0) return;
   const points = game.paths[selected].map(([column, position]) => [x(column), y(position)]);
@@ -184,6 +202,7 @@ function makeEndpoint(text, index, isResult) {
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = text;
+  button.dataset.column = index + 1;
   button.title = text;
   button.setAttribute("aria-pressed", "false");
   button.addEventListener("click", () => revealPath(isResult ? game.destinations.indexOf(index) : index));
@@ -202,7 +221,6 @@ function startGame() {
   progress = 1;
   starts.replaceChildren(...game.names.map((name, index) => makeEndpoint(name, index, false)));
   ends.replaceChildren(...game.outcomes.map((outcome, index) => makeEndpoint(outcome, index, true)));
-  const board = byId("ladderBoard");
   board.style.setProperty("--ladder-columns", count);
   board.style.setProperty("--ladder-track-height", `${Math.min(425, Math.max(228, game.rows.length * 17 + 38))}px`);
   resultList.hidden = true;
@@ -210,7 +228,6 @@ function startGame() {
   status.textContent = "";
   setup.hidden = true;
   play.hidden = false;
-  board.parentElement.scrollLeft = 0;
   dialog.scrollTop = 0;
   drawTrack();
   starts.firstElementChild.focus({ preventScroll: true });
