@@ -3,6 +3,8 @@ const dialog = byId("ladderDialog");
 const setup = byId("ladderSetup");
 const play = byId("ladderPlay");
 const entries = byId("ladderEntries");
+const nameInputs = byId("ladderNameInputs");
+const outcomeInputs = byId("ladderOutcomeInputs");
 const fewer = byId("ladderFewer");
 const more = byId("ladderMore");
 const starts = byId("ladderStarts");
@@ -16,38 +18,33 @@ const maxPlayers = 24;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let count = 4;
-const entryRows = [];
+const entryPairs = [];
 let game;
 let selected = -1;
 let progress = 1;
 let animation = 0;
 
-function makeEntry(index) {
-  const row = document.createElement("div");
-  row.className = "ladder-entry";
-  const number = document.createElement("span");
-  number.textContent = index + 1;
-  number.setAttribute("aria-hidden", "true");
-  row.append(number);
-  for (const type of ["참가자", "결과"]) {
-    const input = document.createElement("input");
-    input.type = "text";
-    input.maxLength = 24;
-    input.autocomplete = "off";
-    input.placeholder = `${type} ${index + 1}`;
-    input.setAttribute("aria-label", input.placeholder);
-    row.append(input);
-  }
-  return row;
+function makeEntryInput(type, index) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = 24;
+  input.autocomplete = "off";
+  input.placeholder = `${type} ${index + 1}`;
+  input.setAttribute("aria-label", input.placeholder);
+  return input;
 }
 
 function updateEntries() {
-  while (entryRows.length < count) {
-    const row = makeEntry(entryRows.length);
-    entryRows.push(row);
-    entries.append(row);
+  while (entryPairs.length < count) {
+    const index = entryPairs.length;
+    const name = makeEntryInput("참가자", index);
+    const outcome = makeEntryInput("결과", index);
+    entryPairs.push({ name, outcome });
+    nameInputs.append(name);
+    outcomeInputs.append(outcome);
   }
-  entryRows.forEach((row, index) => { row.hidden = index >= count; });
+  entryPairs.forEach(({ name, outcome }, index) => { name.hidden = outcome.hidden = index >= count; });
+  entries.style.setProperty("--ladder-columns", count);
   byId("ladderCount").textContent = `${count}명`;
   fewer.disabled = count <= minPlayers;
   more.disabled = count >= maxPlayers;
@@ -195,9 +192,12 @@ function makeEndpoint(text, index, isResult) {
 
 function startGame() {
   stopAnimation();
-  const values = entryRows.slice(0, count).map((row) => [...row.querySelectorAll("input")]
-    .map((input) => input.value.trim() || input.placeholder));
-  game = { ...makeLadder(count), names: values.map(([name]) => name), outcomes: values.map(([, outcome]) => outcome) };
+  const activeEntries = entryPairs.slice(0, count);
+  game = {
+    ...makeLadder(count),
+    names: activeEntries.map(({ name }) => name.value.trim() || name.placeholder),
+    outcomes: activeEntries.map(({ outcome }) => outcome.value.trim() || outcome.placeholder),
+  };
   selected = -1;
   progress = 1;
   starts.replaceChildren(...game.names.map((name, index) => makeEndpoint(name, index, false)));
@@ -252,7 +252,7 @@ byId("ladderEdit").addEventListener("click", () => {
   play.hidden = true;
   setup.hidden = false;
   dialog.scrollTop = 0;
-  entryRows[0].querySelector("input").focus({ preventScroll: true });
+  entryPairs[0].name.focus({ preventScroll: true });
 });
 new ResizeObserver(drawTrack).observe(canvas);
 updateEntries();

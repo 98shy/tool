@@ -12,7 +12,7 @@
   border-radius: 15px;
   box-shadow: 0 20px 72px #13261c61;
 }
-.ladder-dialog::backdrop { background: #10241cb3; }
+.ladder-dialog::backdrop { background: #000; }
 .ladder-heading,
 .ladder-count { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ladder-heading { padding-bottom: 14px; border-bottom: 1px solid var(--ladder-border); }
@@ -38,19 +38,32 @@
 .ladder-count > div { display: inline-flex; align-items: center; gap: 8px; }
 .ladder-count button { width: 38px; padding: 0; font-size: 20px; }
 .ladder-count output { min-width: 3.5ch; text-align: center; font-variant-numeric: tabular-nums; }
-.ladder-entry-heading,
-.ladder-entry { display: grid; grid-template-columns: 2.7ch minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
-.ladder-entry-heading { padding: 0 4px 6px; color: var(--ladder-muted); font-size: 12px; font-weight: 750; }
-.ladder-entry-heading span:first-child { grid-column: 2; }
-.ladder-entries { display: grid; gap: 7px; max-height: min(46dvh, 365px); overflow: auto; padding: 4px; }
-.ladder-entry > span { color: var(--ladder-muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
-.ladder-entry input { width: 100%; min-width: 0; min-height: 40px; padding: 6px 8px; color: inherit; background: #fffdf7; border: 1px solid var(--ladder-border); border-radius: 6px; font-size: 16px; }
 .ladder-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; margin-top: 15px; }
 .ladder-instruction, .ladder-status { margin: 10px 0; color: var(--ladder-muted); font-size: 13px; }
 .ladder-status { min-height: 1.5em; font-weight: 700; overflow-wrap: anywhere; }
 .ladder-scroll { overflow-x: auto; border: 1px solid var(--ladder-border); border-radius: 8px; background: #edf2e8; }
 .ladder-board { min-width: calc(var(--ladder-columns) * 74px); padding-block: 8px; }
+.ladder-setup-board { min-width: calc(var(--ladder-columns) * 65px); }
 .ladder-endpoints { display: grid; grid-template-columns: repeat(var(--ladder-columns), minmax(0, 1fr)); }
+.ladder-inputs input {
+  width: calc(100% - 8px);
+  min-width: 0;
+  min-height: 40px;
+  margin-inline: 4px;
+  padding: 5px 2px;
+  color: inherit;
+  background: #fffdf7;
+  border: 1px solid #a3afa0;
+  border-radius: 4px;
+  font-size: clamp(13px, 3.6vw, 16px);
+  text-align: center;
+}
+.ladder-setup-tracks {
+  height: clamp(125px, 27dvh, 225px);
+  margin-block: 7px;
+  background: linear-gradient(to right, transparent calc(50% - 1px), #718271 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px))
+    left top / calc(100% / var(--ladder-columns)) 100% repeat-x;
+}
 .ladder-endpoints button {
   min-width: 0;
   padding-inline: 4px;

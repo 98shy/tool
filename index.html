@@ -8,9 +8,9 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=94" />
-    <link rel="stylesheet" href="ladder.css?v=1" />
+    <link rel="stylesheet" href="ladder.css?v=2" />
     <script src="suweet-profile.js?v=4" defer></script>
-    <script type="module" src="ladder.js?v=1"></script>
+    <script type="module" src="ladder.js?v=2"></script>
   </head>
   <body class="category-home">
     <main class="category-home__shell">
@@ -114,8 +114,13 @@
             <button id="ladderMore" type="button" aria-label="참가자 한 명 늘리기">+</button>
           </div>
         </div>
-        <div class="ladder-entry-heading" aria-hidden="true"><span>참가자 이름</span><span>결과 항목</span></div>
-        <div id="ladderEntries" class="ladder-entries"></div>
+        <div class="ladder-scroll" role="region" aria-label="사다리 입력" tabindex="0">
+          <div id="ladderEntries" class="ladder-board ladder-setup-board">
+            <div id="ladderNameInputs" class="ladder-endpoints ladder-inputs" role="group" aria-label="참가자 이름"></div>
+            <div class="ladder-setup-tracks" aria-hidden="true"></div>
+            <div id="ladderOutcomeInputs" class="ladder-endpoints ladder-inputs" role="group" aria-label="결과 항목"></div>
+          </div>
+        </div>
         <div class="ladder-actions">
           <button class="ladder-primary" type="submit">사다리 시작</button>
         </div>
