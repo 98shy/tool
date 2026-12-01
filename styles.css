@@ -34,6 +34,31 @@ button { color: inherit; }
 
 .app-shell { width: min(1480px, 100%); margin: 0 auto; padding: 28px 36px 20px; }
 
+.main-return {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.main-return a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.main-return a:is(:hover, :focus-visible) { background: var(--gold-bright); }
+.main-return a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.bingo-header .main-return { grid-row: 1; margin-bottom: 0; }
+.bingo-header .main-return a { min-height: 32px; }
+
 .hero,
 .toolbar,
 .search-wrap input,
