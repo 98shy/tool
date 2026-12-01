@@ -289,18 +289,19 @@ function revealPath(index, reverse) {
   const name = starts.children[index];
   const outcome = ends.children[destination];
   const [from, to] = reverse ? [outcome, name] : [name, outcome];
+  if (hideNames.checked && hideOutcomes.checked && activeEndpoints) {
+    for (const button of activeEndpoints) {
+      const label = button.parentElement === starts ? "상단" : "하단";
+      setEndpointLabel(button, "", `${button.dataset.column}번 ${label}`);
+    }
+  }
   activeEndpoints = [from, to];
   const path = game.paths[index];
   activePath = reverse ? [...path].reverse() : path;
   for (const button of [...starts.children, ...ends.children]) {
     button.setAttribute("aria-pressed", button === from);
   }
-  if (hideNames.checked && hideOutcomes.checked && from.hasAttribute("data-masked")) {
-    game.names.forEach((text, column) => setEndpointLabel(starts.children[column], text));
-    game.outcomes.forEach((text, column) => setEndpointLabel(ends.children[column], text));
-  }
   function uncover(button) {
-    if (hideNames.checked === hideOutcomes.checked) return;
     if (button === name && hideNames.checked) setEndpointLabel(name, game.names[index]);
     if (button === outcome && hideOutcomes.checked) setEndpointLabel(outcome, game.outcomes[destination]);
   }
