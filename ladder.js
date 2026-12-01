@@ -7,6 +7,7 @@ const board = byId("ladderBoard");
 const fewer = byId("ladderFewer");
 const more = byId("ladderMore");
 const start = byId("ladderStart");
+const restart = byId("ladderRestart");
 const starts = byId("ladderStarts");
 const ends = byId("ladderEnds");
 const canvas = byId("ladderCanvas");
@@ -285,6 +286,7 @@ function stopAnimation() {
 
 function revealPath(index, reverse) {
   stopAnimation();
+  restart.disabled = true;
   showTrackCover = false;
   const destination = game.destinations[index];
   const name = starts.children[index];
@@ -357,6 +359,7 @@ function makeEndpoint(index, isResult) {
 
 function startGame() {
   stopAnimation();
+  restart.disabled = false;
   const activeEntries = entryPairs.slice(0, count);
   game = {
     ...makeLadder(count),
@@ -397,12 +400,16 @@ function revealAll() {
   resultsDialog.scrollTop = 0;
 }
 
-byId("openLadder").addEventListener("click", () => {
+function showSetup() {
   stopAnimation();
-  count = defaultLadderCount;
   hideNames.checked = hideTracks.checked = hideOutcomes.checked = false;
   play.hidden = true;
   setup.hidden = false;
+}
+
+byId("openLadder").addEventListener("click", () => {
+  count = defaultLadderCount;
+  showSetup();
   updateEntries();
   dialog.showModal();
   dialog.scrollTop = 0;
@@ -420,17 +427,15 @@ setup.addEventListener("submit", (event) => {
   }
   startGame();
 });
-byId("ladderRestart").addEventListener("click", startGame);
+restart.addEventListener("click", startGame);
 byId("ladderReveal").addEventListener("click", revealAll);
 byId("ladderEdit").addEventListener("click", () => {
-  stopAnimation();
+  showSetup();
   for (const { name, outcome } of entryPairs) {
     name.value = outcome.value = "";
     name.setCustomValidity("");
     outcome.setCustomValidity("");
   }
-  play.hidden = true;
-  setup.hidden = false;
   dialog.scrollTop = 0;
   entryPairs[0].name.focus({ preventScroll: true });
 });
