@@ -27,6 +27,7 @@ const entryPairs = [];
 let game;
 let activePath;
 let activeEndpoints;
+let showTrackCover = false;
 let progress = 1;
 let animation = 0;
 
@@ -239,7 +240,7 @@ function drawTrack() {
   context.strokeStyle = "#867e70";
   context.lineWidth = 2;
   context.stroke();
-  if (hideTracks.checked) {
+  if (showTrackCover) {
     const visibleEnd = Math.min(0.115, 0.75 / (game.rows.length + 1));
     drawTrackCover(width, laneWidth, y(visibleEnd), y(1 - visibleEnd));
   }
@@ -283,6 +284,7 @@ function stopAnimation() {
 
 function revealPath(index, reverse) {
   stopAnimation();
+  showTrackCover = false;
   const destination = game.destinations[index];
   const name = starts.children[index];
   const outcome = ends.children[destination];
@@ -293,7 +295,14 @@ function revealPath(index, reverse) {
   for (const button of [...starts.children, ...ends.children]) {
     button.setAttribute("aria-pressed", button === from);
   }
+  function uncover(button) {
+    if (hideNames.checked === hideOutcomes.checked) return;
+    if (button === name && hideNames.checked) setEndpointLabel(name, game.names[index]);
+    if (button === outcome && hideOutcomes.checked) setEndpointLabel(outcome, game.outcomes[destination]);
+  }
+  uncover(from);
   function arrive() {
+    uncover(to);
     to.setAttribute("aria-pressed", "true");
     announcePath();
   }
@@ -325,26 +334,22 @@ function announcePath() {
     : "";
 }
 
-function updateVisibility() {
-  [[starts, game.names, hideNames, "이름"], [ends, game.outcomes, hideOutcomes, "결과"]]
-    .forEach(([list, values, toggle, label]) => {
-      [...list.children].forEach((button, index) => {
-        const masked = toggle.checked;
-        button.toggleAttribute("data-masked", masked);
-        button.textContent = masked ? "?" : values[index];
-        button.title = masked ? `${index + 1}번 ${label}` : values[index];
-        if (masked) button.setAttribute("aria-label", button.title);
-        else button.removeAttribute("aria-label");
-      });
-    });
-  announcePath();
-  drawTrack();
+function setEndpointLabel(button, text, coverLabel = "") {
+  button.toggleAttribute("data-masked", Boolean(coverLabel));
+  button.textContent = coverLabel ? "?" : text;
+  button.title = coverLabel || text;
+  if (coverLabel) button.setAttribute("aria-label", coverLabel);
+  else button.removeAttribute("aria-label");
 }
 
 function makeEndpoint(index, isResult) {
   const button = document.createElement("button");
   button.type = "button";
   button.dataset.column = index + 1;
+  const text = isResult ? game.outcomes[index] : game.names[index];
+  const covered = isResult ? hideOutcomes.checked : hideNames.checked;
+  const label = isResult ? "결과" : "이름";
+  setEndpointLabel(button, text, covered ? `${index + 1}번 ${label}` : "");
   button.setAttribute("aria-pressed", "false");
   button.addEventListener("click", () => revealPath(isResult ? game.destinations.indexOf(index) : index, isResult));
   return button;
@@ -360,6 +365,7 @@ function startGame() {
   };
   activePath = null;
   activeEndpoints = null;
+  showTrackCover = hideTracks.checked;
   progress = 1;
   starts.replaceChildren(...game.names.map((_, index) => makeEndpoint(index, false)));
   ends.replaceChildren(...game.outcomes.map((_, index) => makeEndpoint(index, true)));
@@ -369,7 +375,7 @@ function startGame() {
   setup.hidden = true;
   play.hidden = false;
   dialog.scrollTop = 0;
-  updateVisibility();
+  drawTrack();
   starts.firstElementChild.focus({ preventScroll: true });
 }
 
