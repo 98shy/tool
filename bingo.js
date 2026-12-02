@@ -160,7 +160,7 @@ function drawChickenMarkers(count) {
     const marker = document.createElement("button");
     marker.type = "button";
     marker.className = "bingo-chicken-marker";
-    marker.textContent = String(chickenMarkers.childElementCount + 1);
+    marker.dataset.chicken = String(chickenMarkers.childElementCount + 1);
     chickenMarkers.append(marker);
   }
   const assignments = new Map();
@@ -175,6 +175,7 @@ function drawChickenMarkers(count) {
     marker.title = label;
     marker.setAttribute("aria-pressed", String(number === selectedChicken));
     marker.classList.toggle("is-assigned", !!cell);
+    marker.textContent = cell ? "X" : "";
   }
   grid.classList.toggle("is-placing-chicken", !!selectedChicken);
   chickenHint.textContent = selectedChicken
@@ -491,7 +492,7 @@ chickenPlus.addEventListener("click", () => applyEdit({ field: "chickenDelta", v
 chickenMarkers.addEventListener("click", (event) => {
   const marker = event.target.closest(".bingo-chicken-marker");
   if (!marker) return;
-  const number = Number(marker.textContent);
+  const number = Number(marker.dataset.chicken);
   selectedChicken = selectedChicken === number ? 0 : number;
   drawChickenMarkers(board.chickenCount ?? 0);
 });
