@@ -45,8 +45,7 @@ button { color: inherit; }
 
 .land-video {
   width: min(190px, 100%);
-  margin: 22px 0 0;
-  margin-inline-start: -6px;
+  margin: 22px auto 0;
   overflow: hidden;
   color: #f8efde;
   background: var(--navy);
@@ -59,15 +58,14 @@ button { color: inherit; }
 .land-video figcaption span { display: block; font-size: 14px; font-weight: 700; }
 .land-video figcaption strong { display: block; margin-top: 3px; color: var(--gold-bright); font-size: 29px; line-height: 1.2; }
 @media (min-width: 1720px) {
-  .app-shell--with-video {
-    --land-outer-gutter: calc((100vw - var(--land-shell-width)) / 2);
-    position: relative;
-  }
-  .app-shell--with-video > .land-video {
+  .land-page { position: relative; }
+  .land-video {
+    --land-left-space: calc((100% - var(--land-shell-width)) / 2 + var(--land-shell-padding));
+    --land-video-width: min(210px, calc(var(--land-left-space) - 32px));
     position: absolute;
     inset-block-start: calc(2 * var(--main-return-gap) + var(--main-return-button-height) + 16px);
-    inset-inline-start: calc(16px - var(--land-outer-gutter));
-    width: min(210px, calc(var(--land-outer-gutter) + var(--land-shell-padding) - 34px));
+    inset-inline-start: calc((var(--land-left-space) - var(--land-video-width)) / 2);
+    width: var(--land-video-width);
     margin: 0;
   }
 }
