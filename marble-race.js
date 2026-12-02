@@ -1,5 +1,9 @@
 export const TRACK_WIDTH = 440;
-export const FINISH_LINE = 1920;
+export const FINISH_APPROACH_Y = 1746;
+export const FINISH_GATE_Y = 1928;
+export const FINISH_LEFT = 196;
+export const FINISH_RIGHT = TRACK_WIDTH - FINISH_LEFT;
+export const FINISH_LINE = 1998;
 export const MAX_RACE_BALLS = 240;
 export const BARRIER_WIDTH = 8;
 const SWING_RATE = 1.8;
@@ -18,7 +22,12 @@ const rails = [
   [351, 1358, 280, 1420], [280, 1420, 326, 1500],
   [178, 1518, 260, 1574, .2, 3.3],
   [-24, 1618, 145, 1715], [464, 1648, 294, 1739],
-  [111, 1761, 158, 1825], [325, 1771, 278, 1836],
+];
+const finishRails = [
+  [0, FINISH_APPROACH_Y, FINISH_LEFT, FINISH_GATE_Y],
+  [TRACK_WIDTH, FINISH_APPROACH_Y, FINISH_RIGHT, FINISH_GATE_Y],
+  [FINISH_LEFT, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE + 58],
+  [FINISH_RIGHT, FINISH_GATE_Y, FINISH_RIGHT, FINISH_LINE + 58],
 ];
 const RADIUS = 11;
 const STEP = 1 / 100;
@@ -69,7 +78,7 @@ export function makeRace(names) {
 }
 
 function barrierPositions(elapsed) {
-  return rails.map(([x1, y1, x2, y2, swing = 0, phase = 0]) => {
+  return [...rails, ...finishRails].map(([x1, y1, x2, y2, swing = 0, phase = 0], index) => {
     const centerX = (x1 + x2) / 2;
     const centerY = (y1 + y2) / 2;
     let angularVelocity = 0;
@@ -89,7 +98,7 @@ function barrierPositions(elapsed) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     return {
-      x1, y1, x2, y2, dx, dy, centerX, centerY, angularVelocity, moving: !!swing,
+      x1, y1, x2, y2, dx, dy, centerX, centerY, angularVelocity, moving: !!swing, finish: index >= rails.length,
       minY: Math.min(y1, y2), maxY: Math.max(y1, y2),
       minX: Math.min(x1, x2), maxX: Math.max(x1, x2),
       lengthSquared: dx * dx + dy * dy,
@@ -163,14 +172,16 @@ function stepRace(race) {
   const arrivals = [];
   for (const ball of balls) {
     if (ball.rank || elapsed < ball.launch) continue;
-    const previousY = ball.y;
+    ball.previousY = ball.y;
     ball.vy = Math.min(580, ball.vy + 440 * STEP);
     if (!withCollisions) ball.vy = Math.max(ball.vy, 240);
     ball.vx *= .996;
     ball.x += ball.vx * STEP;
     ball.y += ball.vy * STEP;
+    for (const barrier of race.barriers) {
+      if (withCollisions || barrier.finish) hitBarrier(ball, barrier);
+    }
     if (withCollisions) {
-      for (const barrier of race.barriers) hitBarrier(ball, barrier);
       const column = Math.floor(ball.x / 24);
       const row = Math.floor(ball.y / 24);
       for (let y = row - 1; y <= row + 1; y++) {
@@ -182,16 +193,22 @@ function stepRace(race) {
       if (!buckets.has(key)) buckets.set(key, []);
       buckets.get(key).push(ball);
     }
-    if (ball.x < RADIUS || ball.x > TRACK_WIDTH - RADIUS) {
-      ball.vx = ball.x < RADIUS ? Math.abs(ball.vx) * .7 : -Math.abs(ball.vx) * .7;
-      ball.x = Math.max(RADIUS, Math.min(TRACK_WIDTH - RADIUS, ball.x));
+  }
+  for (const ball of balls) {
+    if (ball.rank || elapsed < ball.launch) continue;
+    const funnel = Math.max(0, Math.min(1, (ball.y - FINISH_APPROACH_Y) / (FINISH_GATE_Y - FINISH_APPROACH_Y)));
+    const left = RADIUS + (FINISH_LEFT + BARRIER_WIDTH / 2) * funnel;
+    const right = TRACK_WIDTH - left;
+    if (ball.x < left || ball.x > right) {
+      ball.vx = ball.x < left ? Math.abs(ball.vx) * .7 : -Math.abs(ball.vx) * .7;
+      ball.x = Math.max(left, Math.min(right, ball.x));
     }
     if (ball.y < RADIUS) {
       ball.y = RADIUS;
       ball.vy = Math.abs(ball.vy) * .4;
     }
     if (ball.y >= FINISH_LINE) {
-      arrivals.push({ ball, fraction: (FINISH_LINE - previousY) / Math.max(1, ball.y - previousY) });
+      arrivals.push({ ball, fraction: (FINISH_LINE - ball.previousY) / Math.max(1, ball.y - ball.previousY) });
     }
   }
   for (const { ball } of arrivals.sort((a, b) => a.fraction - b.fraction)) {

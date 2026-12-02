@@ -174,6 +174,7 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   gap: 3px;
   margin: 0;
   padding-bottom: 7px;
+  padding-inline-start: 6px;
   border-bottom: 1px solid var(--line);
   font-size: 14px;
 }
@@ -199,7 +200,7 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
 .ball-draw-scoreboard li.is-winner { background: #e8c97f; color: #3b270c; font-weight: 850; }
 .ball-draw-winner {
   position: absolute;
-  bottom: 46px;
+  top: 18px;
   left: 50%;
   translate: -50% 0;
   display: grid;

@@ -1,4 +1,7 @@
-import { advanceRace, BARRIER_WIDTH, FINISH_LINE, makeRace, MAX_RACE_BALLS, pickMarbles, TRACK_WIDTH } from "./marble-race.js?v=2";
+import {
+  advanceRace, BARRIER_WIDTH, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
+  FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, TRACK_WIDTH,
+} from "./marble-race.js?v=3";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
@@ -210,9 +213,14 @@ function renderMap(board, viewHeight, camera) {
     mapContext.beginPath();
     mapContext.moveTo(width * (.24 + barrier.x1 / TRACK_WIDTH * .52), barrier.y1 * progressScale);
     mapContext.lineTo(width * (.24 + barrier.x2 / TRACK_WIDTH * .52), barrier.y2 * progressScale);
-    mapContext.strokeStyle = barrier.moving ? "#e6b46d" : "#a1bbc9";
+    mapContext.strokeStyle = barrier.finish || barrier.moving ? "#e6b46d" : "#a1bbc9";
     mapContext.stroke();
   }
+  mapContext.beginPath();
+  mapContext.moveTo(width * (.24 + FINISH_LEFT / TRACK_WIDTH * .52), FINISH_LINE * progressScale);
+  mapContext.lineTo(width * (.24 + FINISH_RIGHT / TRACK_WIDTH * .52), FINISH_LINE * progressScale);
+  mapContext.strokeStyle = "#ffe098";
+  mapContext.stroke();
   mapContext.restore();
   mapContext.fillStyle = "#f0c66d";
   for (const ball of board.balls) {
@@ -257,11 +265,13 @@ function renderRace() {
     canvas.height = pixelHeight;
   }
   const board = race ?? emptyCourse;
-  const scale = Math.min(pixelWidth / TRACK_WIDTH, pixelHeight / 620) * zoom;
-  const viewHeight = pixelHeight / scale;
   const furthest = board.balls.reduce((y, ball) => ball.rank ? y : Math.max(y, ball.y), 44);
   const finished = board.balls.length && board.finishers.length === board.balls.length;
   const focus = finished ? FINISH_LINE : furthest;
+  const finishFocus = fixedPosition === null && !reducedMotion.matches
+    ? Math.max(0, Math.min(1, (focus - FINISH_APPROACH_Y) / (FINISH_GATE_Y - FINISH_APPROACH_Y))) : 0;
+  const scale = Math.min(pixelWidth / TRACK_WIDTH, pixelHeight / 620) * Math.min(2.5, zoom * (1 + finishFocus * .65));
+  const viewHeight = pixelHeight / scale;
   const camera = Math.max(0, Math.min(FINISH_LINE + 100 - viewHeight, (fixedPosition ?? focus) - viewHeight * .55));
   board.camera += (camera - board.camera) * (fixedPosition === null && running && !reducedMotion.matches ? .16 : 1);
   context.setTransform(1, 0, 0, 1, 0, 0);
@@ -288,26 +298,38 @@ function renderRace() {
   context.beginPath();
   context.rect(9, board.camera, TRACK_WIDTH - 18, viewHeight);
   context.clip();
+  if (board.camera + viewHeight >= FINISH_APPROACH_Y) {
+    context.fillStyle = "#101f30";
+    for (const [edge, gate] of [[0, FINISH_LEFT], [TRACK_WIDTH, FINISH_RIGHT]]) {
+      context.beginPath();
+      context.moveTo(edge, FINISH_APPROACH_Y);
+      context.lineTo(gate, FINISH_GATE_Y);
+      context.lineTo(gate, FINISH_LINE + 100);
+      context.lineTo(edge, FINISH_LINE + 100);
+      context.fill();
+    }
+  }
   context.lineCap = "round";
   for (const barrier of board.barriers) {
     if (barrier.maxY < board.camera - 10 || barrier.minY > board.camera + viewHeight + 10) continue;
     context.beginPath();
     context.moveTo(barrier.x1, barrier.y1);
     context.lineTo(barrier.x2, barrier.y2);
-    context.strokeStyle = barrier.moving ? "#a36a36" : "#587a91";
+    context.strokeStyle = barrier.finish || barrier.moving ? "#a36a36" : "#587a91";
     context.lineWidth = BARRIER_WIDTH;
     context.stroke();
-    context.strokeStyle = barrier.moving ? "#f2c47c" : "#bddce8";
+    context.strokeStyle = barrier.finish || barrier.moving ? "#f2c47c" : "#bddce8";
     context.lineWidth = 2;
     context.stroke();
   }
-  context.lineWidth = 1;
-  for (let x = 10; x < TRACK_WIDTH - 10; x += 14) {
-    context.fillStyle = ((x - 10) / 14) % 2 ? "#22374b" : "#e6ce94";
-    context.fillRect(x, FINISH_LINE, 14, 8);
-    context.fillStyle = ((x - 10) / 14) % 2 ? "#e6ce94" : "#22374b";
-    context.fillRect(x, FINISH_LINE + 8, 14, 8);
-  }
+  context.beginPath();
+  context.moveTo(FINISH_LEFT, FINISH_LINE);
+  context.lineTo(FINISH_RIGHT, FINISH_LINE);
+  context.lineWidth = 3;
+  context.setLineDash([7, 5]);
+  context.strokeStyle = "#ffe098";
+  context.stroke();
+  context.restore();
 
   context.font = '700 12px "Noto Sans KR", sans-serif';
   context.textAlign = "center";
