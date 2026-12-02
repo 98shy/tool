@@ -6,7 +6,7 @@ export function makeBoard(rows, columns) {
   return {
     rows, columns, revision: 0, chickenCount: 0,
     cells: Array.from({ length: rows * columns }, () => ({
-      label: "", chickenGoal: "", mission: "", missionName: "", missionBalloons: "", done: false, missionDone: false,
+      label: "", chickenGoal: "", chickenNumber: 0, mission: "", missionName: "", missionBalloons: "", done: false, missionDone: false,
     })),
   };
 }
@@ -26,7 +26,19 @@ export function isChickenGoalMet(board, cell) {
 }
 
 export function isCellDone(board, cell) {
-  return cell.done || isChickenGoalMet(board, cell);
+  return cell.done || !!cell.chickenNumber || isChickenGoalMet(board, cell);
+}
+
+function validChickenAssignments(board) {
+  const assigned = new Set();
+  return board.cells.every((cell) => {
+    const number = cell.chickenNumber === undefined ? 0 : cell.chickenNumber;
+    if (number === 0) return true;
+    if (!Number.isInteger(number) || number < 1 || number > (board.chickenCount ?? 0) ||
+        !cell.label.trim() || assigned.has(number)) return false;
+    assigned.add(number);
+    return true;
+  });
 }
 
 function labelKey(value) {
@@ -52,7 +64,7 @@ export function validBoard(board) {
       (cell.missionBalloons === undefined || validBalloons(cell.missionBalloons)) &&
       typeof cell.done === "boolean" && (!cell.done || !!cell.label.trim()) &&
       (cell.missionDone === undefined || typeof cell.missionDone === "boolean") &&
-      (!cell.missionDone || hasMission(cell))));
+      (!cell.missionDone || hasMission(cell))) && validChickenAssignments(board));
 }
 
 export function updateCell(board, { index, field, value }) {
@@ -61,6 +73,9 @@ export function updateCell(board, { index, field, value }) {
     const count = Math.min(MAX_CHICKENS, Math.max(0, previous + value));
     if (count !== previous) {
       board.chickenCount = count;
+      for (const cell of board.cells) {
+        if (cell.chickenNumber > count) cell.chickenNumber = 0;
+      }
       board.revision += 1;
     }
     return true;
@@ -68,21 +83,33 @@ export function updateCell(board, { index, field, value }) {
   if (field === "resetDone" && value === true) {
     if (board.chickenCount || board.cells.some((cell) => cell.done)) {
       board.chickenCount = 0;
-      for (const cell of board.cells) cell.done = false;
+      for (const cell of board.cells) {
+        cell.done = false;
+        cell.chickenNumber = 0;
+      }
       board.revision += 1;
     }
     return true;
   }
   if (!Number.isInteger(index) || index < 0 || index >= board.cells.length) return false;
   const cell = board.cells[index];
-  if (field === "done" && typeof value === "boolean" && (!value || cell.label.trim())) {
+  if (field === "assignChicken" && Number.isInteger(value) && value > 0 &&
+      value <= (board.chickenCount ?? 0) && cell.label.trim()) {
+    const previous = board.cells.find((other) => other.chickenNumber === value);
+    if (previous === cell) return true;
+    if (previous) previous.chickenNumber = 0;
+    cell.chickenNumber = value;
+  } else if (field === "done" && typeof value === "boolean" && (!value || cell.label.trim())) {
     cell.done = value;
   } else if (field === "missionDone" && typeof value === "boolean" && (!value || hasMission(cell))) {
     cell.missionDone = value;
   } else if (field === "label" && typeof value === "string" && value.length <= 20) {
     if (hasDuplicateLabel(board, index, value)) return false;
     cell.label = value.trim();
-    if (!cell.label) cell.done = false;
+    if (!cell.label) {
+      cell.done = false;
+      cell.chickenNumber = 0;
+    }
   } else if (field === "chickenGoal" && validChickenGoal(value)) {
     cell.chickenGoal = Number(value) ? String(Number(value)) : "";
   } else if (field === "mission" && typeof value === "string" && value.length <= 180) {

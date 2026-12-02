@@ -88,8 +88,8 @@ export default {
         method: "POST",
         body: JSON.stringify({
           rows: board.rows, columns: board.columns, revision: 0, chickenCount: board.chickenCount ?? 0,
-          cells: board.cells.map(({ label, chickenGoal = "", mission, missionName = "", missionBalloons = "", done, missionDone = false }) =>
-            ({ label, chickenGoal, mission, missionName, missionBalloons, done, missionDone })),
+          cells: board.cells.map(({ label, chickenGoal = "", chickenNumber = 0, mission, missionName = "", missionBalloons = "", done, missionDone = false }) =>
+            ({ label, chickenGoal, chickenNumber, mission, missionName, missionBalloons, done, missionDone })),
         }),
       });
       if (!response.ok) return Response.json({ error: "Room could not be created" }, { status: 503, headers });

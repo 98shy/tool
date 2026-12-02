@@ -1,7 +1,7 @@
 import {
   completedLines, hasDuplicateLabel, hasMission, isCellDone, isChickenGoalMet,
   makeBoard, MAX_BALLOONS, MAX_CHICKENS, updateCell, validBoard,
-} from "./bingo-model.js?v=7";
+} from "./bingo-model.js?v=8";
 
 const api = document.querySelector('meta[name="bingo-api"]')?.content.replace(/\/$/, "") ?? "";
 const storageKey = "tool:bingo-v1";
@@ -25,6 +25,9 @@ const reset = $("resetBingoCells");
 const chickenCount = $("chickenCount");
 const chickenMinus = $("chickenMinus");
 const chickenPlus = $("chickenPlus");
+const chickenMarkers = $("chickenMarkers");
+const chickenHint = $("chickenHint");
+const recordedChickens = $("recordedChickens");
 const mainReturn = $("bingoMainReturn");
 const status = $("bingoStatus");
 const roomPattern = /^[a-f0-9]{48}$/;
@@ -34,6 +37,7 @@ const textDrafts = new Map();
 const composingInputs = new WeakSet();
 let room = "";
 let board = null;
+let selectedChicken = 0;
 let editorRows = [];
 let tileElements = [];
 let queue = Promise.resolve();
@@ -149,6 +153,35 @@ function connectLive(openStatus = "실시간 공유 중") {
   });
 }
 
+function drawChickenMarkers(count) {
+  if (selectedChicken > count) selectedChicken = 0;
+  while (chickenMarkers.childElementCount > count) chickenMarkers.lastElementChild.remove();
+  while (chickenMarkers.childElementCount < count) {
+    const marker = document.createElement("button");
+    marker.type = "button";
+    marker.className = "bingo-chicken-marker";
+    marker.textContent = String(chickenMarkers.childElementCount + 1);
+    chickenMarkers.append(marker);
+  }
+  const assignments = new Map();
+  board.cells.forEach((cell, index) => {
+    if (cell.chickenNumber) assignments.set(cell.chickenNumber, index + 1);
+  });
+  for (const [index, marker] of Array.from(chickenMarkers.children).entries()) {
+    const number = index + 1;
+    const cell = assignments.get(number);
+    const label = cell ? `치킨 ${number}회 · ${cell}번 칸` : `치킨 ${number}회 · 미배정`;
+    marker.setAttribute("aria-label", label);
+    marker.title = label;
+    marker.setAttribute("aria-pressed", String(number === selectedChicken));
+    marker.classList.toggle("is-assigned", !!cell);
+  }
+  grid.classList.toggle("is-placing-chicken", !!selectedChicken);
+  chickenHint.textContent = selectedChicken
+    ? `치킨 ${selectedChicken}회 · 성공 처리할 칸을 선택하세요.`
+    : count ? "치킨 네모를 선택한 뒤 빙고칸을 누르세요." : "";
+}
+
 function draw() {
   const lines = completedLines(board);
   const highlighted = new Set(lines.flat());
@@ -157,6 +190,8 @@ function draw() {
   chickenCount.textContent = `${chickens.toLocaleString("ko-KR")}회`;
   chickenMinus.disabled = chickens === 0;
   chickenPlus.disabled = chickens === MAX_CHICKENS;
+  recordedChickens.textContent = `치킨 ${chickenCount.textContent}`;
+  drawChickenMarkers(chickens);
   $("completedLines").textContent = `${lines.length}줄 빙고`;
   $("completedCells").textContent = `칸 성공 ${doneCount}/${board.cells.length}`;
   $("completedMissions").textContent = `미션 성공 ${board.cells.filter((cell) => cell.missionDone).length}/${board.cells.filter(hasMission).length}`;
@@ -165,7 +200,7 @@ function draw() {
     const tile = tileElements[index];
     const row = editorRows[index];
     const done = isCellDone(board, cell);
-    const chickenGoalMet = isChickenGoalMet(board, cell);
+    const chickenCompleted = cell.chickenNumber || isChickenGoalMet(board, cell);
     tile.label.textContent = cell.label || "—";
     const labelLength = [...cell.label].length;
     tile.label.style.setProperty("--label-scale", String(Math.max(23, Math.min(56, 110 / Math.max(1, labelLength)))));
@@ -181,6 +216,7 @@ function draw() {
       `${index + 1}번 칸`, cell.label || "미입력", cell.missionName,
       cell.missionBalloons && `별풍선 ${Number(cell.missionBalloons).toLocaleString("ko-KR")}개`, cell.mission,
       cell.chickenGoal && `치킨 목표 ${cell.chickenGoal}회`,
+      cell.chickenNumber && `치킨 ${cell.chickenNumber}회 배정`,
       done && "칸 성공", cell.missionDone && "미션 성공", highlighted.has(index) && "빙고 완성",
     ].filter(Boolean).join(" · ");
     tile.button.title = description;
@@ -194,7 +230,7 @@ function draw() {
     row.balloons.output.textContent = `${balloons.toLocaleString("ko-KR")}개`;
     row.balloons.minus.disabled = balloons === 0;
     row.balloons.plus.disabled = balloons > MAX_BALLOONS - 100;
-    row.done.disabled = !row.inputs.label.value.trim() || chickenGoalMet;
+    row.done.disabled = !row.inputs.label.value.trim() || !!chickenCompleted;
     row.done.setAttribute("aria-pressed", String(done));
     row.missionDone.disabled = !balloons && !row.inputs.missionName.value.trim() && !row.inputs.mission.value.trim();
     row.missionDone.setAttribute("aria-pressed", String(!!cell.missionDone));
@@ -204,6 +240,7 @@ function draw() {
 
 function mount(next) {
   board = next;
+  selectedChicken = 0;
   workspace.hidden = false;
   share.hidden = !api;
   reset.hidden = false;
@@ -272,7 +309,8 @@ function mount(next) {
         input.addEventListener("input", () => {
           button.disabled = !relatedInputs.some((item) => item.value.trim()) &&
             !(field === "missionDone" && Number(board.cells[index].missionBalloons));
-          if (field === "done" && isChickenGoalMet(board, board.cells[index])) button.disabled = true;
+          const cell = board.cells[index];
+          if (field === "done" && (cell.chickenNumber || isChickenGoalMet(board, cell))) button.disabled = true;
         });
       }
       button.addEventListener("click", () => {
@@ -318,7 +356,20 @@ function mount(next) {
     row.append(missionGroup);
     editor.append(row);
     editorRows.push({ inputs, done, missionDone, balloons: { output: balloonOutput, minus, plus } });
-    tile.addEventListener("click", () => labelInput.focus());
+    tile.addEventListener("click", () => {
+      if (!selectedChicken) {
+        labelInput.focus();
+        return;
+      }
+      if (!board.cells[index].label.trim()) {
+        chickenHint.textContent = "숫자나 글자가 입력된 빙고칸을 선택하세요.";
+        return;
+      }
+      const value = selectedChicken;
+      selectedChicken = 0;
+      drawChickenMarkers(board.chickenCount ?? 0);
+      applyEdit({ index, field: "assignChicken", value });
+    });
   });
   draw();
 }
@@ -437,6 +488,13 @@ $("newBoard").addEventListener("click", () => {
 reset.addEventListener("click", () => applyEdit({ field: "resetDone", value: true }));
 chickenMinus.addEventListener("click", () => applyEdit({ field: "chickenDelta", value: -1 }));
 chickenPlus.addEventListener("click", () => applyEdit({ field: "chickenDelta", value: 1 }));
+chickenMarkers.addEventListener("click", (event) => {
+  const marker = event.target.closest(".bingo-chicken-marker");
+  if (!marker) return;
+  const number = Number(marker.textContent);
+  selectedChicken = selectedChicken === number ? 0 : number;
+  drawChickenMarkers(board.chickenCount ?? 0);
+});
 $("cancelSetup").addEventListener("click", () => setup.close());
 setup.addEventListener("cancel", (event) => { if (!board) event.preventDefault(); });
 setupForm.addEventListener("submit", (event) => {

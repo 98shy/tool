@@ -7,8 +7,8 @@
     <meta name="bingo-api" content="https://tool-bingo-rooms.lol-champion-tracker.workers.dev" />
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=101" />
-    <link rel="stylesheet" href="bingo.css?v=24" />
-    <script type="module" src="bingo.js?v=16"></script>
+    <link rel="stylesheet" href="bingo.css?v=25" />
+    <script type="module" src="bingo.js?v=17"></script>
   </head>
   <body class="bingo-page">
     <main class="bingo-shell">
@@ -24,23 +24,32 @@
         <p id="bingoStatus" class="bingo-status" role="status"></p>
       </header>
       <div id="bingoWorkspace" class="bingo-workspace" hidden>
-        <section class="bingo-panel bingo-board" aria-label="빙고판">
-          <div id="bingoGrid" class="bingo-grid"></div>
-          <section class="bingo-board-summary" aria-label="빙고 현황" aria-live="polite">
-            <output id="completedLines"></output>
-            <output id="completedCells"></output>
-            <output id="completedMissions"></output>
+        <div class="bingo-board-column">
+          <section class="bingo-panel bingo-board" aria-label="빙고판">
+            <div id="bingoGrid" class="bingo-grid"></div>
+            <section class="bingo-board-summary" aria-label="빙고 현황" aria-live="polite">
+              <output id="completedLines"></output>
+              <output id="completedCells"></output>
+              <output id="completedMissions"></output>
+              <output id="recordedChickens"></output>
+            </section>
           </section>
-        </section>
+          <section class="bingo-panel bingo-chicken-panel" aria-label="치킨 기록">
+            <div class="bingo-chicken-tools">
+              <div class="bingo-chicken-controls" role="group" aria-label="치킨 횟수">
+                <span>치킨 횟수</span>
+                <button id="chickenMinus" class="bingo-button" type="button" aria-label="치킨 횟수 1회 줄이기">−</button>
+                <output id="chickenCount" aria-label="현재 치킨 횟수">0회</output>
+                <button id="chickenPlus" class="bingo-button" type="button" aria-label="치킨 횟수 1회 추가">+</button>
+              </div>
+              <div id="chickenMarkers" class="bingo-chicken-markers" role="group" aria-label="치킨 네모"></div>
+            </div>
+            <p id="chickenHint" class="bingo-chicken-hint" role="status"></p>
+          </section>
+        </div>
         <section class="bingo-panel" aria-labelledby="cellTitle">
           <div class="bingo-panel-heading">
             <h2 id="cellTitle">칸 설정</h2>
-            <div class="bingo-chicken-controls" role="group" aria-label="치킨 횟수">
-              <span>치킨 횟수</span>
-              <button id="chickenMinus" class="bingo-button" type="button" aria-label="치킨 횟수 1회 줄이기">−</button>
-              <output id="chickenCount" aria-label="현재 치킨 횟수">0회</output>
-              <button id="chickenPlus" class="bingo-button" type="button" aria-label="치킨 횟수 1회 추가">+</button>
-            </div>
           </div>
           <div id="cellEditor" class="bingo-editor"></div>
         </section>
