@@ -30,6 +30,7 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
 .ball-draw-topbar label { color: #e8d4ad; }
 .ball-draw-topbar button { color: var(--ink); }
 .ball-draw-topbar .ball-draw-actions { justify-content: flex-end; }
+.ball-draw-topbar .ball-draw-speed { padding-inline-start: 8px; }
 .ball-draw-layout {
   position: relative;
   display: grid;
@@ -213,7 +214,7 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 430px) {
   .ball-draw-topbar { padding-inline: 7px; }
-  .ball-draw-topbar .ball-draw-speed { font-size: 0; gap: 0; }
+  .ball-draw-topbar .ball-draw-speed { font-size: 0; gap: 0; padding-inline-start: 0; }
   .ball-draw-topbar .ball-draw-speed select { font-size: 13px; }
   .ball-draw-stage { grid-template-columns: minmax(0, 1fr) 96px; gap: 5px; }
   .ball-draw-scoreboard { padding: 5px; }

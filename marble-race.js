@@ -18,7 +18,7 @@ export const COURSE_EDGES = [
 ];
 export const MAX_RACE_BALLS = 240;
 export const BARRIER_WIDTH = 8;
-export const GATE_BAR_WIDTH = 14;
+export const GATE_BAR_WIDTH = 10;
 const COLLISION_SECONDS = 34;
 export const RACE_SETTLE_TIME = COLLISION_SECONDS + 12;
 const SWING_RATE = 1.8;

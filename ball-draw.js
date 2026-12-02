@@ -1,7 +1,7 @@
 import {
   advanceRace, BARRIER_WIDTH, COURSE_EDGES, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
   FINISH_RIGHT, GATE_BAR_WIDTH, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
-} from "./marble-race.js?v=6";
+} from "./marble-race.js?v=7";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
