@@ -107,9 +107,10 @@
   padding-top: 10px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
 }
+.bingo-board-summary output { white-space: nowrap; }
 .bingo-board-summary #completedLines { color: var(--bingo-success-ink); font-weight: 850; }
 .bingo-panel-heading h2, .bingo-dialog h2 { margin: 0; font-size: 19px; }
 .bingo-grid {
