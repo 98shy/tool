@@ -58,6 +58,9 @@
 .bingo-panel { min-width: 0; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
 .bingo-board { border-radius: 0; }
 .bingo-panel-heading { margin-bottom: 12px; }
+.bingo-chicken-controls { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 700; }
+.bingo-chicken-controls .bingo-button { width: 34px; min-height: 34px; padding: 0; font-size: 17px; }
+.bingo-chicken-controls output { min-width: 4ch; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bingo-board-summary {
   display: flex;
   flex-wrap: wrap;
@@ -167,7 +170,7 @@
 .bingo-line-layer { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
 .bingo-line { position: absolute; height: 4px; border-radius: 5px; translate: 0 -50%; transform-origin: left center; background: #257445; box-shadow: 0 0 0 1px var(--bingo-success-bg); }
 .bingo-editor { container-type: inline-size; display: grid; gap: 7px; max-height: var(--bingo-available); overflow: auto; padding: 2px; }
-.bingo-editor-row { display: grid; grid-template-columns: 2ch minmax(0, 1fr) max-content; align-items: end; gap: 6px; padding: 8px; background: #f4f1ea; border: 1px solid var(--line); border-radius: 4px; }
+.bingo-editor-row { display: grid; grid-template-columns: 2ch minmax(0, 1fr) minmax(65px, 88px) max-content; align-items: end; gap: 6px; padding: 8px; background: #f4f1ea; border: 1px solid var(--line); border-radius: 4px; }
 .bingo-editor-row > span { align-self: center; color: var(--muted); font-size: 12px; text-align: center; }
 .bingo-editor-row label, .bingo-balloon-field { display: grid; gap: 4px; min-width: 0; color: #515c63; font-size: 11px; font-weight: 650; }
 .bingo-editor-row input, .bingo-size { width: 100%; min-width: 0; height: 34px; padding: 4px 7px; color: var(--ink); background: var(--surface); border: 1px solid #bfb8ab; border-radius: 3px; font: inherit; }

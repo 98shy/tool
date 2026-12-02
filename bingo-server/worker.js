@@ -87,9 +87,9 @@ export default {
       const response = await room.fetch("https://room.internal/", {
         method: "POST",
         body: JSON.stringify({
-          rows: board.rows, columns: board.columns, revision: 0,
-          cells: board.cells.map(({ label, mission, missionName = "", missionBalloons = "", done, missionDone = false }) =>
-            ({ label, mission, missionName, missionBalloons, done, missionDone })),
+          rows: board.rows, columns: board.columns, revision: 0, chickenCount: board.chickenCount ?? 0,
+          cells: board.cells.map(({ label, chickenGoal = "", mission, missionName = "", missionBalloons = "", done, missionDone = false }) =>
+            ({ label, chickenGoal, mission, missionName, missionBalloons, done, missionDone })),
         }),
       });
       if (!response.ok) return Response.json({ error: "Room could not be created" }, { status: 503, headers });
