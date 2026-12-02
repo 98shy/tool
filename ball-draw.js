@@ -9,7 +9,21 @@ const balls = document.getElementById("ballDrawBalls");
 const result = document.getElementById("ballDrawResult");
 const winnerName = document.getElementById("ballDrawWinner");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const pinRows = Array.from({ length: 6 }, (_, row) => ({
+  y: 16 + row * 10.5,
+  lanes: row % 2 === 0 ? [20, 35, 50, 65, 80] : [13, 28, 43, 58, 73, 88],
+}));
 let timer;
+
+const pins = document.getElementById("ballDrawPins");
+for (const { y, lanes } of pinRows) {
+  for (const x of lanes) {
+    const pin = document.createElement("span");
+    pin.style.left = `${x}%`;
+    pin.style.top = `${y}%`;
+    pins.append(pin);
+  }
+}
 
 function parseTickets(text) {
   const entries = [];
@@ -47,19 +61,41 @@ function drawTicket({ entries, total }) {
   return entries.find(({ count }) => (ticket -= count) < 0).name;
 }
 
+function pinballPath(index) {
+  let x = 35 + (index * 17) % 31;
+  const frame = (left, top, offset, easing = "ease-in") => ({
+    left: `${left}%`, top: `${top}%`, offset, easing,
+  });
+  const path = [frame(x, 3, 0)];
+  for (const [row, { y, lanes }] of pinRows.entries()) {
+    const peg = lanes.reduce((nearest, lane) => Math.abs(lane - x) < Math.abs(nearest - x) ? lane : nearest);
+    const direction = Math.random() < .5 ? -1 : 1;
+    const time = .09 + row * .122;
+    path.push(frame(peg, y - 3.7, time, "ease-out"));
+    x = Math.max(9, Math.min(91, peg + direction * 12));
+    path.push(frame(x, y + 3.6, time + .055));
+  }
+  path.push(frame(50, 92, 1));
+  return path;
+}
+
 function showBalls(total) {
   const preview = Array.from({ length: Math.min(total, 16) }, (_, index) => {
     const ball = document.createElement("span");
     ball.className = "ball-draw-ball";
     ball.style.setProperty("--ball-hue", String([42, 198, 152, 10, 273][index % 5]));
-    ball.style.setProperty("--ball-left", `${28 + (index * 29) % 45}%`);
-    ball.style.setProperty("--ball-top", `${55 + (index * 31) % 21}%`);
-    ball.style.setProperty("--ball-apex", `${18 + (index * 11) % 20}%`);
-    ball.style.setProperty("--ball-time", `${1400 + (index * 173) % 900}ms`);
-    ball.style.setProperty("--ball-delay", `${index * -187}ms`);
     return ball;
   });
   balls.replaceChildren(...preview);
+  balls.hidden = false;
+  if (reduceMotion.matches) return;
+  for (const [index, ball] of preview.entries()) {
+    ball.animate(pinballPath(index), {
+      duration: 3050 + (index * 113) % 470,
+      delay: index * 32,
+      fill: "both",
+    });
+  }
 }
 
 function clearDraw() {
@@ -69,6 +105,8 @@ function clearDraw() {
   input.readOnly = false;
   stage.hidden = true;
   machine.hidden = true;
+  balls.hidden = true;
+  balls.replaceChildren();
   result.hidden = true;
   winnerName.textContent = "";
   status.textContent = "";
@@ -95,15 +133,15 @@ form.addEventListener("submit", (event) => {
   const winner = drawTicket(tickets);
   input.readOnly = true;
   start.disabled = true;
-  showBalls(tickets.total);
   stage.hidden = false;
   machine.hidden = false;
+  showBalls(tickets.total);
   stage.scrollIntoView({ block: "nearest", behavior: "instant" });
-  status.textContent = `공 ${tickets.total.toLocaleString("ko-KR")}개를 섞는 중…`;
+  status.textContent = `공 ${tickets.total.toLocaleString("ko-KR")}개가 핀볼판을 내려가는 중…`;
   timer = setTimeout(() => {
     timer = undefined;
     if (!dialog.open) return;
-    machine.hidden = true;
+    balls.hidden = true;
     winnerName.textContent = winner;
     winnerName.title = winner;
     result.hidden = false;
@@ -114,5 +152,5 @@ form.addEventListener("submit", (event) => {
     status.textContent = `당첨 · ${winner}`;
     start.disabled = false;
     input.readOnly = false;
-  }, reduceMotion.matches ? 100 : 4300);
+  }, reduceMotion.matches ? 100 : 4200);
 });

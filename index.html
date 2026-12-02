@@ -9,10 +9,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=95" />
     <link rel="stylesheet" href="ladder.css?v=10" />
-    <link rel="stylesheet" href="ball-draw.css?v=2" />
+    <link rel="stylesheet" href="ball-draw.css?v=3" />
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
-    <script type="module" src="ball-draw.js?v=2"></script>
+    <script type="module" src="ball-draw.js?v=3"></script>
     <script type="module" src="sheet-access.js?v=3"></script>
   </head>
   <body class="category-home">
@@ -39,7 +39,7 @@
           <ul>
             <li><a href="memo.html">메모장</a></li>
             <li><button id="openLadder" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ladderDialog">사다리 게임</button></li>
-            <li><button id="openBallDraw" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ballDrawDialog">공 뽑기 게임</button></li>
+            <li><button id="openBallDraw" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ballDrawDialog">핀볼 게임</button></li>
             <li><button id="openSheet" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="sheetAccessDialog">시트지</button></li>
           </ul>
         </section>
@@ -166,9 +166,9 @@
     </dialog>
     <dialog id="ballDrawDialog" class="ladder-dialog ball-draw-dialog" aria-labelledby="ballDrawTitle">
       <div class="ladder-heading">
-        <h2 id="ballDrawTitle">공 뽑기 게임</h2>
+        <h2 id="ballDrawTitle">핀볼 게임</h2>
         <form method="dialog">
-          <button class="ladder-close" type="submit" aria-label="공 뽑기 게임 닫기">×</button>
+          <button class="ladder-close" type="submit" aria-label="핀볼 게임 닫기">×</button>
         </form>
       </div>
       <form id="ballDrawForm">
@@ -177,11 +177,11 @@
           <textarea id="ballDrawNames" rows="4" spellcheck="false" required autofocus></textarea>
         </div>
         <div id="ballDrawStage" class="ball-draw-stage" hidden>
-          <div id="ballDrawMachine" class="ball-draw-machine" aria-hidden="true" hidden>
-            <div class="ball-draw-drum">
-              <div id="ballDrawBalls" class="ball-draw-balls"></div>
-            </div>
-            <div class="ball-draw-base"></div>
+          <div id="ballDrawMachine" class="ball-draw-pinball" aria-hidden="true" hidden>
+            <div id="ballDrawPins" class="ball-draw-pins"></div>
+            <div class="ball-draw-flippers"></div>
+            <div class="ball-draw-pocket"></div>
+            <div id="ballDrawBalls" class="ball-draw-balls" hidden></div>
           </div>
           <div id="ballDrawResult" class="ball-draw-winner" hidden>
             <strong id="ballDrawWinner"></strong>
