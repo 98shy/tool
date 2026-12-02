@@ -4,6 +4,7 @@ const input = document.getElementById("ballDrawNames");
 const start = document.getElementById("ballDrawStart");
 const status = document.getElementById("ballDrawStatus");
 const stage = document.getElementById("ballDrawStage");
+const machine = document.getElementById("ballDrawMachine");
 const balls = document.getElementById("ballDrawBalls");
 const result = document.getElementById("ballDrawResult");
 const winnerName = document.getElementById("ballDrawWinner");
@@ -22,7 +23,7 @@ function parseTickets(text) {
     const count = parts.length === 1 ? 1 : Number(weight);
     if (!name || parts.length > 2 || (weight !== undefined && !/^\d+$/.test(weight)) ||
         !Number.isSafeInteger(count) || count < 1) {
-      throw new Error("닉네임*2처럼 별표 뒤에 1 이상의 정수를 입력해 주세요.");
+      throw new Error("별표 뒤에는 1 이상의 정수를 입력해 주세요.");
     }
     total += count;
     if (!Number.isSafeInteger(total)) throw new Error("공 개수가 너무 많습니다. 개수를 줄여 주세요.");
@@ -51,10 +52,11 @@ function showBalls(total) {
     const ball = document.createElement("span");
     ball.className = "ball-draw-ball";
     ball.style.setProperty("--ball-hue", String([42, 198, 152, 10, 273][index % 5]));
-    ball.style.setProperty("--ball-left", `${13 + (index * 29) % 75}%`);
-    ball.style.setProperty("--ball-top", `${16 + (index * 31) % 65}%`);
-    ball.style.setProperty("--ball-time", `${460 + (index * 83) % 430}ms`);
-    ball.style.setProperty("--ball-delay", `${index * -91}ms`);
+    ball.style.setProperty("--ball-left", `${28 + (index * 29) % 45}%`);
+    ball.style.setProperty("--ball-top", `${55 + (index * 31) % 21}%`);
+    ball.style.setProperty("--ball-apex", `${18 + (index * 11) % 20}%`);
+    ball.style.setProperty("--ball-time", `${1400 + (index * 173) % 900}ms`);
+    ball.style.setProperty("--ball-delay", `${index * -187}ms`);
     return ball;
   });
   balls.replaceChildren(...preview);
@@ -66,7 +68,7 @@ function clearDraw() {
   start.disabled = false;
   input.readOnly = false;
   stage.hidden = true;
-  balls.hidden = true;
+  machine.hidden = true;
   result.hidden = true;
   winnerName.textContent = "";
   status.textContent = "";
@@ -95,17 +97,22 @@ form.addEventListener("submit", (event) => {
   start.disabled = true;
   showBalls(tickets.total);
   stage.hidden = false;
-  balls.hidden = false;
+  machine.hidden = false;
+  stage.scrollIntoView({ block: "nearest", behavior: "instant" });
   status.textContent = `공 ${tickets.total.toLocaleString("ko-KR")}개를 섞는 중…`;
   timer = setTimeout(() => {
     timer = undefined;
     if (!dialog.open) return;
-    balls.hidden = true;
+    machine.hidden = true;
     winnerName.textContent = winner;
+    winnerName.title = winner;
     result.hidden = false;
+    const lineLength = Math.ceil(Array.from(winner).length / 4);
+    const size = Math.max(10, Math.min(20, (result.clientWidth - 32) / lineLength));
+    winnerName.style.fontSize = `${size}px`;
     status.classList.add("sr-only");
     status.textContent = `당첨 · ${winner}`;
     start.disabled = false;
     input.readOnly = false;
-  }, reduceMotion.matches ? 100 : 2100);
+  }, reduceMotion.matches ? 100 : 4300);
 });
