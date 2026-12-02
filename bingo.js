@@ -186,7 +186,6 @@ function drawChickenMarkers(count) {
 function draw() {
   const lines = completedLines(board);
   const highlighted = new Set(lines.flat());
-  const doneCount = board.cells.filter((cell) => isCellDone(board, cell)).length;
   const chickens = board.chickenCount ?? 0;
   chickenCount.textContent = String(chickens);
   chickenMinus.disabled = chickens === 0;
@@ -194,9 +193,8 @@ function draw() {
   recordedChickens.textContent = `치킨 ${chickens.toLocaleString("ko-KR")}회`;
   drawChickenMarkers(chickens);
   $("completedLines").textContent = `${lines.length}줄 빙고`;
-  $("completedCells").textContent = `칸 성공 ${doneCount}/${board.cells.length}`;
   $("completedMissions").textContent = `미션 성공 ${board.cells.filter((cell) => cell.missionDone).length}/${board.cells.filter(hasMission).length}`;
-  reset.disabled = !doneCount && !chickens;
+  reset.disabled = !chickens && !board.cells.some((cell) => cell.done);
   board.cells.forEach((cell, index) => {
     const tile = tileElements[index];
     const row = editorRows[index];

@@ -60,9 +60,9 @@
 .bingo-board { border-radius: 0; }
 .bingo-panel-heading { margin-bottom: 12px; }
 .bingo-chicken-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; }
-.bingo-chicken-controls { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 16px; font-weight: 700; }
+.bingo-chicken-controls { display: flex; align-items: center; gap: 4px; color: var(--ink); font-size: 16px; font-weight: 700; }
 .bingo-chicken-controls .bingo-button { width: 38px; min-height: 38px; padding: 0; font-size: 20px; }
-.bingo-chicken-controls output { min-width: 4ch; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bingo-chicken-controls output { min-width: 1.25ch; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bingo-chicken-markers { display: flex; flex: 1 1 100px; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; max-height: 81px; overflow: auto; padding: 2px; }
 .bingo-chicken-markers:empty { display: none; }
 .bingo-chicken-marker {
@@ -112,6 +112,8 @@
 }
 .bingo-board-summary output { white-space: nowrap; }
 .bingo-board-summary #completedLines { color: var(--bingo-success-ink); font-weight: 850; }
+.bingo-board-summary #completedMissions { color: #59437d; }
+.bingo-board-summary #recordedChickens { color: #815418; }
 .bingo-panel-heading h2, .bingo-dialog h2 { margin: 0; font-size: 19px; }
 .bingo-panel-heading h2 { font-size: 21px; }
 .bingo-grid {
