@@ -1,6 +1,25 @@
 export const TRACK_WIDTH = 440;
 export const FINISH_LINE = 1920;
 export const MAX_RACE_BALLS = 240;
+export const BARRIER_WIDTH = 8;
+const SWING_RATE = 1.8;
+const rails = [
+  [-24, 148, 154, 224], [464, 169, 306, 235],
+  [167, 322, 223, 263], [223, 263, 287, 326],
+  [-24, 368, 152, 436], [464, 390, 300, 453],
+  [105, 514, 174, 581], [174, 581, 130, 667],
+  [335, 519, 270, 588], [270, 588, 311, 670],
+  [155, 707, 254, 769, .2, 0], [373, 720, 301, 769, .16, 2],
+  [-24, 830, 154, 896], [464, 844, 298, 907],
+  [197, 923, 267, 1003], [267, 1003, 202, 1077],
+  [41, 1018, 124, 1078, .18, 2.3], [388, 1042, 311, 1096, .18, .8],
+  [-24, 1164, 208, 1245], [464, 1224, 263, 1306],
+  [86, 1340, 169, 1415], [169, 1415, 115, 1490],
+  [351, 1358, 280, 1420], [280, 1420, 326, 1500],
+  [178, 1518, 260, 1574, .2, 3.3],
+  [-24, 1618, 145, 1715], [464, 1648, 294, 1739],
+  [111, 1761, 158, 1825], [325, 1771, 278, 1836],
+];
 const RADIUS = 11;
 const STEP = 1 / 100;
 
@@ -46,38 +65,68 @@ export function makeRace(names) {
       launch: Math.floor(index / 10) * .13, rank: 0,
     };
   });
-  const pegs = Array.from({ length: 13 }, (_, row) => {
-    const y = 165 + row * 124;
-    const columns = row % 2 ? 5 : 6;
-    return Array.from({ length: columns }, (_, column) => ({
-      x: TRACK_WIDTH * (column + 1) / (columns + 1), y,
-      radius: row % 3 === 1 ? 14 : 8, drift: row % 3 === 1 ? 32 : 0,
-      phase: row * 1.4 + column * 1.7,
-    }));
-  }).flat();
-  return { balls, pegs, finishers: [], elapsed: 0, remainder: 0, camera: 0 };
+  return { balls, barriers: barrierPositions(0), finishers: [], elapsed: 0, remainder: 0, camera: 0 };
 }
 
-export function pegX(peg, elapsed) {
-  return peg.x + Math.sin(elapsed * 2 + peg.phase) * peg.drift;
+function barrierPositions(elapsed) {
+  return rails.map(([x1, y1, x2, y2, swing = 0, phase = 0]) => {
+    const centerX = (x1 + x2) / 2;
+    const centerY = (y1 + y2) / 2;
+    let angularVelocity = 0;
+    if (swing) {
+      const time = elapsed * SWING_RATE + phase;
+      const angle = Math.sin(time) * swing;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const dx = x1 - centerX;
+      const dy = y1 - centerY;
+      x1 = centerX + dx * cos - dy * sin;
+      y1 = centerY + dx * sin + dy * cos;
+      x2 = 2 * centerX - x1;
+      y2 = 2 * centerY - y1;
+      angularVelocity = Math.cos(time) * swing * SWING_RATE;
+    }
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    return {
+      x1, y1, x2, y2, dx, dy, centerX, centerY, angularVelocity, moving: !!swing,
+      minY: Math.min(y1, y2), maxY: Math.max(y1, y2),
+      minX: Math.min(x1, x2), maxX: Math.max(x1, x2),
+      lengthSquared: dx * dx + dy * dy,
+    };
+  });
 }
 
-function hitPeg(ball, peg, elapsed) {
-  const dx = ball.x - pegX(peg, elapsed);
-  const dy = ball.y - peg.y;
-  const reach = RADIUS + peg.radius;
+function hitBarrier(ball, barrier) {
+  const reach = RADIUS + BARRIER_WIDTH / 2;
+  if (ball.y < barrier.minY - reach || ball.y > barrier.maxY + reach ||
+      ball.x < barrier.minX - reach || ball.x > barrier.maxX + reach) return;
+
+  // Find the closest point on the segment, including its two tips.
+  const fraction = ((ball.x - barrier.x1) * barrier.dx + (ball.y - barrier.y1) * barrier.dy) / barrier.lengthSquared;
+  const along = Math.max(0, Math.min(1, fraction));
+  const x = barrier.x1 + along * barrier.dx;
+  const y = barrier.y1 + along * barrier.dy;
+  const dx = ball.x - x;
+  const dy = ball.y - y;
   const distance = Math.hypot(dx, dy);
   if (distance >= reach) return;
-  const nx = distance ? dx / distance : 1;
-  const ny = distance ? dy / distance : 0;
+
+  const length = Math.sqrt(barrier.lengthSquared);
+  let nx = distance ? dx / distance : -barrier.dy / length;
+  let ny = distance ? dy / distance : barrier.dx / length;
+  const relativeVX = ball.vx + (y - barrier.centerY) * barrier.angularVelocity;
+  const relativeVY = ball.vy - (x - barrier.centerX) * barrier.angularVelocity;
+  if (!distance && relativeVX * nx + relativeVY * ny > 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const inward = relativeVX * nx + relativeVY * ny;
   ball.x += (reach - distance) * nx;
   ball.y += (reach - distance) * ny;
-  const pegVX = Math.cos(elapsed * 2 + peg.phase) * peg.drift * 2;
-  const toward = (ball.vx - pegVX) * nx + ball.vy * ny;
-  if (toward < 0) {
-    ball.vx -= toward * 1.64 * nx;
-    ball.vy -= toward * 1.46 * ny;
-    if (Math.abs(ball.vx) < 11) ball.vx += nx < 0 ? -26 : 26;
+  if (inward < 0) {
+    ball.vx -= inward * 1.46 * nx;
+    ball.vy -= inward * 1.46 * ny;
   }
 }
 
@@ -107,8 +156,9 @@ function hitBall(ball, other) {
 
 function stepRace(race) {
   race.elapsed += STEP;
-  const { elapsed, balls, pegs } = race;
-  const withCollisions = elapsed < 22;
+  const { elapsed, balls } = race;
+  race.barriers = barrierPositions(elapsed);
+  const withCollisions = elapsed < 26;
   const buckets = new Map();
   const arrivals = [];
   for (const ball of balls) {
@@ -120,9 +170,7 @@ function stepRace(race) {
     ball.x += ball.vx * STEP;
     ball.y += ball.vy * STEP;
     if (withCollisions) {
-      for (const peg of pegs) {
-        if (Math.abs(ball.y - peg.y) <= RADIUS + peg.radius) hitPeg(ball, peg, elapsed);
-      }
+      for (const barrier of race.barriers) hitBarrier(ball, barrier);
       const column = Math.floor(ball.x / 24);
       const row = Math.floor(ball.y / 24);
       for (let y = row - 1; y <= row + 1; y++) {

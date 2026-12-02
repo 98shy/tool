@@ -1,4 +1,4 @@
-import { advanceRace, FINISH_LINE, makeRace, MAX_RACE_BALLS, pegX, pickMarbles, TRACK_WIDTH } from "./marble-race.js?v=1";
+import { advanceRace, BARRIER_WIDTH, FINISH_LINE, makeRace, MAX_RACE_BALLS, pickMarbles, TRACK_WIDTH } from "./marble-race.js?v=2";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
@@ -201,10 +201,19 @@ function renderMap(board, viewHeight, camera) {
   mapContext.clearRect(0, 0, width, height);
   mapContext.fillStyle = "#233c50";
   mapContext.fillRect(width * .24, 0, width * .52, height);
-  mapContext.fillStyle = "#8eacbb";
-  for (const peg of board.pegs) {
-    mapContext.fillRect(width * (.24 + peg.x / TRACK_WIDTH * .52), peg.y * progressScale, 1.5 * density, 1.5 * density);
+  mapContext.save();
+  mapContext.beginPath();
+  mapContext.rect(width * .24, 0, width * .52, height);
+  mapContext.clip();
+  mapContext.lineWidth = density;
+  for (const barrier of board.barriers) {
+    mapContext.beginPath();
+    mapContext.moveTo(width * (.24 + barrier.x1 / TRACK_WIDTH * .52), barrier.y1 * progressScale);
+    mapContext.lineTo(width * (.24 + barrier.x2 / TRACK_WIDTH * .52), barrier.y2 * progressScale);
+    mapContext.strokeStyle = barrier.moving ? "#e6b46d" : "#a1bbc9";
+    mapContext.stroke();
   }
+  mapContext.restore();
   mapContext.fillStyle = "#f0c66d";
   for (const ball of board.balls) {
     if (!ball.rank && ball.y >= 0) {
@@ -275,13 +284,24 @@ function renderRace() {
     context.fillStyle = "#cee3f212";
     context.fillRect(10, y, TRACK_WIDTH - 20, 2);
   }
-  for (const peg of board.pegs) {
-    if (peg.y < board.camera - 20 || peg.y > board.camera + viewHeight + 20) continue;
-    const x = pegX(peg, board.elapsed);
-    drawCircle(x, peg.y, peg.radius, peg.drift ? "#ad774d" : "#7fa9bd", peg.drift ? "#f0c786" : "#d5e9f1");
-    drawCircle(x - 2, peg.y - 2, peg.radius * .28, "#f6faffb0");
+  context.save();
+  context.beginPath();
+  context.rect(9, board.camera, TRACK_WIDTH - 18, viewHeight);
+  context.clip();
+  context.lineCap = "round";
+  for (const barrier of board.barriers) {
+    if (barrier.maxY < board.camera - 10 || barrier.minY > board.camera + viewHeight + 10) continue;
+    context.beginPath();
+    context.moveTo(barrier.x1, barrier.y1);
+    context.lineTo(barrier.x2, barrier.y2);
+    context.strokeStyle = barrier.moving ? "#a36a36" : "#587a91";
+    context.lineWidth = BARRIER_WIDTH;
+    context.stroke();
+    context.strokeStyle = barrier.moving ? "#f2c47c" : "#bddce8";
+    context.lineWidth = 2;
+    context.stroke();
   }
-
+  context.lineWidth = 1;
   for (let x = 10; x < TRACK_WIDTH - 10; x += 14) {
     context.fillStyle = ((x - 10) / 14) % 2 ? "#22374b" : "#e6ce94";
     context.fillRect(x, FINISH_LINE, 14, 8);
@@ -349,7 +369,7 @@ function beginRace() {
   updateControls();
   if (matchMedia("(max-width: 800px)").matches) showSettings(false);
   if (reducedMotion.matches) {
-    advanceRace(race, 34);
+    advanceRace(race, 36);
     showNewRanks();
     renderRace();
     finishRace();
