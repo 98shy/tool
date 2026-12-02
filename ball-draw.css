@@ -1,3 +1,4 @@
+html:has(.ball-draw-dialog[open]) { overflow: hidden; }
 .ball-draw-dialog {
   position: fixed;
   inset: 0;
