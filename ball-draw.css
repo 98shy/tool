@@ -92,6 +92,7 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
 }
 .ball-draw-participant {
   padding: 4px 6px;
+  padding-inline-start: 12px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 5px;
