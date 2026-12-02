@@ -6,6 +6,8 @@ export const FINISH_RIGHT = TRACK_WIDTH - FINISH_LEFT;
 export const FINISH_LINE = 1998;
 export const MAX_RACE_BALLS = 240;
 export const BARRIER_WIDTH = 8;
+const COLLISION_SECONDS = 34;
+export const RACE_SETTLE_TIME = COLLISION_SECONDS + 12;
 const SWING_RATE = 1.8;
 const rails = [
   [-24, 148, 154, 224], [464, 169, 306, 235],
@@ -23,6 +25,20 @@ const rails = [
   [178, 1518, 260, 1574, .2, 3.3],
   [-24, 1618, 145, 1715], [464, 1648, 294, 1739],
 ];
+const staggeredRamps = [
+  [-22, 443, 68, 488], [113, 487, 147, 462], [204, 470, 242, 497],
+  [288, 490, 326, 462], [415, 470, 376, 496],
+  [45, 1102, 82, 1128], [132, 1127, 168, 1101], [216, 1107, 253, 1135],
+  [303, 1130, 339, 1103], [406, 1107, 371, 1133],
+  [41, 1556, 84, 1586], [124, 1596, 155, 1572],
+  [283, 1591, 321, 1566], [413, 1547, 371, 1577],
+];
+const rotors = [
+  [97, 344, 38, 1.5, .3], [338, 352, 36, -1.4, 1.1],
+  [83, 755, 42, -1.6, 1.1], [219, 815, 51, 1.7, .4], [354, 800, 40, -1.5, 2],
+  [210, 1328, 48, -1.7, 2.4], [216, 1814, 38, 1.5, 0],
+];
+const courseRails = [...rails, ...staggeredRamps];
 const finishRails = [
   [0, FINISH_APPROACH_Y, FINISH_LEFT, FINISH_GATE_Y],
   [TRACK_WIDTH, FINISH_APPROACH_Y, FINISH_RIGHT, FINISH_GATE_Y],
@@ -77,33 +93,46 @@ export function makeRace(names) {
   return { balls, barriers: barrierPositions(0), finishers: [], elapsed: 0, remainder: 0, camera: 0 };
 }
 
+function segment(x1, y1, x2, y2, angularVelocity, kind) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  return {
+    x1, y1, x2, y2, dx, dy, angularVelocity, kind,
+    centerX: (x1 + x2) / 2, centerY: (y1 + y2) / 2,
+    minY: Math.min(y1, y2), maxY: Math.max(y1, y2),
+    minX: Math.min(x1, x2), maxX: Math.max(x1, x2),
+    lengthSquared: dx * dx + dy * dy,
+  };
+}
+
 function barrierPositions(elapsed) {
-  return [...rails, ...finishRails].map(([x1, y1, x2, y2, swing = 0, phase = 0], index) => {
+  const barriers = courseRails.map(([x1, y1, x2, y2, swing = 0, phase = 0]) => {
+    if (!swing) return segment(x1, y1, x2, y2, 0, "rail");
     const centerX = (x1 + x2) / 2;
     const centerY = (y1 + y2) / 2;
-    let angularVelocity = 0;
-    if (swing) {
-      const time = elapsed * SWING_RATE + phase;
-      const angle = Math.sin(time) * swing;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-      const dx = x1 - centerX;
-      const dy = y1 - centerY;
-      x1 = centerX + dx * cos - dy * sin;
-      y1 = centerY + dx * sin + dy * cos;
-      x2 = 2 * centerX - x1;
-      y2 = 2 * centerY - y1;
-      angularVelocity = Math.cos(time) * swing * SWING_RATE;
-    }
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    return {
-      x1, y1, x2, y2, dx, dy, centerX, centerY, angularVelocity, moving: !!swing, finish: index >= rails.length,
-      minY: Math.min(y1, y2), maxY: Math.max(y1, y2),
-      minX: Math.min(x1, x2), maxX: Math.max(x1, x2),
-      lengthSquared: dx * dx + dy * dy,
-    };
+    const time = elapsed * SWING_RATE + phase;
+    const angle = Math.sin(time) * swing;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const dx = x1 - centerX;
+    const dy = y1 - centerY;
+    const x = centerX + dx * cos - dy * sin;
+    const y = centerY + dx * sin + dy * cos;
+    return segment(x, y, 2 * centerX - x, 2 * centerY - y, Math.cos(time) * swing * SWING_RATE, "swing");
   });
+  for (const [x, y, reach, speed, phase] of rotors) {
+    const angle = elapsed * speed + phase;
+    const dx = Math.cos(angle) * reach;
+    const dy = Math.sin(angle) * reach;
+    barriers.push(
+      segment(x - dx, y - dy, x + dx, y + dy, speed, "rotor"),
+      segment(x + dy, y - dx, x - dy, y + dx, speed, "rotor"),
+    );
+  }
+  for (const [x1, y1, x2, y2] of finishRails) {
+    barriers.push(segment(x1, y1, x2, y2, 0, "finish"));
+  }
+  return barriers;
 }
 
 function hitBarrier(ball, barrier) {
@@ -134,8 +163,9 @@ function hitBarrier(ball, barrier) {
   ball.x += (reach - distance) * nx;
   ball.y += (reach - distance) * ny;
   if (inward < 0) {
-    ball.vx -= inward * 1.46 * nx;
-    ball.vy -= inward * 1.46 * ny;
+    const bounce = barrier.kind === "rotor" ? 1.66 : 1.46;
+    ball.vx -= inward * bounce * nx;
+    ball.vy -= inward * bounce * ny;
   }
 }
 
@@ -167,7 +197,7 @@ function stepRace(race) {
   race.elapsed += STEP;
   const { elapsed, balls } = race;
   race.barriers = barrierPositions(elapsed);
-  const withCollisions = elapsed < 26;
+  const withCollisions = elapsed < COLLISION_SECONDS;
   const buckets = new Map();
   const arrivals = [];
   for (const ball of balls) {
@@ -179,7 +209,7 @@ function stepRace(race) {
     ball.x += ball.vx * STEP;
     ball.y += ball.vy * STEP;
     for (const barrier of race.barriers) {
-      if (withCollisions || barrier.finish) hitBarrier(ball, barrier);
+      if (withCollisions || barrier.kind === "finish") hitBarrier(ball, barrier);
     }
     if (withCollisions) {
       const column = Math.floor(ball.x / 24);

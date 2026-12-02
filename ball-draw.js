@@ -1,7 +1,7 @@
 import {
   advanceRace, BARRIER_WIDTH, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
-  FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, TRACK_WIDTH,
-} from "./marble-race.js?v=3";
+  FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
+} from "./marble-race.js?v=4";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
@@ -31,8 +31,6 @@ const zoomIn = byId("ballDrawZoomIn");
 const copyRanks = byId("ballDrawCopyRanks");
 const ranks = byId("ballDrawRanks");
 const raceProgress = byId("ballDrawProgress");
-const result = byId("ballDrawResult");
-const winnerName = byId("ballDrawWinner");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let race;
@@ -158,7 +156,6 @@ function clearRace() {
   race = undefined;
   running = false;
   shownRanks = 0;
-  result.hidden = true;
   ranks.replaceChildren();
   raceProgress.textContent = "0 / 0";
   copyRanks.disabled = true;
@@ -192,6 +189,13 @@ function drawCircle(x, y, r, fill, stroke) {
   }
 }
 
+const BARRIER_COLORS = {
+  rail: ["#587a91", "#bddce8"],
+  swing: ["#a36a36", "#f2c47c"],
+  rotor: ["#25817b", "#a7f2d9"],
+  finish: ["#a36a36", "#f2c47c"],
+};
+
 function renderMap(board, viewHeight, camera) {
   const density = Math.min(devicePixelRatio || 1, 2);
   const width = Math.max(1, Math.round(map.clientWidth * density));
@@ -213,7 +217,7 @@ function renderMap(board, viewHeight, camera) {
     mapContext.beginPath();
     mapContext.moveTo(width * (.24 + barrier.x1 / TRACK_WIDTH * .52), barrier.y1 * progressScale);
     mapContext.lineTo(width * (.24 + barrier.x2 / TRACK_WIDTH * .52), barrier.y2 * progressScale);
-    mapContext.strokeStyle = barrier.finish || barrier.moving ? "#e6b46d" : "#a1bbc9";
+    mapContext.strokeStyle = BARRIER_COLORS[barrier.kind][1];
     mapContext.stroke();
   }
   mapContext.beginPath();
@@ -315,10 +319,11 @@ function renderRace() {
     context.beginPath();
     context.moveTo(barrier.x1, barrier.y1);
     context.lineTo(barrier.x2, barrier.y2);
-    context.strokeStyle = barrier.finish || barrier.moving ? "#a36a36" : "#587a91";
+    const [edge, stripe] = BARRIER_COLORS[barrier.kind];
+    context.strokeStyle = edge;
     context.lineWidth = BARRIER_WIDTH;
     context.stroke();
-    context.strokeStyle = barrier.finish || barrier.moving ? "#f2c47c" : "#bddce8";
+    context.strokeStyle = stripe;
     context.lineWidth = 2;
     context.stroke();
   }
@@ -364,14 +369,9 @@ function finishRace() {
   running = false;
   updateControls();
   const winner = race.finishers[targetRank - 1].name;
-  winnerName.textContent = winner;
-  winnerName.title = winner;
-  result.hidden = false;
   const winnerRow = ranks.querySelector(".is-winner");
   ranks.scrollTop += winnerRow.getBoundingClientRect().top - ranks.getBoundingClientRect().top
     - (ranks.clientHeight - winnerRow.clientHeight) / 2;
-  const lineLength = Math.ceil(Array.from(winner).length / 4);
-  winnerName.style.fontSize = `${Math.max(10, Math.min(20, (result.clientWidth - 32) / lineLength))}px`;
   setStatus(`${targetRank}등 · ${winner}`);
 }
 
@@ -391,7 +391,7 @@ function beginRace() {
   updateControls();
   if (matchMedia("(max-width: 800px)").matches) showSettings(false);
   if (reducedMotion.matches) {
-    advanceRace(race, 36);
+    advanceRace(race, RACE_SETTLE_TIME);
     showNewRanks();
     renderRace();
     finishRace();

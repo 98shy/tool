@@ -198,39 +198,6 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   font-weight: 650;
 }
 .ball-draw-scoreboard li.is-winner { background: #e8c97f; color: #3b270c; font-weight: 850; }
-.ball-draw-winner {
-  position: absolute;
-  top: 18px;
-  left: 50%;
-  translate: -50% 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-content: center;
-  justify-items: center;
-  width: clamp(92px, 23vw, 138px);
-  aspect-ratio: 1;
-  padding: 16px;
-  text-align: center;
-  color: #30210d;
-  background: radial-gradient(circle at 33% 24%, #fff5be, #f2cb73 56%, #b8812d 90%);
-  border: 1px solid #f6d88b;
-  border-radius: 50%;
-  box-shadow: 0 10px 24px #0006, inset -6px -9px 14px #81551f46;
-  animation: ball-draw-reveal 300ms ease-out both;
-}
-.ball-draw-winner strong {
-  display: -webkit-box;
-  max-width: 100%;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-height: 1.2;
-}
-@keyframes ball-draw-reveal {
-  from { opacity: 0; transform: translateY(8px) scale(.82); }
-  to { opacity: 1; transform: none; }
-}
 .ball-draw-status { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; color: #526169; font-size: 13px; }
 .ball-draw-status:empty { display: none; }
 .ball-draw-status.is-error { color: var(--danger); font-weight: 700; }
@@ -254,7 +221,4 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   .ball-draw-scoreboard li { padding-inline: 4px; }
   .ball-draw-map { left: 5px; top: 5px; }
   .ball-draw-camera { right: 5px; bottom: 5px; gap: 4px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ball-draw-winner { animation: none; }
 }
