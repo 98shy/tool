@@ -1,7 +1,7 @@
 import {
   advanceRace, BARRIER_WIDTH, COURSE_EDGES, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
-  FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
-} from "./marble-race.js?v=5";
+  FINISH_RIGHT, GATE_BAR_WIDTH, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
+} from "./marble-race.js?v=6";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
@@ -194,6 +194,7 @@ const BARRIER_COLORS = {
   swing: ["#a36a36", "#f2c47c"],
   rotor: ["#25817b", "#a7f2d9"],
   finish: ["#a36a36", "#f2c47c"],
+  gate: ["#2a9e9a", "#71ddd4"],
 };
 
 function traceCourse(target, xOffset, xScale, yScale) {
@@ -207,7 +208,13 @@ function traceCourse(target, xOffset, xScale, yScale) {
   target.closePath();
 }
 
-function renderMap(board, viewHeight, camera) {
+function traceBarrier(target, barrier, xOffset = 0, xScale = 1, yScale = 1) {
+  target.beginPath();
+  target.moveTo(xOffset + barrier.x1 * xScale, barrier.y1 * yScale);
+  target.lineTo(xOffset + barrier.x2 * xScale, barrier.y2 * yScale);
+}
+
+function renderMap(board, gate, viewHeight, camera) {
   const density = Math.min(devicePixelRatio || 1, 2);
   const width = Math.max(1, Math.round(map.clientWidth * density));
   const height = Math.max(1, Math.round(map.clientHeight * density));
@@ -224,9 +231,8 @@ function renderMap(board, viewHeight, camera) {
   mapContext.clip();
   mapContext.lineWidth = density;
   for (const barrier of board.barriers) {
-    mapContext.beginPath();
-    mapContext.moveTo(width * (.24 + barrier.x1 / TRACK_WIDTH * .52), barrier.y1 * progressScale);
-    mapContext.lineTo(width * (.24 + barrier.x2 / TRACK_WIDTH * .52), barrier.y2 * progressScale);
+    if (barrier.kind === "gate") continue;
+    traceBarrier(mapContext, barrier, width * .24, width * .52 / TRACK_WIDTH, progressScale);
     mapContext.strokeStyle = BARRIER_COLORS[barrier.kind][1];
     mapContext.stroke();
   }
@@ -236,6 +242,10 @@ function renderMap(board, viewHeight, camera) {
   mapContext.strokeStyle = "#ffe098";
   mapContext.stroke();
   mapContext.restore();
+  mapContext.lineWidth = density;
+  traceBarrier(mapContext, gate, width * .24, width * .52 / TRACK_WIDTH, progressScale);
+  mapContext.strokeStyle = BARRIER_COLORS.gate[1];
+  mapContext.stroke();
   mapContext.fillStyle = "#f0c66d";
   for (const ball of board.balls) {
     if (!ball.rank && ball.y >= 0) {
@@ -312,10 +322,9 @@ function renderRace() {
   }
   context.lineCap = "round";
   for (const barrier of board.barriers) {
-    if (barrier.maxY < board.camera - 10 || barrier.minY > board.camera + viewHeight + 10) continue;
-    context.beginPath();
-    context.moveTo(barrier.x1, barrier.y1);
-    context.lineTo(barrier.x2, barrier.y2);
+    if (barrier.kind === "gate" || barrier.maxY < board.camera - 10 ||
+        barrier.minY > board.camera + viewHeight + 10) continue;
+    traceBarrier(context, barrier);
     const [edge, stripe] = BARRIER_COLORS[barrier.kind];
     context.strokeStyle = edge;
     context.lineWidth = BARRIER_WIDTH;
@@ -333,6 +342,22 @@ function renderRace() {
   context.stroke();
   context.restore();
 
+  const gate = board.barriers.find((barrier) => barrier.kind === "gate");
+  if (gate.maxY + GATE_BAR_WIDTH >= board.camera &&
+      gate.minY - GATE_BAR_WIDTH <= board.camera + viewHeight) {
+    const [edge, fill] = BARRIER_COLORS.gate;
+    context.save();
+    traceBarrier(context, gate);
+    context.lineCap = "butt";
+    context.strokeStyle = edge;
+    context.lineWidth = GATE_BAR_WIDTH;
+    context.stroke();
+    context.strokeStyle = fill;
+    context.lineWidth = GATE_BAR_WIDTH - 4;
+    context.stroke();
+    context.restore();
+  }
+
   context.font = '700 12px "Noto Sans KR", sans-serif';
   context.textAlign = "center";
   for (const ball of board.balls) {
@@ -346,7 +371,7 @@ function renderRace() {
     context.lineWidth = 1;
   }
   context.restore();
-  renderMap(board, viewHeight, board.camera);
+  renderMap(board, gate, viewHeight, board.camera);
 }
 
 function showNewRanks() {

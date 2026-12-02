@@ -18,6 +18,7 @@ export const COURSE_EDGES = [
 ];
 export const MAX_RACE_BALLS = 240;
 export const BARRIER_WIDTH = 8;
+export const GATE_BAR_WIDTH = 14;
 const COLLISION_SECONDS = 34;
 export const RACE_SETTLE_TIME = COLLISION_SECONDS + 12;
 const SWING_RATE = 1.8;
@@ -138,16 +139,16 @@ function barrierPositions(elapsed) {
       segment(x + dy, y - dx, x - dy, y + dx, speed, "rotor"),
     );
   }
-  const gateAngle = elapsed * 1.7 + .25;
-  const gateReach = 17;
-  const gateCenterX = TRACK_WIDTH / 2;
-  const gateCenterY = FINISH_GATE_Y - 30;
+  const gateSpeed = -1.25;
+  const gateAngle = elapsed * gateSpeed + .12;
+  const gateReach = 105;
+  const gateCenterX = FINISH_LEFT - 58;
   const gateDX = Math.cos(gateAngle) * gateReach;
   const gateDY = Math.sin(gateAngle) * gateReach;
   barriers.push(segment(
-    gateCenterX - gateDX, gateCenterY - gateDY,
-    gateCenterX + gateDX, gateCenterY + gateDY,
-    1.7, "rotor",
+    gateCenterX - gateDX, FINISH_GATE_Y - gateDY,
+    gateCenterX + gateDX, FINISH_GATE_Y + gateDY,
+    gateSpeed, "gate",
   ));
   for (const [x1, y1, x2, y2] of finishRails) {
     barriers.push(segment(x1, y1, x2, y2, 0, "finish"));
@@ -156,7 +157,7 @@ function barrierPositions(elapsed) {
 }
 
 function hitBarrier(ball, barrier) {
-  const reach = RADIUS + BARRIER_WIDTH / 2;
+  const reach = RADIUS + (barrier.kind === "gate" ? GATE_BAR_WIDTH : BARRIER_WIDTH) / 2;
   if (ball.y < barrier.minY - reach || ball.y > barrier.maxY + reach ||
       ball.x < barrier.minX - reach || ball.x > barrier.maxX + reach) return;
 
@@ -183,7 +184,7 @@ function hitBarrier(ball, barrier) {
   ball.x += (reach - distance) * nx;
   ball.y += (reach - distance) * ny;
   if (inward < 0) {
-    const bounce = barrier.kind === "rotor" ? 1.66 : 1.46;
+    const bounce = barrier.kind === "rotor" || barrier.kind === "gate" ? 1.66 : 1.46;
     ball.vx -= inward * bounce * nx;
     ball.vy -= inward * bounce * ny;
   }
