@@ -9,8 +9,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=95" />
     <link rel="stylesheet" href="ladder.css?v=10" />
+    <link rel="stylesheet" href="ball-draw.css?v=1" />
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
+    <script type="module" src="ball-draw.js?v=1"></script>
     <script type="module" src="sheet-access.js?v=3"></script>
   </head>
   <body class="category-home">
@@ -37,6 +39,7 @@
           <ul>
             <li><a href="memo.html">메모장</a></li>
             <li><button id="openLadder" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ladderDialog">사다리 게임</button></li>
+            <li><button id="openBallDraw" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ballDrawDialog">공 뽑기</button></li>
             <li><button id="openSheet" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="sheetAccessDialog">시트지</button></li>
           </ul>
         </section>
@@ -160,6 +163,32 @@
         </form>
       </div>
       <ol id="ladderResults" class="ladder-results"></ol>
+    </dialog>
+    <dialog id="ballDrawDialog" class="ladder-dialog ball-draw-dialog" aria-labelledby="ballDrawTitle">
+      <div class="ladder-heading">
+        <h2 id="ballDrawTitle">공 뽑기</h2>
+        <form method="dialog">
+          <button class="ladder-close" type="submit" aria-label="공 뽑기 닫기">×</button>
+        </form>
+      </div>
+      <form id="ballDrawForm">
+        <div class="ball-draw-fields">
+          <label for="ballDrawNames">닉네임</label>
+          <textarea id="ballDrawNames" rows="4" placeholder="수힛, 예나*2, 부기" aria-describedby="ballDrawHelp" spellcheck="false" required autofocus></textarea>
+          <p id="ballDrawHelp">쉼표로 닉네임을 나누세요. <strong>닉네임*2</strong>는 공 2개로 들어가요.</p>
+        </div>
+        <div id="ballDrawStage" class="ball-draw-stage" hidden>
+          <div id="ballDrawBalls" class="ball-draw-balls" aria-hidden="true" hidden></div>
+          <div id="ballDrawResult" class="ball-draw-winner" hidden>
+            <span>당첨</span>
+            <strong id="ballDrawWinner"></strong>
+          </div>
+        </div>
+        <div class="ball-draw-footer">
+          <p id="ballDrawStatus" role="status"></p>
+          <button id="ballDrawStart" class="ladder-primary" type="submit">시작</button>
+        </div>
+      </form>
     </dialog>
   </body>
 </html>
