@@ -3,7 +3,7 @@ export const FINISH_APPROACH_Y = 2176;
 export const FINISH_GATE_Y = 2358;
 export const FINISH_LEFT = 196;
 export const FINISH_RIGHT = TRACK_WIDTH - FINISH_LEFT;
-export const FINISH_LINE = 2428;
+export const FINISH_LINE = 2488;
 // Each row defines the left and right edges at a given height on the course.
 export const COURSE_EDGES = [
   [0, 0, TRACK_WIDTH],

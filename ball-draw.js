@@ -1,7 +1,7 @@
 import {
   advanceRace, BARRIER_WIDTH, COURSE_EDGES, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
   FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
-} from "./marble-race.js?v=9";
+} from "./marble-race.js?v=10";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
@@ -33,7 +33,6 @@ const ranks = byId("ballDrawRanks");
 const raceProgress = byId("ballDrawProgress");
 const celebration = byId("ballDrawCelebration");
 const confetti = celebration.querySelector(".ball-draw-confetti");
-const winnerRank = byId("ballDrawWinnerRank");
 const winnerName = byId("ballDrawWinnerName");
 const BASE_PLAYBACK_RATE = .70;
 const FINISH_SLOW_RATE = .10;
@@ -164,9 +163,7 @@ function clearRace() {
   race = undefined;
   running = false;
   shownRanks = 0;
-  clearTimeout(celebrationTimer);
-  celebration.hidden = true;
-  confetti.replaceChildren();
+  hideCelebration();
   ranks.replaceChildren();
   raceProgress.textContent = "0 / 0";
   copyRanks.disabled = true;
@@ -379,8 +376,14 @@ function renderRace() {
   renderMap(board, gate, viewHeight, board.camera);
 }
 
+function hideCelebration() {
+  if (celebration.hidden) return;
+  clearTimeout(celebrationTimer);
+  celebration.hidden = true;
+  confetti.replaceChildren();
+}
+
 function celebrateWinner(ball) {
-  winnerRank.textContent = `${ball.rank}등 당첨`;
   winnerName.textContent = ball.name;
   winnerName.title = ball.name;
   setStatus(`${ball.rank}등 · ${ball.name}`);
@@ -397,10 +400,7 @@ function celebrateWinner(ball) {
       return piece;
     }));
   }
-  celebrationTimer = setTimeout(() => {
-    celebration.hidden = true;
-    confetti.replaceChildren();
-  }, 3200);
+  celebrationTimer = setTimeout(hideCelebration, 10_000);
 }
 
 function showNewRanks() {
@@ -468,6 +468,7 @@ byId("openBallDraw").addEventListener("click", () => {
   renderRace();
 });
 dialog.addEventListener("close", clearRace);
+dialog.addEventListener("click", hideCelebration, { capture: true });
 settingsToggle.addEventListener("click", () => {
   showSettings(settings.hidden);
   renderRace();
