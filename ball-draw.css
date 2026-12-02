@@ -1,10 +1,10 @@
-.ball-draw-dialog { --ladder-preferred-width: 660px; }
+.ball-draw-dialog { --ladder-preferred-width: 840px; }
 .ball-draw-fields { display: grid; gap: 6px; margin-top: 15px; }
 .ball-draw-fields label { font-size: 14px; font-weight: 800; }
 .ball-draw-fields textarea {
   display: block;
   width: 100%;
-  min-height: 106px;
+  min-height: 104px;
   padding: 10px 12px;
   resize: vertical;
   color: var(--ink);
@@ -12,81 +12,83 @@
   border: 1px solid #b8ac97;
   border-radius: 6px;
 }
-.ball-draw-fields textarea:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.ball-draw-dialog :is(textarea, select, input):focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.ball-draw-controls, .ball-draw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.ball-draw-controls { margin-top: 12px; justify-content: space-between; }
+.ball-draw-controls label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 750; }
+.ball-draw-controls :is(select, input) {
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.ball-draw-controls input { width: 68px; }
 .ball-draw-stage {
-  position: relative;
+  --ball-draw-board-height: clamp(282px, 53dvh, 486px);
   display: grid;
-  place-items: center;
-  height: clamp(284px, 49dvh, 410px);
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 28%);
+  gap: 12px;
   margin-top: 14px;
+}
+.ball-draw-arena {
+  position: relative;
+  min-width: 0;
+  height: var(--ball-draw-board-height);
   overflow: hidden;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 50% 95%, #2b4454, #142632 65%, #101b25);
-  border: 1px solid #172b37;
+  background: #101f30;
+  border: 1px solid #294151;
   border-radius: 10px;
 }
-.ball-draw-pinball {
-  position: absolute;
-  inset: 10px auto;
-  width: min(320px, calc(100% - 24px));
-  overflow: hidden;
-  border: 4px solid #a87c45;
-  border-radius: 46% 46% 12px 12px / 13% 13% 12px 12px;
-  background:
-    linear-gradient(90deg, #9bd7dd1f, transparent 12% 88%, #9bd7dd1f),
-    radial-gradient(ellipse at 50% 13%, #244f61, #142d3a 53%, #101e29 90%);
-  box-shadow: inset 0 0 0 2px #251c13, inset 0 0 35px #101d29, 0 10px 22px #0006;
+.ball-draw-arena canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.ball-draw-pins, .ball-draw-balls { position: absolute; inset: 0; }
-.ball-draw-pins span {
-  position: absolute;
-  translate: -50% -50%;
-  width: clamp(6px, 2.4vw, 9px);
-  aspect-ratio: 1;
-  border: 1px solid #b2d4dc;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, #e1f6f8, #536f7e);
-  box-shadow: 0 0 6px #9dd6dc88, 0 3px 4px #09151c;
-}
-.ball-draw-flippers::before, .ball-draw-flippers::after {
-  content: "";
-  position: absolute;
-  bottom: 14%;
-  width: 21%;
-  height: 8px;
-  border: 1px solid #dbad62;
-  border-radius: 9px;
-  background: linear-gradient(#d0974b, #8d5126);
-  box-shadow: 0 4px 5px #0005;
-}
-.ball-draw-flippers::before { left: 16%; rotate: 24deg; }
-.ball-draw-flippers::after { right: 16%; rotate: -24deg; }
-.ball-draw-pocket {
-  position: absolute;
-  bottom: 3%;
-  left: 50%;
-  translate: -50% 0;
-  width: 30%;
-  height: 12%;
-  border: 1px solid #977042;
+.ball-draw-scoreboard {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+  max-height: var(--ball-draw-board-height);
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #091821;
-  box-shadow: inset 0 3px 8px #000b, 0 0 9px #edb45636;
 }
-.ball-draw-ball {
-  position: absolute;
-  left: 50%;
-  top: 92%;
-  translate: -50% -50%;
-  width: clamp(14px, 5.4%, 19px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, hsl(var(--ball-hue) 92% 88%), hsl(var(--ball-hue) 75% 60%) 42%, hsl(var(--ball-hue) 72% 33%));
-  box-shadow: 2px 6px 10px #0005;
+.ball-draw-scoreboard h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
 }
+.ball-draw-scoreboard output { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ball-draw-scoreboard ol {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 0 28px;
+  overflow: auto;
+}
+.ball-draw-scoreboard li {
+  padding: 5px 7px;
+  background: #f3eee3;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 650;
+}
+.ball-draw-scoreboard li.is-winner { background: #e8c97f; color: #3b270c; font-weight: 850; }
 .ball-draw-winner {
   position: absolute;
-  bottom: 16px;
+  bottom: 12px;
   left: 50%;
   translate: -50% 0;
   display: grid;
@@ -117,10 +119,14 @@
   from { opacity: 0; transform: translateY(8px) scale(.82); }
   to { opacity: 1; transform: none; }
 }
-.ball-draw-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 15px; }
-.ball-draw-footer button { flex: none; }
-.ball-draw-footer p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; color: #526169; font-size: 13px; }
-.ball-draw-footer p.is-error { color: var(--danger); font-weight: 700; }
+.ball-draw-status { margin: 9px 0 0; overflow-wrap: anywhere; color: #526169; font-size: 13px; }
+.ball-draw-status:empty { margin: 0; }
+.ball-draw-status.is-error { color: var(--danger); font-weight: 700; }
+@media (max-width: 600px) {
+  .ball-draw-stage { grid-template-columns: minmax(0, 1fr); }
+  .ball-draw-scoreboard { grid-template-rows: auto auto; }
+  .ball-draw-scoreboard ol { max-height: 160px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ball-draw-winner { animation: none; }
 }
