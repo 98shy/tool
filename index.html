@@ -9,10 +9,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=110" />
     <link rel="stylesheet" href="ladder.css?v=10" />
-    <link rel="stylesheet" href="ball-draw.css?v=12" />
+    <link rel="stylesheet" href="ball-draw.css?v=13" />
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
-    <script type="module" src="ball-draw.js?v=16"></script>
+    <script type="module" src="ball-draw.js?v=17"></script>
     <script type="module" src="sheet-access.js?v=3"></script>
   </head>
   <body class="category-home">
@@ -224,8 +224,13 @@
             </div>
           </div>
           <section class="ball-draw-scoreboard" aria-labelledby="ballDrawRankTitle">
-            <h3 id="ballDrawRankTitle">도착 순위 <output id="ballDrawProgress" aria-label="도착한 구슬 수"></output></h3>
+            <h3 id="ballDrawRankTitle"><span id="ballDrawRankLabel">도착 순위</span> <output id="ballDrawProgress" aria-label="도착한 구슬 수"></output></h3>
+            <div class="ball-draw-rank-views" role="group" aria-label="순위 보기">
+              <button id="ballDrawArrivalView" type="button" aria-pressed="true" aria-controls="ballDrawRanks">구슬별</button>
+              <button id="ballDrawItemView" type="button" aria-pressed="false" aria-controls="ballDrawItemRanks">항목별</button>
+            </div>
             <ol id="ballDrawRanks"></ol>
+            <ol id="ballDrawItemRanks" hidden></ol>
             <button id="ballDrawCopyRanks" type="button" disabled>순위 복사</button>
           </section>
         </div>

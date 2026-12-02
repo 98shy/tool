@@ -223,7 +223,7 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
 .ball-draw-camera output { font-size: 11px; font-variant-numeric: tabular-nums; }
 .ball-draw-scoreboard {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: 8px;
   min-height: 0;
   padding: 9px;
@@ -243,6 +243,16 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   font-size: 14px;
 }
 .ball-draw-scoreboard output { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ball-draw-rank-views { display: flex; flex-wrap: wrap; gap: 4px; }
+.ball-draw-rank-views button {
+  flex: 1 0 auto;
+  min-height: 28px;
+  padding: 2px 5px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ball-draw-rank-views button[aria-pressed="true"] { background: #e8c97f; color: #3b270c; }
+.ball-draw-scoreboard ol[hidden] { display: none; }
 .ball-draw-scoreboard ol {
   display: grid;
   align-content: start;
@@ -255,6 +265,7 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
 }
 .ball-draw-scoreboard li {
   padding: 5px 7px;
+  padding-inline-start: 12px;
   background: #f3eee3;
   border-radius: 4px;
   overflow-wrap: anywhere;
@@ -282,7 +293,7 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   .ball-draw-stage { grid-template-columns: minmax(0, 1fr) 96px; gap: 5px; }
   .ball-draw-scoreboard { padding: 5px; }
   .ball-draw-scoreboard ol { padding-left: 19px; }
-  .ball-draw-scoreboard li { padding-inline: 4px; }
+  .ball-draw-scoreboard li { padding-inline: 9px 4px; }
   .ball-draw-map { left: 5px; top: 5px; }
   .ball-draw-camera { right: 5px; bottom: 5px; gap: 4px; }
 }

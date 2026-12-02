@@ -30,6 +30,10 @@ const zoomOut = byId("ballDrawZoomOut");
 const zoomIn = byId("ballDrawZoomIn");
 const copyRanks = byId("ballDrawCopyRanks");
 const ranks = byId("ballDrawRanks");
+const itemRanks = byId("ballDrawItemRanks");
+const arrivalView = byId("ballDrawArrivalView");
+const itemView = byId("ballDrawItemView");
+const rankLabel = byId("ballDrawRankLabel");
 const raceProgress = byId("ballDrawProgress");
 const celebration = byId("ballDrawCelebration");
 const confetti = celebration.querySelector(".ball-draw-confetti");
@@ -165,6 +169,7 @@ function clearRace() {
   shownRanks = 0;
   hideCelebration();
   ranks.replaceChildren();
+  itemRanks.replaceChildren();
   raceProgress.textContent = "0 / 0";
   copyRanks.disabled = true;
   resetView();
@@ -403,28 +408,63 @@ function celebrateWinner(ball) {
   celebrationTimer = setTimeout(hideCelebration, 10_000);
 }
 
+function rankRow(ball) {
+  const line = document.createElement("li");
+  line.textContent = ball.name;
+  line.classList.toggle("is-winner", ball.rank === targetRank);
+  return line;
+}
+
+function getItemRanking(finishers, mode, winnerRank) {
+  if (mode !== "first" && finishers.length < winnerRank) return [];
+  let ordered = finishers;
+  if (mode === "last") ordered = [...finishers].reverse();
+  if (mode === "rank") {
+    ordered = [...finishers].sort((a, b) =>
+      Math.abs(a.rank - winnerRank) - Math.abs(b.rank - winnerRank) || a.rank - b.rank);
+  }
+  const seen = new Set();
+  return ordered.filter(({ name }) => {
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
+}
+
+function updateRankView() {
+  if (!itemRanks.hidden) {
+    itemRanks.replaceChildren(...getItemRanking(race?.finishers ?? [], rule.value, targetRank).map(rankRow));
+  }
+  copyRanks.disabled = !(ranks.hidden ? itemRanks : ranks).children.length;
+}
+
+function selectRankView(showItems) {
+  ranks.hidden = showItems;
+  itemRanks.hidden = !showItems;
+  arrivalView.setAttribute("aria-pressed", String(!showItems));
+  itemView.setAttribute("aria-pressed", String(showItems));
+  rankLabel.textContent = showItems ? "항목 순위" : "도착 순위";
+  updateRankView();
+}
+
 function showNewRanks() {
   if (shownRanks === race.finishers.length) return;
   for (const ball of race.finishers.slice(shownRanks)) {
-    const line = document.createElement("li");
-    line.textContent = ball.name;
-    if (ball.rank === targetRank) {
-      line.className = "is-winner";
-      celebrateWinner(ball);
-    }
-    ranks.append(line);
+    ranks.append(rankRow(ball));
+    if (ball.rank === targetRank) celebrateWinner(ball);
   }
   shownRanks = race.finishers.length;
-  copyRanks.disabled = false;
+  updateRankView();
   raceProgress.textContent = `${shownRanks} / ${race.balls.length}`;
 }
 
 function finishRace() {
   running = false;
   updateControls();
-  const winnerRow = ranks.querySelector(".is-winner");
-  ranks.scrollTop += winnerRow.getBoundingClientRect().top - ranks.getBoundingClientRect().top
-    - (ranks.clientHeight - winnerRow.clientHeight) / 2;
+  const activeRanks = ranks.hidden ? itemRanks : ranks;
+  const winnerRow = activeRanks.querySelector(".is-winner");
+  activeRanks.scrollTop += winnerRow.getBoundingClientRect().top - activeRanks.getBoundingClientRect().top
+    - (activeRanks.clientHeight - winnerRow.clientHeight) / 2;
 }
 
 function useFinishSlowMotion() {
@@ -489,8 +529,11 @@ byId("ballDrawReset").addEventListener("click", () => {
   updateEntries();
   input.focus();
 });
+arrivalView.addEventListener("click", () => selectRankView(false));
+itemView.addEventListener("click", () => selectRankView(true));
 copyRanks.addEventListener("click", async () => {
-  const rows = race.finishers.map((ball) => `${ball.rank}등 ${ball.name}`);
+  const activeRanks = ranks.hidden ? itemRanks : ranks;
+  const rows = Array.from(activeRanks.children, (row, index) => `${index + 1}등 ${row.textContent}`);
   try {
     await navigator.clipboard.writeText(rows.join("\n"));
     setStatus("순위를 복사했습니다.");
