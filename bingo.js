@@ -188,10 +188,10 @@ function draw() {
   const highlighted = new Set(lines.flat());
   const doneCount = board.cells.filter((cell) => isCellDone(board, cell)).length;
   const chickens = board.chickenCount ?? 0;
-  chickenCount.textContent = `${chickens.toLocaleString("ko-KR")}회`;
+  chickenCount.textContent = String(chickens);
   chickenMinus.disabled = chickens === 0;
   chickenPlus.disabled = chickens === MAX_CHICKENS;
-  recordedChickens.textContent = `치킨 ${chickenCount.textContent}`;
+  recordedChickens.textContent = `치킨 ${chickens.toLocaleString("ko-KR")}회`;
   drawChickenMarkers(chickens);
   $("completedLines").textContent = `${lines.length}줄 빙고`;
   $("completedCells").textContent = `칸 성공 ${doneCount}/${board.cells.length}`;

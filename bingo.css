@@ -60,16 +60,16 @@
 .bingo-board { border-radius: 0; }
 .bingo-panel-heading { margin-bottom: 12px; }
 .bingo-chicken-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; }
-.bingo-chicken-controls { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 700; }
-.bingo-chicken-controls .bingo-button { width: 34px; min-height: 34px; padding: 0; font-size: 17px; }
+.bingo-chicken-controls { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 16px; font-weight: 700; }
+.bingo-chicken-controls .bingo-button { width: 38px; min-height: 38px; padding: 0; font-size: 20px; }
 .bingo-chicken-controls output { min-width: 4ch; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bingo-chicken-markers { display: flex; flex: 1 1 100px; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; max-height: 78px; overflow: auto; padding: 2px; }
+.bingo-chicken-markers { display: flex; flex: 1 1 100px; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; max-height: 81px; overflow: auto; padding: 2px; }
 .bingo-chicken-markers:empty { display: none; }
 .bingo-chicken-marker {
   display: grid;
   place-items: center;
-  flex: 0 0 30px;
-  height: 30px;
+  flex: 0 0 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid var(--bingo-success-border);
   border-radius: 3px;
@@ -113,6 +113,7 @@
 .bingo-board-summary output { white-space: nowrap; }
 .bingo-board-summary #completedLines { color: var(--bingo-success-ink); font-weight: 850; }
 .bingo-panel-heading h2, .bingo-dialog h2 { margin: 0; font-size: 19px; }
+.bingo-panel-heading h2 { font-size: 21px; }
 .bingo-grid {
   position: relative;
   display: grid;
@@ -209,10 +210,10 @@
 .bingo-line { position: absolute; height: 4px; border-radius: 5px; translate: 0 -50%; transform-origin: left center; background: #257445; box-shadow: 0 0 0 1px var(--bingo-success-bg); }
 .bingo-editor { container-type: inline-size; display: grid; gap: 7px; max-height: var(--bingo-available); overflow: auto; padding: 2px; }
 .bingo-editor-row { display: grid; grid-template-columns: 2ch minmax(0, 1fr) minmax(65px, 88px) max-content; align-items: end; gap: 6px; padding: 8px; background: #f4f1ea; border: 1px solid var(--line); border-radius: 4px; }
-.bingo-editor-row > span { align-self: center; color: var(--muted); font-size: 12px; text-align: center; }
-.bingo-editor-row label, .bingo-balloon-field { display: grid; gap: 4px; min-width: 0; color: #515c63; font-size: 11px; font-weight: 650; }
+.bingo-editor-row > span { align-self: center; color: var(--muted); font-size: 13px; text-align: center; }
+.bingo-editor-row label, .bingo-balloon-field { display: grid; gap: 4px; min-width: 0; color: #515c63; font-size: 12px; font-weight: 650; }
 .bingo-editor-row input, .bingo-size { width: 100%; min-width: 0; height: 34px; padding: 4px 7px; color: var(--ink); background: var(--surface); border: 1px solid #bfb8ab; border-radius: 3px; font: inherit; }
-.bingo-editor-row .bingo-button { min-height: 34px; padding-inline: 7px; font-size: 11px; white-space: nowrap; }
+.bingo-editor-row .bingo-button { min-height: 34px; padding-inline: 7px; font-size: 12px; white-space: nowrap; }
 .bingo-mission-group {
   grid-column: 2 / -1;
   display: grid;
@@ -227,7 +228,7 @@
   border-radius: 4px;
   background: #fffaf0;
 }
-.bingo-mission-group legend { padding-inline: 3px; color: #78531c; font-size: 11px; font-weight: 800; }
+.bingo-mission-group legend { padding-inline: 3px; color: #78531c; font-size: 12px; font-weight: 800; }
 .bingo-balloon-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px; }
 .bingo-balloon-controls .bingo-button { padding-inline: 3px; }
 .bingo-balloon-controls output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
