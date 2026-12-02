@@ -1,6 +1,6 @@
 import {
   advanceRace, BARRIER_WIDTH, COURSE_EDGES, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
-  FINISH_RIGHT, GATE_BAR_WIDTH, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
+  FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
 } from "./marble-race.js?v=7";
 
 const byId = (id) => document.getElementById(id);
@@ -194,7 +194,6 @@ const BARRIER_COLORS = {
   swing: ["#a36a36", "#f2c47c"],
   rotor: ["#25817b", "#a7f2d9"],
   finish: ["#a36a36", "#f2c47c"],
-  gate: ["#2a9e9a", "#71ddd4"],
 };
 
 function traceCourse(target, xOffset, xScale, yScale) {
@@ -212,6 +211,17 @@ function traceBarrier(target, barrier, xOffset = 0, xScale = 1, yScale = 1) {
   target.beginPath();
   target.moveTo(xOffset + barrier.x1 * xScale, barrier.y1 * yScale);
   target.lineTo(xOffset + barrier.x2 * xScale, barrier.y2 * yScale);
+}
+
+function drawBarrier(barrier, [edge, stripe]) {
+  traceBarrier(context, barrier);
+  context.lineCap = "round";
+  context.strokeStyle = edge;
+  context.lineWidth = BARRIER_WIDTH;
+  context.stroke();
+  context.strokeStyle = stripe;
+  context.lineWidth = 2;
+  context.stroke();
 }
 
 function renderMap(board, gate, viewHeight, camera) {
@@ -244,7 +254,7 @@ function renderMap(board, gate, viewHeight, camera) {
   mapContext.restore();
   mapContext.lineWidth = density;
   traceBarrier(mapContext, gate, width * .24, width * .52 / TRACK_WIDTH, progressScale);
-  mapContext.strokeStyle = BARRIER_COLORS.gate[1];
+  mapContext.strokeStyle = BARRIER_COLORS.rotor[1];
   mapContext.stroke();
   mapContext.fillStyle = "#f0c66d";
   for (const ball of board.balls) {
@@ -320,18 +330,10 @@ function renderRace() {
   for (let y = Math.ceil(board.camera / 120) * 120; y < board.camera + viewHeight; y += 120) {
     context.fillRect(0, y, TRACK_WIDTH, 2);
   }
-  context.lineCap = "round";
   for (const barrier of board.barriers) {
     if (barrier.kind === "gate" || barrier.maxY < board.camera - 10 ||
         barrier.minY > board.camera + viewHeight + 10) continue;
-    traceBarrier(context, barrier);
-    const [edge, stripe] = BARRIER_COLORS[barrier.kind];
-    context.strokeStyle = edge;
-    context.lineWidth = BARRIER_WIDTH;
-    context.stroke();
-    context.strokeStyle = stripe;
-    context.lineWidth = 2;
-    context.stroke();
+    drawBarrier(barrier, BARRIER_COLORS[barrier.kind]);
   }
   context.beginPath();
   context.moveTo(FINISH_LEFT, FINISH_LINE);
@@ -343,18 +345,10 @@ function renderRace() {
   context.restore();
 
   const gate = board.barriers.find((barrier) => barrier.kind === "gate");
-  if (gate.maxY + GATE_BAR_WIDTH >= board.camera &&
-      gate.minY - GATE_BAR_WIDTH <= board.camera + viewHeight) {
-    const [edge, fill] = BARRIER_COLORS.gate;
+  if (gate.maxY + BARRIER_WIDTH >= board.camera &&
+      gate.minY - BARRIER_WIDTH <= board.camera + viewHeight) {
     context.save();
-    traceBarrier(context, gate);
-    context.lineCap = "butt";
-    context.strokeStyle = edge;
-    context.lineWidth = GATE_BAR_WIDTH;
-    context.stroke();
-    context.strokeStyle = fill;
-    context.lineWidth = GATE_BAR_WIDTH - 4;
-    context.stroke();
+    drawBarrier(gate, BARRIER_COLORS.rotor);
     context.restore();
   }
 
