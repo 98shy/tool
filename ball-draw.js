@@ -31,11 +31,18 @@ const zoomIn = byId("ballDrawZoomIn");
 const copyRanks = byId("ballDrawCopyRanks");
 const ranks = byId("ballDrawRanks");
 const raceProgress = byId("ballDrawProgress");
+const celebration = byId("ballDrawCelebration");
+const confetti = celebration.querySelector(".ball-draw-confetti");
+const winnerRank = byId("ballDrawWinnerRank");
+const winnerName = byId("ballDrawWinnerName");
 const BASE_PLAYBACK_RATE = .70;
+const FINISH_SLOW_RATE = .10;
+const FINISH_SLOW_START = FINISH_LINE - 42;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let race;
 let frame = 0;
+let celebrationTimer;
 let previousTime;
 let targetRank = 1;
 let running = false;
@@ -157,6 +164,9 @@ function clearRace() {
   race = undefined;
   running = false;
   shownRanks = 0;
+  clearTimeout(celebrationTimer);
+  celebration.hidden = true;
+  confetti.replaceChildren();
   ranks.replaceChildren();
   raceProgress.textContent = "0 / 0";
   copyRanks.disabled = true;
@@ -369,12 +379,39 @@ function renderRace() {
   renderMap(board, gate, viewHeight, board.camera);
 }
 
+function celebrateWinner(ball) {
+  winnerRank.textContent = `${ball.rank}등 당첨`;
+  winnerName.textContent = ball.name;
+  winnerName.title = ball.name;
+  setStatus(`${ball.rank}등 · ${ball.name}`);
+  celebration.hidden = false;
+  if (!reducedMotion.matches) {
+    const colors = ["#f1c766", "#90ecd8", "#f8f0cf", "#f09d86"];
+    confetti.replaceChildren(...Array.from({ length: 22 }, (_, index) => {
+      const piece = document.createElement("i");
+      piece.style.setProperty("--left", `${5 + (index * 31) % 91}%`);
+      piece.style.setProperty("--drift", `${(index * 19) % 91 - 45}px`);
+      piece.style.setProperty("--delay", `${(index * 71) % 420}ms`);
+      piece.style.setProperty("--spin", `${index % 2 ? 390 : -420}deg`);
+      piece.style.background = colors[index % colors.length];
+      return piece;
+    }));
+  }
+  celebrationTimer = setTimeout(() => {
+    celebration.hidden = true;
+    confetti.replaceChildren();
+  }, 3200);
+}
+
 function showNewRanks() {
   if (shownRanks === race.finishers.length) return;
   for (const ball of race.finishers.slice(shownRanks)) {
     const line = document.createElement("li");
     line.textContent = ball.name;
-    if (ball.rank === targetRank) line.className = "is-winner";
+    if (ball.rank === targetRank) {
+      line.className = "is-winner";
+      celebrateWinner(ball);
+    }
     ranks.append(line);
   }
   shownRanks = race.finishers.length;
@@ -385,24 +422,16 @@ function showNewRanks() {
 function finishRace() {
   running = false;
   updateControls();
-  const winner = race.finishers[targetRank - 1].name;
   const winnerRow = ranks.querySelector(".is-winner");
   ranks.scrollTop += winnerRow.getBoundingClientRect().top - ranks.getBoundingClientRect().top
     - (ranks.clientHeight - winnerRow.clientHeight) / 2;
-  setStatus(`${targetRank}등 · ${winner}`);
 }
 
 function useFinishSlowMotion() {
-  const remaining = race.balls.length - race.finishers.length;
-  if (rule.value === "first" && !race.finishers.length) {
-    return race.balls.some((ball) => ball.y >= FINISH_GATE_Y);
-  }
-  if (rule.value === "last") {
-    if (remaining === 1) {
-      return race.balls.some((ball) => !ball.rank && ball.y >= FINISH_GATE_Y);
-    }
-    // Also catch two marbles reaching the line in the same physics step.
-    return remaining === 2 && race.balls.every((ball) => ball.rank || ball.y >= FINISH_LINE - 6);
+  let placesToWinner = targetRank - race.finishers.length;
+  if (placesToWinner <= 0) return false;
+  for (const ball of race.balls) {
+    if (!ball.rank && ball.y >= FINISH_SLOW_START && --placesToWinner === 0) return true;
   }
   return false;
 }
@@ -412,7 +441,7 @@ function tick(time) {
   const delta = previousTime === undefined ? 0 : Math.min(.05, (time - previousTime) / 1000);
   previousTime = time;
   const playbackRate = Number(speed.value) * BASE_PLAYBACK_RATE;
-  advanceRace(race, delta, () => useFinishSlowMotion() ? .24 : playbackRate);
+  advanceRace(race, delta, () => useFinishSlowMotion() ? FINISH_SLOW_RATE : playbackRate);
   showNewRanks();
   renderRace();
   if (race.finishers.length === race.balls.length) finishRace();

@@ -128,6 +128,69 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   height: 100%;
   touch-action: none;
 }
+.ball-draw-celebration {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: clamp(12px, 7vh, 56px) 8px 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ball-draw-celebration[hidden] { display: none; }
+.ball-draw-winner-card {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  width: min(100%, 420px);
+  padding: 10px clamp(8px, 2vw, 22px) 12px;
+  overflow: hidden;
+  border: 1px solid #e8c97f;
+  border-radius: 10px;
+  background: #142532f5;
+  box-shadow: 0 6px 28px #0b141f9e;
+  text-align: center;
+  color: #fff4df;
+  animation: ball-draw-winner-enter .42s ease-out both;
+}
+.ball-draw-winner-card span {
+  color: #f1c766;
+  font-size: clamp(12px, 2vw, 17px);
+  font-weight: 800;
+}
+.ball-draw-winner-card strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: clamp(20px, 4.6vw, 52px);
+  line-height: 1.15;
+}
+.ball-draw-confetti { position: absolute; inset: 0; }
+.ball-draw-confetti i {
+  position: absolute;
+  top: 0;
+  left: var(--left);
+  width: 7px;
+  height: 10px;
+  border-radius: 2px;
+  animation: ball-draw-confetti-fall 1.8s var(--delay) cubic-bezier(.2, .5, .4, 1) both;
+}
+@keyframes ball-draw-winner-enter {
+  from { opacity: 0; transform: translateY(-14px) scale(.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ball-draw-confetti-fall {
+  from { opacity: 1; transform: translateY(-12px) rotate(0deg); }
+  to { opacity: 0; transform: translate(var(--drift), 68dvh) rotate(var(--spin)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ball-draw-winner-card { animation: none; }
+  .ball-draw-confetti { display: none; }
+}
 .ball-draw-map {
   position: absolute;
   top: 9px;

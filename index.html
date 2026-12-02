@@ -9,10 +9,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=110" />
     <link rel="stylesheet" href="ladder.css?v=10" />
-    <link rel="stylesheet" href="ball-draw.css?v=11" />
+    <link rel="stylesheet" href="ball-draw.css?v=12" />
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
-    <script type="module" src="ball-draw.js?v=14"></script>
+    <script type="module" src="ball-draw.js?v=15"></script>
     <script type="module" src="sheet-access.js?v=3"></script>
   </head>
   <body class="category-home">
@@ -205,6 +205,13 @@
         <div id="ballDrawStage" class="ball-draw-stage">
           <div class="ball-draw-arena">
             <canvas id="ballDrawCanvas" aria-label="구슬이 결승선을 향해 굴러가는 핀볼 코스"></canvas>
+            <div id="ballDrawCelebration" class="ball-draw-celebration" aria-hidden="true" hidden>
+              <div class="ball-draw-confetti"></div>
+              <div class="ball-draw-winner-card">
+                <span id="ballDrawWinnerRank"></span>
+                <strong id="ballDrawWinnerName"></strong>
+              </div>
+            </div>
             <div class="ball-draw-map">
               <canvas id="ballDrawMap" tabindex="0" aria-label="미니맵. 위아래 화살표로 화면 이동"></canvas>
               <button id="ballDrawFollow" type="button" aria-pressed="true" title="구슬 따라가기">따라가기</button>
@@ -241,7 +248,7 @@
               <button type="button" data-ball-bulk="5">+5</button>
             </div>
             <div class="ball-draw-rule ball-draw-actions">
-              <label>당첨 순위
+              <label>당첨
                 <select id="ballDrawRule" aria-label="당첨 기준">
                   <option value="first">처음</option>
                   <option value="last">마지막</option>
