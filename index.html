@@ -208,10 +208,9 @@
         <aside id="ballDrawSettings" class="ball-draw-settings" aria-label="핀볼 설정">
           <form id="ballDrawForm" novalidate>
             <div class="ball-draw-fields">
-              <label for="ballDrawNames">닉네임</label>
-              <textarea id="ballDrawNames" rows="5" spellcheck="false" required autofocus></textarea>
+              <textarea id="ballDrawNames" aria-label="참가자 입력" rows="5" spellcheck="false" required autofocus></textarea>
               <div class="ball-draw-participants-head">
-                <strong>구슬별 참가자</strong>
+                <strong>각 항목 핀볼 개수</strong>
                 <output id="ballDrawTicketCount" aria-label="전체 구슬 수">0개</output>
               </div>
               <div id="ballDrawParticipants" class="ball-draw-participants"></div>
