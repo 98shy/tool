@@ -432,18 +432,13 @@ function rankRow(ball) {
 
 function getItemRanking(finishers, mode, winnerRank) {
   if (mode !== "first" && finishers.length < winnerRank) return [];
-  let ordered = finishers;
-  if (mode === "last") ordered = [...finishers].reverse();
-  if (mode === "rank") {
-    ordered = [...finishers].sort((a, b) =>
-      Math.abs(a.rank - winnerRank) - Math.abs(b.rank - winnerRank) || a.rank - b.rank);
+  const items = new Map();
+  for (const ball of finishers) {
+    if (mode === "last" || ball.rank === winnerRank || !items.has(ball.name)) {
+      items.set(ball.name, ball);
+    }
   }
-  const seen = new Set();
-  return ordered.filter(({ name }) => {
-    if (seen.has(name)) return false;
-    seen.add(name);
-    return true;
-  });
+  return [...items.values()].sort((a, b) => a.rank - b.rank);
 }
 
 function updateRankView() {
