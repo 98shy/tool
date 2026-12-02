@@ -79,7 +79,21 @@
   font-size: 11px;
   font-weight: 800;
 }
-.bingo-chicken-marker.is-assigned { box-shadow: inset 0 0 0 1px var(--bingo-success-border); }
+.bingo-chicken-marker.is-assigned {
+  position: relative;
+  border-color: #294b33;
+  background: #3b6548;
+  color: #fff;
+  font-size: 0;
+}
+.bingo-chicken-marker.is-assigned::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 1.5px), currentColor calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 1.5px), currentColor calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
 .bingo-chicken-marker:is([aria-pressed="true"], :focus-visible) { outline: 2px solid var(--bingo-success-ink); }
 .bingo-grid.is-placing-chicken .bingo-cell:not(.bingo-cell--empty) { cursor: crosshair; }
 .bingo-chicken-hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
