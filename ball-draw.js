@@ -1,7 +1,7 @@
 import {
   advanceRace, BARRIER_WIDTH, COURSE_EDGES, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
   FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
-} from "./marble-race.js?v=7";
+} from "./marble-race.js?v=8";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
@@ -391,11 +391,27 @@ function finishRace() {
   setStatus(`${targetRank}등 · ${winner}`);
 }
 
+function useFinishSlowMotion() {
+  const remaining = race.balls.length - race.finishers.length;
+  if (rule.value === "first" && !race.finishers.length) {
+    return race.balls.some((ball) => ball.y >= FINISH_GATE_Y);
+  }
+  if (rule.value === "last") {
+    if (remaining === 1) {
+      return race.balls.some((ball) => !ball.rank && ball.y >= FINISH_GATE_Y);
+    }
+    // Also catch two marbles reaching the line in the same physics step.
+    return remaining === 2 && race.balls.every((ball) => ball.rank || ball.y >= FINISH_LINE - 6);
+  }
+  return false;
+}
+
 function tick(time) {
   if (!running || !dialog.open) return;
   const delta = previousTime === undefined ? 0 : Math.min(.05, (time - previousTime) / 1000);
   previousTime = time;
-  advanceRace(race, delta * Number(speed.value));
+  const playbackRate = Number(speed.value);
+  advanceRace(race, delta, () => useFinishSlowMotion() ? .24 : playbackRate);
   showNewRanks();
   renderRace();
   if (race.finishers.length === race.balls.length) finishRace();

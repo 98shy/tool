@@ -8,8 +8,8 @@ export const FINISH_LINE = 1998;
 export const COURSE_EDGES = [
   [0, 0, TRACK_WIDTH],
   [510, 0, TRACK_WIDTH],
-  [660, 24, 286],
-  [1110, 150, 412],
+  [660, 20, 250],
+  [1110, 198, 428],
   [1230, 148, TRACK_WIDTH],
   [1510, 0, TRACK_WIDTH],
   [FINISH_APPROACH_Y, 0, TRACK_WIDTH],
@@ -21,16 +21,17 @@ export const BARRIER_WIDTH = 8;
 export const GATE_BAR_WIDTH = 10;
 const COLLISION_SECONDS = 34;
 export const RACE_SETTLE_TIME = COLLISION_SECONDS + 12;
-const SWING_RATE = 1.8;
+const OBSTACLE_SPEED = .68;
+const SWING_RATE = 1.8 * OBSTACLE_SPEED;
 const rails = [
   [-24, 148, 154, 224], [464, 169, 306, 235],
   [167, 322, 223, 263], [223, 263, 287, 326],
   [-24, 368, 152, 436], [464, 390, 300, 453],
   [94, 534, 162, 578], [259, 537, 202, 566],
-  [112, 685, 153, 721], [281, 745, 234, 780, .16, 2],
-  [93, 884, 147, 946], [343, 895, 294, 931],
+  [112, 685, 153, 721], [256, 745, 214, 780, .16, 2],
+  [139, 884, 175, 946], [343, 895, 294, 931],
   [202, 964, 259, 1009], [363, 1045, 305, 1084, .18, .8],
-  [142, 1179, 198, 1228], [465, 1224, 337, 1298],
+  [186, 1179, 221, 1228], [465, 1224, 337, 1298],
   [140, 1329, 188, 1385], [188, 1385, 144, 1442],
   [351, 1358, 286, 1420], [286, 1420, 326, 1500],
   [178, 1518, 260, 1574, .2, 3.3],
@@ -39,14 +40,14 @@ const rails = [
 const staggeredRamps = [
   [-22, 443, 68, 488], [113, 487, 147, 462], [204, 470, 242, 497],
   [288, 490, 326, 462], [415, 470, 376, 496],
-  [201, 1113, 237, 1141], [299, 1140, 340, 1114],
+  [228, 1113, 261, 1141], [299, 1140, 340, 1114],
   [41, 1556, 84, 1586], [124, 1596, 155, 1572],
   [283, 1591, 321, 1566], [413, 1547, 371, 1577],
 ];
 const rotors = [
   [97, 344, 38, 1.5, .3], [338, 352, 36, -1.4, 1.1],
   [128, 764, 30, -1.6, 1.1], [210, 843, 42, 1.7, .4], [285, 1043, 34, -1.5, 2],
-  [247, 1318, 42, -1.7, 2.4], [216, 1768, 38, 1.5, 0],
+  [247, 1318, 42, -1.7, 2.4], [216, 1658, 38, 1.5, 0],
 ];
 const courseRails = [...rails, ...staggeredRamps];
 const finishRails = [
@@ -130,7 +131,8 @@ function barrierPositions(elapsed) {
     const y = centerY + dx * sin + dy * cos;
     return segment(x, y, 2 * centerX - x, 2 * centerY - y, Math.cos(time) * swing * SWING_RATE, "swing");
   });
-  for (const [x, y, reach, speed, phase] of rotors) {
+  for (const [x, y, reach, baseSpeed, phase] of rotors) {
+    const speed = baseSpeed * OBSTACLE_SPEED;
     const angle = elapsed * speed + phase;
     const dx = Math.cos(angle) * reach;
     const dy = Math.sin(angle) * reach;
@@ -139,7 +141,7 @@ function barrierPositions(elapsed) {
       segment(x + dy, y - dx, x - dy, y + dx, speed, "rotor"),
     );
   }
-  const gateSpeed = -1.25;
+  const gateSpeed = -1.25 * OBSTACLE_SPEED;
   const gateAngle = elapsed * gateSpeed + .12;
   const gateReach = 105;
   const gateCenterX = FINISH_LEFT - 58;
@@ -273,10 +275,13 @@ function stepRace(race) {
   }
 }
 
-export function advanceRace(race, seconds) {
+// Check the playback rate before each physics step so fast playback can't skip the finish approach.
+export function advanceRace(race, seconds, getRate = () => 1) {
   race.remainder += seconds;
-  while (race.remainder >= STEP && race.finishers.length < race.balls.length) {
+  while (race.finishers.length < race.balls.length) {
+    const duration = STEP / getRate();
+    if (race.remainder < duration) break;
     stepRace(race);
-    race.remainder -= STEP;
+    race.remainder -= duration;
   }
 }
