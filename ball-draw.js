@@ -1,7 +1,7 @@
 import {
   advanceRace, BARRIER_WIDTH, COURSE_EDGES, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
   FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
-} from "./marble-race.js?v=8";
+} from "./marble-race.js?v=9";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
@@ -31,6 +31,7 @@ const zoomIn = byId("ballDrawZoomIn");
 const copyRanks = byId("ballDrawCopyRanks");
 const ranks = byId("ballDrawRanks");
 const raceProgress = byId("ballDrawProgress");
+const BASE_PLAYBACK_RATE = .70;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let race;
@@ -410,7 +411,7 @@ function tick(time) {
   if (!running || !dialog.open) return;
   const delta = previousTime === undefined ? 0 : Math.min(.05, (time - previousTime) / 1000);
   previousTime = time;
-  const playbackRate = Number(speed.value);
+  const playbackRate = Number(speed.value) * BASE_PLAYBACK_RATE;
   advanceRace(race, delta, () => useFinishSlowMotion() ? .24 : playbackRate);
   showNewRanks();
   renderRace();

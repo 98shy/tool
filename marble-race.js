@@ -1,15 +1,15 @@
 export const TRACK_WIDTH = 440;
-export const FINISH_APPROACH_Y = 1746;
-export const FINISH_GATE_Y = 1928;
+export const FINISH_APPROACH_Y = 2176;
+export const FINISH_GATE_Y = 2358;
 export const FINISH_LEFT = 196;
 export const FINISH_RIGHT = TRACK_WIDTH - FINISH_LEFT;
-export const FINISH_LINE = 1998;
+export const FINISH_LINE = 2428;
 // Each row defines the left and right edges at a given height on the course.
 export const COURSE_EDGES = [
   [0, 0, TRACK_WIDTH],
   [510, 0, TRACK_WIDTH],
-  [660, 20, 250],
-  [1110, 198, 428],
+  [660, 12, 272],
+  [1110, 178, 438],
   [1230, 148, TRACK_WIDTH],
   [1510, 0, TRACK_WIDTH],
   [FINISH_APPROACH_Y, 0, TRACK_WIDTH],
@@ -19,7 +19,7 @@ export const COURSE_EDGES = [
 export const MAX_RACE_BALLS = 240;
 export const BARRIER_WIDTH = 8;
 export const GATE_BAR_WIDTH = 10;
-const COLLISION_SECONDS = 34;
+const COLLISION_SECONDS = 40;
 export const RACE_SETTLE_TIME = COLLISION_SECONDS + 12;
 const OBSTACLE_SPEED = .68;
 const SWING_RATE = 1.8 * OBSTACLE_SPEED;
@@ -28,26 +28,27 @@ const rails = [
   [167, 322, 223, 263], [223, 263, 287, 326],
   [-24, 368, 152, 436], [464, 390, 300, 453],
   [94, 534, 162, 578], [259, 537, 202, 566],
-  [112, 685, 153, 721], [256, 745, 214, 780, .16, 2],
-  [139, 884, 175, 946], [343, 895, 294, 931],
-  [202, 964, 259, 1009], [363, 1045, 305, 1084, .18, .8],
-  [186, 1179, 221, 1228], [465, 1224, 337, 1298],
-  [140, 1329, 188, 1385], [188, 1385, 144, 1442],
-  [351, 1358, 286, 1420], [286, 1420, 326, 1500],
+  [113, 697, 148, 736], [245, 768, 215, 804],
+  [160, 861, 197, 906], [324, 947, 287, 983],
+  [222, 1039, 252, 1081], [370, 1107, 338, 1149],
+  [207, 1221, 249, 1264], [465, 1224, 363, 1298],
+  [156, 1331, 205, 1378], [326, 1397, 279, 1441],
   [178, 1518, 260, 1574, .2, 3.3],
   [-24, 1618, 145, 1715], [464, 1648, 294, 1739],
+  [69, 1770, 113, 1813], [222, 1758, 195, 1797], [348, 1775, 380, 1816],
+  [130, 1856, 169, 1892], [267, 1855, 301, 1901],
+  [48, 1955, 92, 1998], [202, 1961, 239, 2008], [380, 1951, 343, 1992],
+  [115, 2081, 161, 2128], [320, 2078, 278, 2125],
 ];
 const staggeredRamps = [
   [-22, 443, 68, 488], [113, 487, 147, 462], [204, 470, 242, 497],
   [288, 490, 326, 462], [415, 470, 376, 496],
-  [228, 1113, 261, 1141], [299, 1140, 340, 1114],
   [41, 1556, 84, 1586], [124, 1596, 155, 1572],
   [283, 1591, 321, 1566], [413, 1547, 371, 1577],
 ];
 const rotors = [
   [97, 344, 38, 1.5, .3], [338, 352, 36, -1.4, 1.1],
-  [128, 764, 30, -1.6, 1.1], [210, 843, 42, 1.7, .4], [285, 1043, 34, -1.5, 2],
-  [247, 1318, 42, -1.7, 2.4], [216, 1658, 38, 1.5, 0],
+  [216, 1658, 38, 1.5, 0],
 ];
 const courseRails = [...rails, ...staggeredRamps];
 const finishRails = [
