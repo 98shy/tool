@@ -12,9 +12,20 @@ const rule = byId("ballDrawRule");
 const rankInput = byId("ballDrawRank");
 const rankField = byId("ballDrawRankField");
 const status = byId("ballDrawStatus");
-const stage = byId("ballDrawStage");
+const settings = byId("ballDrawSettings");
+const settingsToggle = byId("ballDrawSettingsToggle");
+const participants = byId("ballDrawParticipants");
+const ticketCount = byId("ballDrawTicketCount");
+const bulkButtons = [...form.querySelectorAll("[data-ball-bulk]")];
 const canvas = byId("ballDrawCanvas");
 const context = canvas.getContext("2d");
+const map = byId("ballDrawMap");
+const mapContext = map.getContext("2d");
+const follow = byId("ballDrawFollow");
+const zoomLevel = byId("ballDrawZoomLevel");
+const zoomOut = byId("ballDrawZoomOut");
+const zoomIn = byId("ballDrawZoomIn");
+const copyRanks = byId("ballDrawCopyRanks");
 const ranks = byId("ballDrawRanks");
 const raceProgress = byId("ballDrawProgress");
 const result = byId("ballDrawResult");
@@ -27,9 +38,13 @@ let previousTime;
 let targetRank = 1;
 let running = false;
 let shownRanks = 0;
+let zoom = 1;
+let fixedPosition = null;
+let entries = [];
+const emptyCourse = makeRace([]);
 
 function parseTickets(text) {
-  const entries = [];
+  const counts = new Map();
   let total = 0;
   for (const item of text.split(/[,\n]/)) {
     const entry = item.trim();
@@ -44,15 +59,69 @@ function parseTickets(text) {
     }
     total += count;
     if (!Number.isSafeInteger(total)) throw new Error("공 개수가 너무 많습니다. 개수를 줄여 주세요.");
-    entries.push({ name, count });
+    counts.set(name, (counts.get(name) ?? 0) + count);
   }
   if (!total) throw new Error("닉네임을 한 개 이상 입력해 주세요.");
-  return { entries, total };
+  return { entries: [...counts].map(([name, count]) => ({ name, count })), total };
 }
 
 function setStatus(text, error = false) {
   status.textContent = text;
   status.classList.toggle("is-error", error);
+}
+
+function updateEntries() {
+  try {
+    const parsed = parseTickets(input.value);
+    entries = parsed.entries;
+    ticketCount.textContent = `${parsed.total.toLocaleString("ko-KR")}개`;
+  } catch {
+    entries = [];
+    ticketCount.textContent = "0개";
+  }
+  participants.replaceChildren(...entries.map(({ name, count }, index) => {
+    const row = document.createElement("div");
+    row.className = "ball-draw-participant";
+    const label = document.createElement("span");
+    label.textContent = name;
+    const actions = document.createElement("div");
+    actions.className = "ball-draw-actions";
+    const number = document.createElement("output");
+    number.textContent = count.toLocaleString("ko-KR");
+    const button = (delta) => {
+      const control = document.createElement("button");
+      control.type = "button";
+      control.textContent = delta < 0 ? "−" : "+";
+      control.dataset.participant = String(index);
+      control.dataset.delta = String(delta);
+      control.setAttribute("aria-label", `${name} 구슬 1개 ${delta < 0 ? "줄이기" : "늘리기"}`);
+      control.disabled = running || (delta < 0 && count === 1);
+      return control;
+    };
+    actions.append(button(-1), number, button(1));
+    row.append(label, actions);
+    return row;
+  }));
+  bulkButtons.forEach((button) => { button.disabled = !entries.length || running; });
+}
+
+function changeCounts(delta, index) {
+  const next = entries.map(({ name, count }, position) => ({
+    name, count: index === undefined || index === position ? Math.max(1, count + delta) : count,
+  }));
+  if (!Number.isSafeInteger(next.reduce((total, entry) => total + entry.count, 0))) {
+    setStatus("구슬 개수가 너무 많습니다. 개수를 줄여 주세요.", true);
+    return;
+  }
+  input.value = next.map(({ name, count }) => count === 1 ? name : `${name}*${count}`).join("\n");
+  clearRace();
+  updateEntries();
+}
+
+function showSettings(open) {
+  settings.hidden = !open;
+  settingsToggle.setAttribute("aria-expanded", String(open));
+  settingsToggle.textContent = open ? "설정 접기" : "설정 열기";
 }
 
 function prepareRace() {
@@ -70,7 +139,6 @@ function prepareRace() {
     setStatus(total > MAX_RACE_BALLS
       ? `전체 ${total.toLocaleString("ko-KR")}개 중 무작위로 고른 ${names.length}개가 출발해요.`
       : `구슬 ${names.length}개`);
-    stage.hidden = false;
     raceProgress.textContent = `0 / ${names.length}`;
     renderRace();
     return true;
@@ -87,9 +155,11 @@ function clearRace() {
   race = undefined;
   running = false;
   shownRanks = 0;
-  stage.hidden = true;
   result.hidden = true;
   ranks.replaceChildren();
+  raceProgress.textContent = "0 / 0";
+  copyRanks.disabled = true;
+  resetView();
   setStatus("");
   updateControls();
 }
@@ -101,6 +171,11 @@ function updateControls() {
   start.disabled = running;
   shuffle.disabled = running;
   restart.hidden = !race;
+  byId("ballDrawReset").disabled = running;
+  participants.querySelectorAll("button").forEach((button) => {
+    button.disabled = running || (Number(button.dataset.delta) < 0 && entries[Number(button.dataset.participant)].count === 1);
+  });
+  bulkButtons.forEach((button) => { button.disabled = !entries.length || running; });
 }
 
 function drawCircle(x, y, r, fill, stroke) {
@@ -114,6 +189,55 @@ function drawCircle(x, y, r, fill, stroke) {
   }
 }
 
+function renderMap(board, viewHeight, camera) {
+  const density = Math.min(devicePixelRatio || 1, 2);
+  const width = Math.max(1, Math.round(map.clientWidth * density));
+  const height = Math.max(1, Math.round(map.clientHeight * density));
+  if (map.width !== width || map.height !== height) {
+    map.width = width;
+    map.height = height;
+  }
+  const progressScale = height / (FINISH_LINE + 100);
+  mapContext.clearRect(0, 0, width, height);
+  mapContext.fillStyle = "#233c50";
+  mapContext.fillRect(width * .24, 0, width * .52, height);
+  mapContext.fillStyle = "#8eacbb";
+  for (const peg of board.pegs) {
+    mapContext.fillRect(width * (.24 + peg.x / TRACK_WIDTH * .52), peg.y * progressScale, 1.5 * density, 1.5 * density);
+  }
+  mapContext.fillStyle = "#f0c66d";
+  for (const ball of board.balls) {
+    if (!ball.rank && ball.y >= 0) {
+      mapContext.fillRect(width * (.24 + ball.x / TRACK_WIDTH * .52), ball.y * progressScale, 2 * density, 2 * density);
+    }
+  }
+  mapContext.fillStyle = "#ffdf8a2b";
+  mapContext.strokeStyle = "#ffe098";
+  const visible = Math.min(height - 1, viewHeight * progressScale);
+  mapContext.fillRect(.5, camera * progressScale, width - 1, visible);
+  mapContext.strokeRect(.5, camera * progressScale, width - 1, visible);
+}
+
+function setZoom(value) {
+  zoom = Math.max(.7, Math.min(2.5, value));
+  zoomLevel.textContent = `${Math.round(zoom * 100)}%`;
+  zoomOut.disabled = zoom <= .7;
+  zoomIn.disabled = zoom >= 2.5;
+  if (dialog.open) renderRace();
+}
+
+function seekCourse(y) {
+  fixedPosition = Math.max(0, Math.min(FINISH_LINE + 100, y));
+  follow.setAttribute("aria-pressed", "false");
+  renderRace();
+}
+
+function resetView() {
+  fixedPosition = null;
+  follow.setAttribute("aria-pressed", "true");
+  setZoom(1);
+}
+
 function renderRace() {
   const size = canvas.getBoundingClientRect();
   const density = Math.min(devicePixelRatio || 1, 2);
@@ -123,35 +247,37 @@ function renderRace() {
     canvas.width = pixelWidth;
     canvas.height = pixelHeight;
   }
-  const scale = pixelWidth / TRACK_WIDTH;
+  const board = race ?? emptyCourse;
+  const scale = Math.min(pixelWidth / TRACK_WIDTH, pixelHeight / 620) * zoom;
   const viewHeight = pixelHeight / scale;
-  const furthest = race.balls.reduce((y, ball) => ball.rank ? y : Math.max(y, ball.y), 44);
-  const focus = race.finishers.length === race.balls.length ? FINISH_LINE : furthest;
-  const camera = Math.max(0, Math.min(FINISH_LINE + 100 - viewHeight, focus - viewHeight * .63));
-  race.camera += (camera - race.camera) * (running && !reducedMotion.matches ? .14 : 1);
-
-  context.setTransform(scale, 0, 0, scale, 0, 0);
+  const furthest = board.balls.reduce((y, ball) => ball.rank ? y : Math.max(y, ball.y), 44);
+  const finished = board.balls.length && board.finishers.length === board.balls.length;
+  const focus = finished ? FINISH_LINE : furthest;
+  const camera = Math.max(0, Math.min(FINISH_LINE + 100 - viewHeight, (fixedPosition ?? focus) - viewHeight * .55));
+  board.camera += (camera - board.camera) * (fixedPosition === null && running && !reducedMotion.matches ? .16 : 1);
+  context.setTransform(1, 0, 0, 1, 0, 0);
   context.fillStyle = "#101f30";
-  context.fillRect(0, 0, TRACK_WIDTH, viewHeight);
+  context.fillRect(0, 0, pixelWidth, pixelHeight);
+  context.setTransform(scale, 0, 0, scale, (pixelWidth - TRACK_WIDTH * scale) / 2, 0);
   context.save();
-  context.translate(0, -race.camera);
+  context.translate(0, -board.camera);
   const ice = context.createLinearGradient(0, 0, TRACK_WIDTH, 0);
   ice.addColorStop(0, "#14293a");
   ice.addColorStop(.5, "#213e51");
   ice.addColorStop(1, "#14293a");
   context.fillStyle = ice;
-  context.fillRect(9, race.camera, TRACK_WIDTH - 18, viewHeight);
+  context.fillRect(9, board.camera, TRACK_WIDTH - 18, viewHeight);
   context.fillStyle = "#abc5d4";
-  context.fillRect(8, race.camera, 2, viewHeight);
-  context.fillRect(TRACK_WIDTH - 10, race.camera, 2, viewHeight);
+  context.fillRect(8, board.camera, 2, viewHeight);
+  context.fillRect(TRACK_WIDTH - 10, board.camera, 2, viewHeight);
 
-  for (let y = Math.ceil(race.camera / 120) * 120; y < race.camera + viewHeight; y += 120) {
+  for (let y = Math.ceil(board.camera / 120) * 120; y < board.camera + viewHeight; y += 120) {
     context.fillStyle = "#cee3f212";
     context.fillRect(10, y, TRACK_WIDTH - 20, 2);
   }
-  for (const peg of race.pegs) {
-    if (peg.y < race.camera - 20 || peg.y > race.camera + viewHeight + 20) continue;
-    const x = pegX(peg, race.elapsed);
+  for (const peg of board.pegs) {
+    if (peg.y < board.camera - 20 || peg.y > board.camera + viewHeight + 20) continue;
+    const x = pegX(peg, board.elapsed);
     drawCircle(x, peg.y, peg.radius, peg.drift ? "#ad774d" : "#7fa9bd", peg.drift ? "#f0c786" : "#d5e9f1");
     drawCircle(x - 2, peg.y - 2, peg.radius * .28, "#f6faffb0");
   }
@@ -165,8 +291,8 @@ function renderRace() {
 
   context.font = '700 12px "Noto Sans KR", sans-serif';
   context.textAlign = "center";
-  for (const ball of race.balls) {
-    if (ball.rank || ball.y < race.camera - 20 || ball.y > race.camera + viewHeight + 20) continue;
+  for (const ball of board.balls) {
+    if (ball.rank || ball.y < board.camera - 20 || ball.y > board.camera + viewHeight + 20) continue;
     drawCircle(ball.x, ball.y, 11, `hsl(${ball.hue} 74% 63%)`, `hsl(${ball.hue} 81% 85%)`);
     context.lineWidth = 3;
     context.strokeStyle = "#122131";
@@ -176,6 +302,7 @@ function renderRace() {
     context.lineWidth = 1;
   }
   context.restore();
+  renderMap(board, viewHeight, board.camera);
 }
 
 function showNewRanks() {
@@ -187,6 +314,7 @@ function showNewRanks() {
     ranks.append(line);
   }
   shownRanks = race.finishers.length;
+  copyRanks.disabled = false;
   raceProgress.textContent = `${shownRanks} / ${race.balls.length}`;
 }
 
@@ -219,7 +347,7 @@ function tick(time) {
 function beginRace() {
   running = true;
   updateControls();
-  stage.scrollIntoView({ block: "nearest", behavior: "instant" });
+  if (matchMedia("(max-width: 800px)").matches) showSettings(false);
   if (reducedMotion.matches) {
     advanceRace(race, 34);
     showNewRanks();
@@ -230,9 +358,90 @@ function beginRace() {
   }
 }
 
-byId("openBallDraw").addEventListener("click", () => dialog.showModal());
+byId("openBallDraw").addEventListener("click", () => {
+  showSettings(true);
+  dialog.showModal();
+  renderRace();
+});
 dialog.addEventListener("close", clearRace);
-input.addEventListener("input", clearRace);
+settingsToggle.addEventListener("click", () => {
+  showSettings(settings.hidden);
+  renderRace();
+});
+input.addEventListener("input", () => {
+  clearRace();
+  updateEntries();
+});
+participants.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-participant]");
+  if (!button || running) return;
+  changeCounts(Number(button.dataset.delta), Number(button.dataset.participant));
+});
+bulkButtons.forEach((button) => button.addEventListener("click", () => changeCounts(Number(button.dataset.ballBulk))));
+byId("ballDrawReset").addEventListener("click", () => {
+  input.value = "";
+  clearRace();
+  updateEntries();
+  input.focus();
+});
+copyRanks.addEventListener("click", async () => {
+  const rows = race.finishers.map((ball) => `${ball.rank}등 ${ball.name}`);
+  try {
+    await navigator.clipboard.writeText(rows.join("\n"));
+    setStatus("순위를 복사했습니다.");
+  } catch {
+    setStatus("순위를 복사할 수 없습니다. 브라우저의 클립보드 권한을 확인해 주세요.", true);
+  }
+});
+zoomOut.addEventListener("click", () => setZoom(zoom - .15));
+zoomIn.addEventListener("click", () => setZoom(zoom + .15));
+byId("ballDrawZoomReset").addEventListener("click", resetView);
+follow.addEventListener("click", () => {
+  fixedPosition = null;
+  follow.setAttribute("aria-pressed", "true");
+  renderRace();
+});
+
+function mapPosition(event) {
+  const rect = map.getBoundingClientRect();
+  return (event.clientY - rect.top) / rect.height * (FINISH_LINE + 100);
+}
+map.addEventListener("pointerdown", (event) => {
+  map.setPointerCapture(event.pointerId);
+  seekCourse(mapPosition(event));
+});
+map.addEventListener("pointermove", (event) => {
+  if (map.hasPointerCapture(event.pointerId)) seekCourse(mapPosition(event));
+});
+map.addEventListener("keydown", (event) => {
+  const current = fixedPosition ?? (race ?? emptyCourse).camera;
+  const positions = { ArrowUp: current - 120, ArrowDown: current + 120, Home: 0, End: FINISH_LINE + 100 };
+  if (!Object.hasOwn(positions, event.key)) return;
+  event.preventDefault();
+  seekCourse(positions[event.key]);
+});
+
+const pointers = new Map();
+let pinchDistance = 0;
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "touch") return;
+  canvas.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, event);
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (!pointers.has(event.pointerId)) return;
+  pointers.set(event.pointerId, event);
+  if (pointers.size !== 2) return;
+  const [first, second] = pointers.values();
+  const distance = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+  if (pinchDistance && distance > 0) setZoom(zoom * distance / pinchDistance);
+  pinchDistance = distance;
+});
+canvas.addEventListener("lostpointercapture", (event) => {
+  pointers.delete(event.pointerId);
+  pinchDistance = 0;
+});
+
 rule.addEventListener("change", () => {
   rankField.hidden = rule.value !== "rank";
   clearRace();
@@ -251,5 +460,6 @@ form.addEventListener("submit", (event) => {
   beginRace();
 });
 new ResizeObserver(() => {
-  if (race && !running && dialog.open) renderRace();
+  if (!running && dialog.open) renderRace();
 }).observe(canvas);
+updateEntries();

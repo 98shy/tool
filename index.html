@@ -9,10 +9,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=95" />
     <link rel="stylesheet" href="ladder.css?v=10" />
-    <link rel="stylesheet" href="ball-draw.css?v=4" />
+    <link rel="stylesheet" href="ball-draw.css?v=5" />
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
-    <script type="module" src="ball-draw.js?v=4"></script>
+    <script type="module" src="ball-draw.js?v=5"></script>
     <script type="module" src="sheet-access.js?v=3"></script>
   </head>
   <body class="category-home">
@@ -165,47 +165,36 @@
       <ol id="ladderResults" class="ladder-results"></ol>
     </dialog>
     <dialog id="ballDrawDialog" class="ladder-dialog ball-draw-dialog" aria-labelledby="ballDrawTitle">
-      <div class="ladder-heading">
+      <header class="ball-draw-topbar">
         <h2 id="ballDrawTitle">핀볼 게임</h2>
-        <form method="dialog">
-          <button class="ladder-close" type="submit" aria-label="핀볼 게임 닫기">×</button>
-        </form>
-      </div>
-      <form id="ballDrawForm" novalidate>
-        <div class="ball-draw-fields">
-          <label for="ballDrawNames">닉네임</label>
-          <textarea id="ballDrawNames" rows="4" spellcheck="false" required autofocus></textarea>
+        <div class="ball-draw-actions">
+          <label class="ball-draw-speed">속도
+            <select id="ballDrawSpeed" aria-label="재생 속도">
+              <option value="1">1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </label>
+          <button id="ballDrawSettingsToggle" type="button" aria-controls="ballDrawSettings" aria-expanded="true">설정 접기</button>
+          <form method="dialog">
+            <button class="ladder-close" type="submit" aria-label="핀볼 게임 닫기">×</button>
+          </form>
         </div>
-        <div class="ball-draw-controls">
-          <div class="ball-draw-actions">
-            <button id="ballDrawShuffle" type="button">섞기</button>
-            <button id="ballDrawStart" class="ladder-primary" type="submit">시작</button>
-            <button id="ballDrawRestart" type="button" hidden>다시 시작</button>
-          </div>
-          <div class="ball-draw-actions">
-            <label>당첨
-              <select id="ballDrawRule" aria-label="당첨 기준">
-                <option value="first">1등</option>
-                <option value="last">꼴등</option>
-                <option value="rank">순위 지정</option>
-              </select>
-            </label>
-            <label id="ballDrawRankField" hidden>
-              <input id="ballDrawRank" type="number" min="1" value="1" aria-label="당첨 순위" disabled />등
-            </label>
-            <label>속도
-              <select id="ballDrawSpeed" aria-label="재생 속도">
-                <option value="1">1×</option>
-                <option value="2">2×</option>
-                <option value="4">4×</option>
-              </select>
-            </label>
-          </div>
-        </div>
-        <p id="ballDrawStatus" class="ball-draw-status" role="status"></p>
-        <div id="ballDrawStage" class="ball-draw-stage" hidden>
+      </header>
+      <div class="ball-draw-layout">
+        <div id="ballDrawStage" class="ball-draw-stage">
           <div class="ball-draw-arena">
             <canvas id="ballDrawCanvas" aria-label="구슬이 결승선을 향해 굴러가는 핀볼 코스"></canvas>
+            <div class="ball-draw-map">
+              <canvas id="ballDrawMap" tabindex="0" aria-label="미니맵. 위아래 화살표로 화면 이동"></canvas>
+              <button id="ballDrawFollow" type="button" aria-pressed="true" title="구슬 따라가기">따라가기</button>
+            </div>
+            <div class="ball-draw-camera ball-draw-actions" role="group" aria-label="코스 확대">
+              <button id="ballDrawZoomOut" type="button" aria-label="축소">−</button>
+              <output id="ballDrawZoomLevel" aria-label="확대 배율">100%</output>
+              <button id="ballDrawZoomIn" type="button" aria-label="확대">+</button>
+              <button id="ballDrawZoomReset" type="button">기본 배율</button>
+            </div>
             <div id="ballDrawResult" class="ball-draw-winner" hidden>
               <strong id="ballDrawWinner"></strong>
             </div>
@@ -213,9 +202,49 @@
           <section class="ball-draw-scoreboard" aria-labelledby="ballDrawRankTitle">
             <h3 id="ballDrawRankTitle">도착 순위 <output id="ballDrawProgress" aria-label="도착한 구슬 수"></output></h3>
             <ol id="ballDrawRanks"></ol>
+            <button id="ballDrawCopyRanks" type="button" disabled>순위 복사</button>
           </section>
         </div>
-      </form>
+        <aside id="ballDrawSettings" class="ball-draw-settings" aria-label="핀볼 설정">
+          <form id="ballDrawForm" novalidate>
+            <div class="ball-draw-fields">
+              <label for="ballDrawNames">닉네임</label>
+              <textarea id="ballDrawNames" rows="5" spellcheck="false" required autofocus></textarea>
+              <div class="ball-draw-participants-head">
+                <strong>구슬별 참가자</strong>
+                <output id="ballDrawTicketCount" aria-label="전체 구슬 수">0개</output>
+              </div>
+              <div id="ballDrawParticipants" class="ball-draw-participants"></div>
+            </div>
+            <div class="ball-draw-bulk ball-draw-actions" role="group" aria-label="모든 참가자 구슬 수 조절">
+              <span>전체</span>
+              <button type="button" data-ball-bulk="-5">−5</button>
+              <button type="button" data-ball-bulk="-1">−1</button>
+              <button type="button" data-ball-bulk="1">+1</button>
+              <button type="button" data-ball-bulk="5">+5</button>
+            </div>
+            <div class="ball-draw-rule ball-draw-actions">
+              <label>당첨 순위
+                <select id="ballDrawRule" aria-label="당첨 기준">
+                  <option value="first">1등</option>
+                  <option value="last">꼴등</option>
+                  <option value="rank">순위 지정</option>
+                </select>
+              </label>
+              <label id="ballDrawRankField" hidden>
+                <input id="ballDrawRank" type="number" min="1" value="1" aria-label="당첨 순위" disabled />등
+              </label>
+            </div>
+            <div class="ball-draw-actions ball-draw-launch">
+              <button id="ballDrawStart" class="ladder-primary" type="submit">시작</button>
+              <button id="ballDrawShuffle" type="button">섞기</button>
+              <button id="ballDrawRestart" type="button" hidden>다시 시작</button>
+              <button id="ballDrawReset" type="button">초기화</button>
+            </div>
+          </form>
+        </aside>
+        <p id="ballDrawStatus" class="ball-draw-status" role="status"></p>
+      </div>
     </dialog>
   </body>
 </html>
