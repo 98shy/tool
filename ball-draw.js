@@ -1,7 +1,7 @@
 import {
-  advanceRace, BARRIER_WIDTH, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
+  advanceRace, BARRIER_WIDTH, COURSE_EDGES, FINISH_APPROACH_Y, FINISH_GATE_Y, FINISH_LEFT, FINISH_LINE,
   FINISH_RIGHT, makeRace, MAX_RACE_BALLS, pickMarbles, RACE_SETTLE_TIME, TRACK_WIDTH,
-} from "./marble-race.js?v=4";
+} from "./marble-race.js?v=5";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("ballDrawDialog");
@@ -196,6 +196,17 @@ const BARRIER_COLORS = {
   finish: ["#a36a36", "#f2c47c"],
 };
 
+function traceCourse(target, xOffset, xScale, yScale) {
+  target.beginPath();
+  target.moveTo(xOffset, 0);
+  for (const [y, left] of COURSE_EDGES) target.lineTo(xOffset + left * xScale, y * yScale);
+  for (let index = COURSE_EDGES.length - 1; index >= 0; index--) {
+    const [y, , right] = COURSE_EDGES[index];
+    target.lineTo(xOffset + right * xScale, y * yScale);
+  }
+  target.closePath();
+}
+
 function renderMap(board, viewHeight, camera) {
   const density = Math.min(devicePixelRatio || 1, 2);
   const width = Math.max(1, Math.round(map.clientWidth * density));
@@ -206,11 +217,10 @@ function renderMap(board, viewHeight, camera) {
   }
   const progressScale = height / (FINISH_LINE + 100);
   mapContext.clearRect(0, 0, width, height);
-  mapContext.fillStyle = "#233c50";
-  mapContext.fillRect(width * .24, 0, width * .52, height);
   mapContext.save();
-  mapContext.beginPath();
-  mapContext.rect(width * .24, 0, width * .52, height);
+  traceCourse(mapContext, width * .24, width * .52 / TRACK_WIDTH, progressScale);
+  mapContext.fillStyle = "#233c50";
+  mapContext.fill();
   mapContext.clip();
   mapContext.lineWidth = density;
   for (const barrier of board.barriers) {
@@ -288,30 +298,17 @@ function renderRace() {
   ice.addColorStop(0, "#14293a");
   ice.addColorStop(.5, "#213e51");
   ice.addColorStop(1, "#14293a");
+  traceCourse(context, 0, 1, 1);
   context.fillStyle = ice;
-  context.fillRect(9, board.camera, TRACK_WIDTH - 18, viewHeight);
-  context.fillStyle = "#abc5d4";
-  context.fillRect(8, board.camera, 2, viewHeight);
-  context.fillRect(TRACK_WIDTH - 10, board.camera, 2, viewHeight);
-
-  for (let y = Math.ceil(board.camera / 120) * 120; y < board.camera + viewHeight; y += 120) {
-    context.fillStyle = "#cee3f212";
-    context.fillRect(10, y, TRACK_WIDTH - 20, 2);
-  }
+  context.fill();
+  context.strokeStyle = "#abc5d4";
+  context.lineWidth = 2;
+  context.stroke();
   context.save();
-  context.beginPath();
-  context.rect(9, board.camera, TRACK_WIDTH - 18, viewHeight);
   context.clip();
-  if (board.camera + viewHeight >= FINISH_APPROACH_Y) {
-    context.fillStyle = "#101f30";
-    for (const [edge, gate] of [[0, FINISH_LEFT], [TRACK_WIDTH, FINISH_RIGHT]]) {
-      context.beginPath();
-      context.moveTo(edge, FINISH_APPROACH_Y);
-      context.lineTo(gate, FINISH_GATE_Y);
-      context.lineTo(gate, FINISH_LINE + 100);
-      context.lineTo(edge, FINISH_LINE + 100);
-      context.fill();
-    }
+  context.fillStyle = "#cee3f212";
+  for (let y = Math.ceil(board.camera / 120) * 120; y < board.camera + viewHeight; y += 120) {
+    context.fillRect(0, y, TRACK_WIDTH, 2);
   }
   context.lineCap = "round";
   for (const barrier of board.barriers) {

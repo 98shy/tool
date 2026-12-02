@@ -4,6 +4,18 @@ export const FINISH_GATE_Y = 1928;
 export const FINISH_LEFT = 196;
 export const FINISH_RIGHT = TRACK_WIDTH - FINISH_LEFT;
 export const FINISH_LINE = 1998;
+// Each row defines the left and right edges at a given height on the course.
+export const COURSE_EDGES = [
+  [0, 0, TRACK_WIDTH],
+  [510, 0, TRACK_WIDTH],
+  [660, 24, 286],
+  [1110, 150, 412],
+  [1230, 148, TRACK_WIDTH],
+  [1510, 0, TRACK_WIDTH],
+  [FINISH_APPROACH_Y, 0, TRACK_WIDTH],
+  [FINISH_GATE_Y, FINISH_LEFT, FINISH_RIGHT],
+  [FINISH_LINE + 100, FINISH_LEFT, FINISH_RIGHT],
+];
 export const MAX_RACE_BALLS = 240;
 export const BARRIER_WIDTH = 8;
 const COLLISION_SECONDS = 34;
@@ -13,30 +25,27 @@ const rails = [
   [-24, 148, 154, 224], [464, 169, 306, 235],
   [167, 322, 223, 263], [223, 263, 287, 326],
   [-24, 368, 152, 436], [464, 390, 300, 453],
-  [105, 514, 174, 581], [174, 581, 130, 667],
-  [335, 519, 270, 588], [270, 588, 311, 670],
-  [155, 707, 254, 769, .2, 0], [373, 720, 301, 769, .16, 2],
-  [-24, 830, 154, 896], [464, 844, 298, 907],
-  [197, 923, 267, 1003], [267, 1003, 202, 1077],
-  [41, 1018, 124, 1078, .18, 2.3], [388, 1042, 311, 1096, .18, .8],
-  [-24, 1164, 208, 1245], [464, 1224, 263, 1306],
-  [86, 1340, 169, 1415], [169, 1415, 115, 1490],
-  [351, 1358, 280, 1420], [280, 1420, 326, 1500],
+  [94, 534, 162, 578], [259, 537, 202, 566],
+  [112, 685, 153, 721], [281, 745, 234, 780, .16, 2],
+  [93, 884, 147, 946], [343, 895, 294, 931],
+  [202, 964, 259, 1009], [363, 1045, 305, 1084, .18, .8],
+  [142, 1179, 198, 1228], [465, 1224, 337, 1298],
+  [140, 1329, 188, 1385], [188, 1385, 144, 1442],
+  [351, 1358, 286, 1420], [286, 1420, 326, 1500],
   [178, 1518, 260, 1574, .2, 3.3],
   [-24, 1618, 145, 1715], [464, 1648, 294, 1739],
 ];
 const staggeredRamps = [
   [-22, 443, 68, 488], [113, 487, 147, 462], [204, 470, 242, 497],
   [288, 490, 326, 462], [415, 470, 376, 496],
-  [45, 1102, 82, 1128], [132, 1127, 168, 1101], [216, 1107, 253, 1135],
-  [303, 1130, 339, 1103], [406, 1107, 371, 1133],
+  [201, 1113, 237, 1141], [299, 1140, 340, 1114],
   [41, 1556, 84, 1586], [124, 1596, 155, 1572],
   [283, 1591, 321, 1566], [413, 1547, 371, 1577],
 ];
 const rotors = [
   [97, 344, 38, 1.5, .3], [338, 352, 36, -1.4, 1.1],
-  [83, 755, 42, -1.6, 1.1], [219, 815, 51, 1.7, .4], [354, 800, 40, -1.5, 2],
-  [210, 1328, 48, -1.7, 2.4], [216, 1814, 38, 1.5, 0],
+  [128, 764, 30, -1.6, 1.1], [210, 843, 42, 1.7, .4], [285, 1043, 34, -1.5, 2],
+  [247, 1318, 42, -1.7, 2.4], [216, 1768, 38, 1.5, 0],
 ];
 const courseRails = [...rails, ...staggeredRamps];
 const finishRails = [
@@ -129,6 +138,17 @@ function barrierPositions(elapsed) {
       segment(x + dy, y - dx, x - dy, y + dx, speed, "rotor"),
     );
   }
+  const gateAngle = elapsed * 1.7 + .25;
+  const gateReach = 17;
+  const gateCenterX = TRACK_WIDTH / 2;
+  const gateCenterY = FINISH_GATE_Y - 30;
+  const gateDX = Math.cos(gateAngle) * gateReach;
+  const gateDY = Math.sin(gateAngle) * gateReach;
+  barriers.push(segment(
+    gateCenterX - gateDX, gateCenterY - gateDY,
+    gateCenterX + gateDX, gateCenterY + gateDY,
+    1.7, "rotor",
+  ));
   for (const [x1, y1, x2, y2] of finishRails) {
     barriers.push(segment(x1, y1, x2, y2, 0, "finish"));
   }
@@ -226,9 +246,14 @@ function stepRace(race) {
   }
   for (const ball of balls) {
     if (ball.rank || elapsed < ball.launch) continue;
-    const funnel = Math.max(0, Math.min(1, (ball.y - FINISH_APPROACH_Y) / (FINISH_GATE_Y - FINISH_APPROACH_Y)));
-    const left = RADIUS + (FINISH_LEFT + BARRIER_WIDTH / 2) * funnel;
-    const right = TRACK_WIDTH - left;
+    const edgeIndex = COURSE_EDGES.findIndex(([y], index) => index > 0 && y >= ball.y);
+    const [top, topLeft, topRight] = COURSE_EDGES[edgeIndex - 1];
+    const [bottom, bottomLeft, bottomRight] = COURSE_EDGES[edgeIndex];
+    const fraction = Math.max(0, (ball.y - top) / (bottom - top));
+    const finishPadding = BARRIER_WIDTH / 2 * Math.max(0, Math.min(1,
+      (ball.y - FINISH_APPROACH_Y) / (FINISH_GATE_Y - FINISH_APPROACH_Y)));
+    const left = topLeft + (bottomLeft - topLeft) * fraction + RADIUS + finishPadding;
+    const right = topRight + (bottomRight - topRight) * fraction - RADIUS - finishPadding;
     if (ball.x < left || ball.x > right) {
       ball.vx = ball.x < left ? Math.abs(ball.vx) * .7 : -Math.abs(ball.vx) * .7;
       ball.x = Math.max(left, Math.min(right, ball.x));
