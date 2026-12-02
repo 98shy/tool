@@ -153,7 +153,8 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   box-shadow: 0 6px 28px #0b141f9e;
   text-align: center;
   color: #fff4df;
-  animation: ball-draw-winner-enter .42s ease-out both;
+  animation: ball-draw-winner-enter .48s ease-out both,
+    ball-draw-winner-glow 1.9s .42s ease-out;
 }
 .ball-draw-winner-card span {
   color: #f1c766;
@@ -177,15 +178,34 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   width: 7px;
   height: 10px;
   border-radius: 2px;
-  animation: ball-draw-confetti-fall 1.8s var(--delay) cubic-bezier(.2, .5, .4, 1) both;
+  animation: ball-draw-confetti-fall var(--duration) var(--delay) cubic-bezier(.2, .5, .4, 1) both;
+}
+.ball-draw-confetti i:nth-child(3n) { width: 8px; height: 8px; border-radius: 50%; }
+.ball-draw-confetti i.ball-draw-spark {
+  top: 24%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+  animation: ball-draw-spark-burst .95s var(--delay) ease-out both;
 }
 @keyframes ball-draw-winner-enter {
   from { opacity: 0; transform: translateY(-14px) scale(.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes ball-draw-winner-glow {
+  35% { box-shadow: 0 0 30px #ecba6880, 0 6px 28px #0b141f9e; }
+}
 @keyframes ball-draw-confetti-fall {
-  from { opacity: 1; transform: translateY(-12px) rotate(0deg); }
-  to { opacity: 0; transform: translate(var(--drift), 68dvh) rotate(var(--spin)); }
+  from { opacity: 0; transform: translateY(-12px) rotate(0deg); }
+  10%, 65% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--drift), 79dvh) rotate(var(--spin)); }
+}
+@keyframes ball-draw-spark-burst {
+  from { opacity: 0; transform: translate(0, 0) scale(.4); }
+  16% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.15); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ball-draw-winner-card { animation: none; }

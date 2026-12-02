@@ -33,7 +33,6 @@ const ranks = byId("ballDrawRanks");
 const itemRanks = byId("ballDrawItemRanks");
 const arrivalView = byId("ballDrawArrivalView");
 const itemView = byId("ballDrawItemView");
-const rankLabel = byId("ballDrawRankLabel");
 const raceProgress = byId("ballDrawProgress");
 const celebration = byId("ballDrawCelebration");
 const confetti = celebration.querySelector(".ball-draw-confetti");
@@ -137,6 +136,7 @@ function showSettings(open) {
 }
 
 function prepareRace() {
+  hideCelebration();
   try {
     const { entries, total } = parseTickets(input.value);
     const names = pickMarbles(entries, total);
@@ -394,18 +394,33 @@ function celebrateWinner(ball) {
   setStatus(`${ball.rank}등 · ${ball.name}`);
   celebration.hidden = false;
   if (!reducedMotion.matches) {
-    const colors = ["#f1c766", "#90ecd8", "#f8f0cf", "#f09d86"];
-    confetti.replaceChildren(...Array.from({ length: 22 }, (_, index) => {
+    const colors = ["#f1c766", "#90ecd8", "#fff0cf", "#f09d86", "#a9c6ff"];
+    const ribbons = Array.from({ length: 40 }, (_, index) => {
       const piece = document.createElement("i");
-      piece.style.setProperty("--left", `${5 + (index * 31) % 91}%`);
-      piece.style.setProperty("--drift", `${(index * 19) % 91 - 45}px`);
-      piece.style.setProperty("--delay", `${(index * 71) % 420}ms`);
-      piece.style.setProperty("--spin", `${index % 2 ? 390 : -420}deg`);
+      piece.style.setProperty("--left", `${3 + (index * 31) % 95}%`);
+      piece.style.setProperty("--drift", `${(index * 19) % 111 - 55}px`);
+      piece.style.setProperty("--delay", `${(index * 71) % 1150}ms`);
+      piece.style.setProperty("--duration", `${1700 + (index * 129) % 1150}ms`);
+      piece.style.setProperty("--spin", `${index % 2 ? 435 : -450}deg`);
       piece.style.background = colors[index % colors.length];
       return piece;
-    }));
+    });
+    const sparks = Array.from({ length: 24 }, (_, index) => {
+      const piece = document.createElement("i");
+      const side = Math.floor(index / 12);
+      const angle = index % 12 * Math.PI / 6;
+      const distance = index % 2 ? 64 : 104;
+      piece.className = "ball-draw-spark";
+      piece.style.setProperty("--left", side ? "76%" : "24%");
+      piece.style.setProperty("--delay", side ? "560ms" : "200ms");
+      piece.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
+      piece.style.setProperty("--dy", `${Math.sin(angle) * distance}px`);
+      piece.style.color = colors[index % colors.length];
+      return piece;
+    });
+    confetti.replaceChildren(...ribbons, ...sparks);
   }
-  celebrationTimer = setTimeout(hideCelebration, 10_000);
+  celebrationTimer = setTimeout(hideCelebration, 15_000);
 }
 
 function rankRow(ball) {
@@ -443,7 +458,6 @@ function selectRankView(showItems) {
   itemRanks.hidden = !showItems;
   arrivalView.setAttribute("aria-pressed", String(!showItems));
   itemView.setAttribute("aria-pressed", String(showItems));
-  rankLabel.textContent = showItems ? "항목 순위" : "도착 순위";
   updateRankView();
 }
 
@@ -508,7 +522,6 @@ byId("openBallDraw").addEventListener("click", () => {
   renderRace();
 });
 dialog.addEventListener("close", clearRace);
-dialog.addEventListener("click", hideCelebration, { capture: true });
 settingsToggle.addEventListener("click", () => {
   showSettings(settings.hidden);
   renderRace();
