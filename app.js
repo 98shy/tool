@@ -1199,4 +1199,20 @@ window.addEventListener("storage", (event) => {
   }
 });
 
+const landVideo = document.querySelector(".land-video");
+if (landVideo) {
+  const hero = document.querySelector(".hero");
+  const brand = hero.querySelector(".hero__brand");
+  const title = brand.querySelector("h1");
+  const alignVideo = () => {
+    const offset = title.getBoundingClientRect().top - hero.getBoundingClientRect().top - landVideo.clientTop;
+    landVideo.style.setProperty("--land-video-title-offset", `${offset}px`);
+  };
+  alignVideo();
+  const titleLayout = new ResizeObserver(alignVideo);
+  titleLayout.observe(hero);
+  titleLayout.observe(brand);
+  titleLayout.observe(title);
+}
+
 loadChampions();

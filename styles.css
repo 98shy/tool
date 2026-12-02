@@ -38,8 +38,7 @@ button { color: inherit; }
 
 .land-video {
   width: min(190px, 100%);
-  margin: 22px 0 0;
-  margin-inline-start: -6px;
+  margin: 12px auto 0;
   overflow: hidden;
   color: #f8efde;
   background: var(--navy);
@@ -55,11 +54,18 @@ button { color: inherit; }
   .app-shell--with-video {
     display: grid;
     grid-template-columns: clamp(174px, 15vw, 218px) minmax(0, 1fr);
-    column-gap: 22px;
+    column-gap: 10px;
     width: min(1720px, 100%);
   }
   .app-shell--with-video > :is(.main-return, .hero, main, footer) { grid-column: 2; min-width: 0; }
-  .app-shell--with-video > .land-video { grid-area: 2 / 1 / span 3; align-self: start; width: 100%; margin: 16px 0 0; margin-inline-start: -20px; }
+  .app-shell--with-video > .land-video {
+    grid-area: 2 / 1 / span 3;
+    align-self: start;
+    justify-self: center;
+    width: min(210px, 100%);
+    margin: 0;
+    transform: translateY(var(--land-video-title-offset, 0px));
+  }
 }
 
 .main-return {
