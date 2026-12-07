@@ -83,7 +83,7 @@ button { color: inherit; }
   padding: var(--category-top) 0 40px;
 }
 .tool-video {
-  width: min(190px, 100%);
+  width: min(220px, 100%);
   margin: 22px auto 0;
   overflow: hidden;
   color: #f8efde;
@@ -93,15 +93,46 @@ button { color: inherit; }
   box-shadow: var(--shadow);
 }
 .tool-video video { display: block; width: 100%; height: auto; background: var(--navy); }
-.tool-video figcaption { padding: 10px 8px 13px; text-align: center; }
-.tool-video figcaption span { display: block; font-size: 14px; font-weight: 700; }
-.tool-video figcaption strong { display: block; margin-top: 3px; color: var(--gold-bright); font-size: 29px; line-height: 1.2; }
+.tool-video figcaption {
+  display: grid;
+  min-height: 80px;
+  align-content: center;
+  gap: 4px;
+  padding: 8px 5px 10px;
+  border-top: 1px solid #b68a4a;
+  background: linear-gradient(150deg, #283025, var(--navy) 75%);
+  color: var(--gold-bright);
+  text-align: center;
+}
+.tool-video figcaption strong {
+  font-family: "Oswald", "Arial Narrow", sans-serif;
+  font-size: 33px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .13em;
+  text-shadow: 0 2px #111820;
+}
+.tool-video figcaption span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+.tool-video__placeholder {
+  aspect-ratio: 480 / 854;
+  background: radial-gradient(ellipse at 50% 24%, #243547, var(--navy) 72%);
+}
+.tool-video--right figcaption {
+  background: var(--navy);
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+}
 .tool-video--right { display: none; }
 @media (min-width: 1440px) {
   .category-home { position: relative; }
   .tool-video {
     --tool-side-space: calc((100% - var(--category-shell-width)) / 2);
-    --tool-video-width: min(190px, calc(var(--tool-side-space) - 30px));
+    --tool-video-width: min(220px, calc(var(--tool-side-space) - 22px));
     --tool-video-inset: calc((var(--tool-side-space) - var(--tool-video-width)) / 2);
     position: absolute;
     inset-block-start: var(--category-top);
