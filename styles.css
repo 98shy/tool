@@ -141,7 +141,7 @@ button { color: inherit; }
 }
 .tool-video--right figcaption strong {
   font-family: Georgia, serif;
-  font-size: 27px;
+  font-size: clamp(23px, calc(5vw - 49px), 27px);
   font-weight: 700;
   letter-spacing: .025em;
   text-shadow: 0 2px #101820, 0 0 12px #e3b95d45;
