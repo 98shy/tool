@@ -122,10 +122,22 @@ button { color: inherit; }
   background: radial-gradient(ellipse at 50% 24%, #243547, var(--navy) 72%);
 }
 .tool-video--right figcaption {
-  background: var(--navy);
+  background: radial-gradient(ellipse at 50% 0%, #263c50, var(--navy) 80%);
+  color: #f1ca80;
+}
+.tool-video--right figcaption span {
+  color: #e6d5af;
   font-family: Georgia, serif;
-  font-size: 15px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: .15em;
+}
+.tool-video--right figcaption strong {
+  font-family: Georgia, serif;
+  font-size: 27px;
   font-weight: 700;
+  letter-spacing: .025em;
+  text-shadow: 0 2px #101820, 0 0 12px #e3b95d45;
 }
 .tool-video--right { display: none; }
 @media (min-width: 1440px) {
