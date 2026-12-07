@@ -124,6 +124,13 @@ button { color: inherit; }
 .tool-video--right figcaption {
   background: radial-gradient(ellipse at 50% 0%, #263c50, var(--navy) 80%);
   color: #f1ca80;
+  padding-inline: 2px;
+}
+.tool-video__title-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
 }
 .tool-video--right figcaption span {
   color: #e6d5af;
