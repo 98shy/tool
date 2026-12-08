@@ -7,66 +7,43 @@
     <title>SUWEET PAGE</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=118" />
+    <link rel="stylesheet" href="styles.css?v=119" />
     <link rel="stylesheet" href="ladder.css?v=10" />
     <link rel="stylesheet" href="ball-draw.css?v=14" />
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
     <script type="module" src="ball-draw.js?v=19"></script>
     <script type="module" src="sheet-access.js?v=3"></script>
+    <script type="module" src="category-cats.js?v=1"></script>
   </head>
   <body class="category-home">
     <main class="category-home__shell">
       <div class="category-home__grid">
-        <div class="category-card-slot">
-          <div class="category-card__cat" aria-hidden="true">
-            <picture>
-              <source media="(prefers-reduced-motion: reduce)" srcset="assets/cat-walk/smoky-tabby-still.png" />
-              <img src="assets/cat-walk/smoky-tabby.png?v=2" alt="" width="192" height="171" />
-            </picture>
-          </div>
-          <section class="category-card category-card--pubg" aria-labelledby="pubg-category">
-            <h2 id="pubg-category">배틀그라운드</h2>
-            <ul>
-              <li><a href="bingo.html?new=1">빙고판</a></li>
-            </ul>
-          </section>
-        </div>
+        <section class="category-card category-card--pubg" aria-labelledby="pubg-category">
+          <h2 id="pubg-category">배틀그라운드</h2>
+          <ul>
+            <li><a href="bingo.html?new=1">빙고판</a></li>
+          </ul>
+        </section>
 
-        <div class="category-card-slot category-card-slot--land">
-          <div class="category-card__cat" aria-hidden="true">
-            <picture>
-              <source media="(prefers-reduced-motion: reduce)" srcset="assets/cat-walk/silver-tabby-still.png" />
-              <img src="assets/cat-walk/silver-tabby.png?v=2" alt="" width="192" height="171" />
-            </picture>
-          </div>
-          <section class="category-card category-card--land" aria-labelledby="land-category">
-            <h2 id="land-category">리그오브레전드</h2>
-            <ul>
-              <li><a href="rongbaram.html">룽바람 랜드</a></li>
-              <li><a href="mixer.html">팀 섞기</a></li>
-              <li><a href="history.html">랜드 전적</a></li>
-            </ul>
-          </section>
-        </div>
+        <section class="category-card category-card--land" aria-labelledby="land-category">
+          <h2 id="land-category">리그오브레전드</h2>
+          <ul>
+            <li><a href="rongbaram.html">룽바람 랜드</a></li>
+            <li><a href="mixer.html">팀 섞기</a></li>
+            <li><a href="history.html">랜드 전적</a></li>
+          </ul>
+        </section>
 
-        <div class="category-card-slot category-card-slot--tools">
-          <div class="category-card__cat" aria-hidden="true">
-            <picture>
-              <source media="(prefers-reduced-motion: reduce)" srcset="assets/cat-walk/cream-longhair-still.png" />
-              <img src="assets/cat-walk/cream-longhair.png?v=2" alt="" width="192" height="171" />
-            </picture>
-          </div>
-          <section class="category-card category-card--tools" aria-labelledby="tools-category">
-            <h2 id="tools-category">편의 기능</h2>
-            <ul>
-              <li><a href="memo.html">메모장</a></li>
-              <li><button id="openLadder" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ladderDialog">사다리 게임</button></li>
-              <li><button id="openBallDraw" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ballDrawDialog">핀볼 게임</button></li>
-              <li><button id="openSheet" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="sheetAccessDialog">시트지</button></li>
-            </ul>
-          </section>
-        </div>
+        <section class="category-card category-card--tools" aria-labelledby="tools-category">
+          <h2 id="tools-category">편의 기능</h2>
+          <ul>
+            <li><a href="memo.html">메모장</a></li>
+            <li><button id="openLadder" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ladderDialog">사다리 게임</button></li>
+            <li><button id="openBallDraw" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="ballDrawDialog">핀볼 게임</button></li>
+            <li><button id="openSheet" class="category-card__dialog-trigger" type="button" aria-haspopup="dialog" aria-controls="sheetAccessDialog">시트지</button></li>
+          </ul>
+        </section>
       </div>
 
       <section class="suweet-profile" aria-labelledby="suweet-name">
@@ -145,6 +122,11 @@
         </figcaption>
       </figure>
     </main>
+    <div class="category-cats" aria-hidden="true" hidden>
+      <span class="category-cat" data-cat="smoky-tabby"></span>
+      <span class="category-cat" data-cat="silver-tabby"></span>
+      <span class="category-cat" data-cat="cream-longhair"></span>
+    </div>
     <dialog id="sheetAccessDialog" class="sheet-access-dialog" aria-labelledby="sheetAccessTitle">
       <form id="sheetAccessForm" method="post">
         <h2 id="sheetAccessTitle">시트지</h2>
