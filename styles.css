@@ -208,6 +208,43 @@ button { color: inherit; }
   mask-composite: intersect;
 }
 .category-card--tools { background: linear-gradient(180deg, #132a2366, #132a23 85%), url("assets/memo-forest-background-v2.jpg") center / cover; }
+.category-card__cat {
+  --cat-width: 96px;
+  --walk-cycle: 9s;
+  --walk-delay: 0s;
+  position: relative;
+  flex: 0 0 68px;
+  margin-block-end: auto;
+  pointer-events: none;
+}
+.category-card--land .category-card__cat { --walk-delay: -2s; }
+.category-card--tools .category-card__cat { --walk-delay: -5s; }
+.category-card__cat picture {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: -5px;
+  width: calc(100% - var(--cat-width));
+  animation: category-cat-walk calc(var(--walk-cycle) / 2) var(--walk-delay) linear infinite alternate;
+}
+.category-card__cat img {
+  display: block;
+  width: var(--cat-width);
+  height: auto;
+  filter: drop-shadow(0 2px 3px #0008);
+  animation: category-cat-turn var(--walk-cycle) var(--walk-delay) steps(1, end) infinite;
+}
+@keyframes category-cat-walk {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+@keyframes category-cat-turn {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(-1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .category-card__cat picture { animation: none; transform: translateX(50%); }
+  .category-card__cat img { animation: none; }
+}
 .category-card h2 { margin: 0; font-size: clamp(22px, 3vw, 32px); line-height: 1.2; letter-spacing: -.04em; }
 .category-card p { margin: 0; color: #f1dcc0; font-size: 14px; }
 .category-card ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
