@@ -162,6 +162,7 @@ button { color: inherit; }
   }
 }
 .category-home__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.category-card-slot { position: relative; display: grid; min-width: 0; }
 .category-card {
   display: flex;
   color: #fff;
@@ -210,19 +211,20 @@ button { color: inherit; }
 .category-card--tools { background: linear-gradient(180deg, #132a2366, #132a23 85%), url("assets/memo-forest-background-v2.jpg") center / cover; }
 .category-card__cat {
   --cat-width: 96px;
-  --walk-cycle: 9s;
+  --walk-cycle: 15s;
   --walk-delay: 0s;
-  position: relative;
-  flex: 0 0 68px;
-  margin-block-end: auto;
+  position: absolute;
+  inset-inline: 7px;
+  inset-block-end: 100%;
+  z-index: 1;
   pointer-events: none;
 }
-.category-card--land .category-card__cat { --walk-delay: -2s; }
-.category-card--tools .category-card__cat { --walk-delay: -5s; }
+.category-card-slot--land .category-card__cat { --walk-delay: -3s; }
+.category-card-slot--tools .category-card__cat { --walk-delay: -8s; }
 .category-card__cat picture {
   position: absolute;
   inset-inline-start: 0;
-  inset-block-end: -5px;
+  inset-block-end: -10px;
   width: calc(100% - var(--cat-width));
   animation: category-cat-walk calc(var(--walk-cycle) / 2) var(--walk-delay) linear infinite alternate;
 }
@@ -332,7 +334,7 @@ button { color: inherit; }
 .suweet-profile__icon--youtube::before { content: ""; margin-left: 1px; border: 4px solid transparent; border-right: 0; border-left: 6px solid #fff; }
 
 @media (max-width: 700px) {
-  .category-home__grid { grid-template-columns: 1fr; }
+  .category-home__grid { grid-template-columns: 1fr; row-gap: 80px; }
   .category-card { min-height: 148px; padding: 18px; }
   .suweet-profile { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
