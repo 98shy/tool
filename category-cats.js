@@ -6,8 +6,8 @@ const restPositions = [0, .25, .5, .75, 1];
 const walkSpeed = 32;
 const minNapTime = 7000;
 const maxNapTime = 14000;
-const minSleepTime = 30000;
-const maxSleepTime = 60000;
+const minSleepTime = 45000;
+const maxSleepTime = 90000;
 let route = [];
 let animationFrame = 0;
 
