@@ -104,11 +104,11 @@ function advance(now) {
     if (progress < 1) continue;
     if (after === "nap") {
       const napTime = minNapTime + Math.random() * (maxNapTime - minNapTime);
-      move(cat, "doze", x, y, napTime, "sleep", now);
-    } else if (after === "sleep") {
+      move(cat, "doze", x, y, napTime, "finish-dozing", now);
+    } else if (after === "finish-dozing" && Math.random() < .5) {
       const sleepTime = minSleepTime + Math.random() * (maxSleepTime - minSleepTime);
       move(cat, "sleep", x, y, sleepTime, "walk", now);
-    } else if (after === "walk") walkToEdge(cat, now);
+    } else if (after === "walk" || after === "finish-dozing") walkToEdge(cat, now);
     else if (after === "arrive") arrive(cat, now);
     else cross(cat, now);
   }
