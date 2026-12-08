@@ -2,6 +2,7 @@ const layer = document.querySelector(".category-cats");
 const platforms = [...document.querySelectorAll(".category-card, .tool-video")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const catWidth = 96;
+const restPositions = [0, .25, .5, .75, 1];
 const walkSpeed = 32;
 const minNapTime = 7000;
 const maxNapTime = 14000;
@@ -14,6 +15,8 @@ const cats = [...layer.querySelectorAll("[data-cat]")].map((node) => {
   const base = `assets/cat-walk/${node.dataset.cat}`;
   return {
     node,
+    lastRest: new Map(),
+    restSpot: null,
     images: {
       walk: `${base}.png?v=2`,
       doze: `${base}-sleep.png`,
@@ -46,7 +49,30 @@ function walk(cat, x, after, now) {
   move(cat, "walk", x, cat.y, Math.max(150, Math.abs(x - cat.x) / walkSpeed * 1000), after, now);
 }
 
+function reserveRestSpot(cat, stop, preferred) {
+  const others = cats.filter((other) => other !== cat && other.restSpot?.platform === stop.platform);
+  const available = restPositions.map((position) => ({
+    platform: stop.platform,
+    position,
+    x: stop.left + (stop.right - stop.left) * position,
+  })).filter((spot) => others.every((other) => Math.abs(other.restSpot.x - spot.x) >= catWidth));
+  if (!available.length) return null;
+
+  if (preferred !== undefined) {
+    available.sort((a, b) => Math.abs(a.position - preferred) - Math.abs(b.position - preferred));
+    cat.restSpot = available[0];
+  } else {
+    const previous = cat.lastRest.get(stop.platform);
+    const newSpots = available.filter((spot) => previous === undefined ||
+      Math.abs(spot.position - previous) * (stop.right - stop.left) >= 1);
+    if (!newSpots.length) return null;
+    cat.restSpot = newSpots[Math.floor(Math.random() * newSpots.length)];
+  }
+  return cat.restSpot;
+}
+
 function walkToEdge(cat, now) {
+  cat.restSpot = null;
   const stop = route[cat.stop];
   walk(cat, cat.direction > 0 ? stop.right : stop.left, "cross", now);
 }
@@ -62,9 +88,11 @@ function arrive(cat, now) {
     cat.crossingsSinceTurn = 0;
   }
 
-  const napsHere = cat.visits++ % 2 === 0;
-  if (napsHere || turnsHere) {
-    walk(cat, (stop.left + stop.right) / 2, napsHere ? "nap" : "walk", now);
+  const spot = cat.visits++ % 2 === 0 ? reserveRestSpot(cat, stop) : null;
+  if (spot) {
+    walk(cat, spot.x, "nap", now);
+  } else if (turnsHere) {
+    walk(cat, (stop.left + stop.right) / 2, "walk", now);
   } else {
     walkToEdge(cat, now);
   }
@@ -103,6 +131,7 @@ function advance(now) {
     place(cat, fromX + (x - fromX) * progress, fromY + (y - fromY) * progress - arc);
     if (progress < 1) continue;
     if (after === "nap") {
+      cat.lastRest.set(cat.restSpot.platform, cat.restSpot.position);
       const napTime = minNapTime + Math.random() * (maxNapTime - minNapTime);
       move(cat, "doze", x, y, napTime, "finish-dozing", now);
     } else if (after === "finish-dozing" && Math.random() < .5) {
@@ -134,11 +163,29 @@ function updateRoute() {
   const previousRoute = route;
   route = nextRoute;
   const now = performance.now();
-  for (const [index, cat] of cats.entries()) {
-    const rest = cat.motion?.action === "doze" || cat.motion?.action === "sleep" ? cat.motion : null;
-    const previousPlatform = previousRoute[cat.stop]?.platform;
+  const states = cats.map((cat, index) => ({
+    cat,
+    index,
+    rest: cat.motion?.action === "doze" || cat.motion?.action === "sleep" ? cat.motion : null,
+    previousSpot: cat.restSpot,
+    previousPlatform: previousRoute[cat.stop]?.platform,
+  }));
+  for (const cat of cats) cat.restSpot = null;
+  // Keep space for cats that are already asleep before planning new stops.
+  states.sort((a, b) => Number(!!b.rest) - Number(!!a.rest));
+  for (const { cat, index, rest, previousSpot, previousPlatform } of states) {
     const restStop = rest ? route.findIndex((stop) => stop.platform === previousPlatform) : -1;
     cat.stop = restStop >= 0 ? restStop : Math.round(index * (route.length - 1) / (cats.length - 1));
+    if (rest && !reducedMotion.matches) {
+      const preferred = route[cat.stop];
+      const options = [preferred, ...route.filter((stop) => stop !== preferred)];
+      for (const stop of options) {
+        if (reserveRestSpot(cat, stop, previousSpot?.position ?? .5)) {
+          cat.stop = route.indexOf(stop);
+          break;
+        }
+      }
+    }
     if (cat.stop === 0) cat.direction = 1;
     else if (cat.stop === route.length - 1) cat.direction = -1;
     else cat.direction = Math.random() < .5 ? -1 : 1;
@@ -153,9 +200,11 @@ function updateRoute() {
       cat.motion = null;
       pose(cat, "still");
       place(cat, center, stop.y);
-    } else if (rest) {
-      place(cat, center, stop.y);
-      move(cat, rest.action, center, stop.y, rest.duration, rest.after, rest.start);
+    } else if (rest && cat.restSpot) {
+      const x = cat.restSpot.x;
+      cat.lastRest.set(stop.platform, cat.restSpot.position);
+      place(cat, x, stop.y);
+      move(cat, rest.action, x, stop.y, rest.duration, rest.after, rest.start);
     } else {
       place(cat, cat.direction > 0 ? stop.left : stop.right, stop.y);
       arrive(cat, now);
