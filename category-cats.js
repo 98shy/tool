@@ -5,6 +5,8 @@ const catWidth = 96;
 const walkSpeed = 32;
 const minNapTime = 7000;
 const maxNapTime = 14000;
+const minSleepTime = 30000;
+const maxSleepTime = 60000;
 let route = [];
 let animationFrame = 0;
 
@@ -12,7 +14,13 @@ const cats = [...layer.querySelectorAll("[data-cat]")].map((node) => {
   const base = `assets/cat-walk/${node.dataset.cat}`;
   return {
     node,
-    images: { walk: `${base}.png?v=2`, sleep: `${base}-sleep.png`, jump: `${base}-jump.png`, still: `${base}-still.png` },
+    images: {
+      walk: `${base}.png?v=2`,
+      doze: `${base}-sleep.png`,
+      sleep: `${base}-deep-sleep.png`,
+      jump: `${base}-jump.png`,
+      still: `${base}-still.png`,
+    },
   };
 });
 
@@ -96,7 +104,10 @@ function advance(now) {
     if (progress < 1) continue;
     if (after === "nap") {
       const napTime = minNapTime + Math.random() * (maxNapTime - minNapTime);
-      move(cat, "sleep", x, y, napTime, "walk", now);
+      move(cat, "doze", x, y, napTime, "sleep", now);
+    } else if (after === "sleep") {
+      const sleepTime = minSleepTime + Math.random() * (maxSleepTime - minSleepTime);
+      move(cat, "sleep", x, y, sleepTime, "walk", now);
     } else if (after === "walk") walkToEdge(cat, now);
     else if (after === "arrive") arrive(cat, now);
     else cross(cat, now);
@@ -120,10 +131,14 @@ function updateRoute() {
 
   cancelAnimationFrame(animationFrame);
   if (!nextRoute.length) return;
+  const previousRoute = route;
   route = nextRoute;
   const now = performance.now();
   for (const [index, cat] of cats.entries()) {
-    cat.stop = Math.round(index * (route.length - 1) / (cats.length - 1));
+    const rest = cat.motion?.action === "doze" || cat.motion?.action === "sleep" ? cat.motion : null;
+    const previousPlatform = previousRoute[cat.stop]?.platform;
+    const restStop = rest ? route.findIndex((stop) => stop.platform === previousPlatform) : -1;
+    cat.stop = restStop >= 0 ? restStop : Math.round(index * (route.length - 1) / (cats.length - 1));
     if (cat.stop === 0) cat.direction = 1;
     else if (cat.stop === route.length - 1) cat.direction = -1;
     else cat.direction = Math.random() < .5 ? -1 : 1;
@@ -133,9 +148,14 @@ function updateRoute() {
     cat.mayTurnEarly = true;
     cat.crossingsSinceTurn = 0;
     const stop = route[cat.stop];
+    const center = (stop.left + stop.right) / 2;
     if (reducedMotion.matches) {
+      cat.motion = null;
       pose(cat, "still");
-      place(cat, (stop.left + stop.right) / 2, stop.y);
+      place(cat, center, stop.y);
+    } else if (rest) {
+      place(cat, center, stop.y);
+      move(cat, rest.action, center, stop.y, rest.duration, rest.after, rest.start);
     } else {
       place(cat, cat.direction > 0 ? stop.left : stop.right, stop.y);
       arrive(cat, now);
@@ -147,7 +167,7 @@ function updateRoute() {
 function prepareSprites() {
   if (!reducedMotion.matches) {
     for (const cat of cats) {
-      for (const action of ["sleep", "jump"]) {
+      for (const action of ["doze", "sleep", "jump"]) {
         const image = new Image();
         image.src = cat.images[action];
       }
