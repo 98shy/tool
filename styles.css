@@ -117,10 +117,6 @@ button { color: inherit; }
   font-weight: 800;
   letter-spacing: .09em;
 }
-.tool-video__placeholder {
-  aspect-ratio: 480 / 854;
-  background: radial-gradient(ellipse at 50% 24%, #243547, var(--navy) 72%);
-}
 .tool-video--right figcaption {
   background: radial-gradient(ellipse at 50% 0%, #263c50, var(--navy) 80%);
   color: #f1ca80;
