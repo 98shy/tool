@@ -45,9 +45,11 @@ function walkToEdge(cat, now) {
 
 function arrive(cat, now) {
   const stop = route[cat.stop];
-  const canTurn = cat.stop > 0 && cat.stop < route.length - 1 && cat.crossingsSinceTurn >= 2;
+  const canTurn = cat.mayTurnEarly && cat.crossingsSinceTurn >= 2 &&
+    cat.stop > 0 && cat.stop < route.length - 1;
   const turnsHere = canTurn && Math.random() < .45;
   if (turnsHere) {
+    cat.mayTurnEarly = false;
     cat.direction *= -1;
     cat.crossingsSinceTurn = 0;
   }
@@ -63,6 +65,11 @@ function arrive(cat, now) {
 function cross(cat, now) {
   const next = route[cat.stop + cat.direction];
   if (!next) {
+    // After an early turn, reach the opposite end before taking another detour.
+    if (cat.stop !== cat.lastEndpoint) {
+      cat.lastEndpoint = cat.stop;
+      cat.mayTurnEarly = true;
+    }
     cat.direction *= -1;
     cat.crossingsSinceTurn = 0;
     walkToEdge(cat, now);
@@ -122,6 +129,8 @@ function updateRoute() {
     else cat.direction = Math.random() < .5 ? -1 : 1;
     cat.facing = cat.direction;
     cat.visits = 0;
+    cat.lastEndpoint = cat.stop;
+    cat.mayTurnEarly = true;
     cat.crossingsSinceTurn = 0;
     const stop = route[cat.stop];
     if (reducedMotion.matches) {
