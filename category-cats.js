@@ -2,7 +2,9 @@ const layer = document.querySelector(".category-cats");
 const platforms = [...document.querySelectorAll(".category-card, .tool-video")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const catWidth = 96;
-const walkSpeed = 36;
+const walkSpeed = 32;
+const minNapTime = 7000;
+const maxNapTime = 14000;
 let route = [];
 let animationFrame = 0;
 
@@ -43,8 +45,16 @@ function walkToEdge(cat, now) {
 
 function arrive(cat, now) {
   const stop = route[cat.stop];
-  if (cat.visits++ % 2 === 0) {
-    walk(cat, (stop.left + stop.right) / 2, "nap", now);
+  const canTurn = cat.stop > 0 && cat.stop < route.length - 1 && cat.crossingsSinceTurn >= 2;
+  const turnsHere = canTurn && Math.random() < .45;
+  if (turnsHere) {
+    cat.direction *= -1;
+    cat.crossingsSinceTurn = 0;
+  }
+
+  const napsHere = cat.visits++ % 2 === 0;
+  if (napsHere || turnsHere) {
+    walk(cat, (stop.left + stop.right) / 2, napsHere ? "nap" : "walk", now);
   } else {
     walkToEdge(cat, now);
   }
@@ -54,10 +64,12 @@ function cross(cat, now) {
   const next = route[cat.stop + cat.direction];
   if (!next) {
     cat.direction *= -1;
+    cat.crossingsSinceTurn = 0;
     walkToEdge(cat, now);
     return;
   }
   cat.stop += cat.direction;
+  cat.crossingsSinceTurn++;
   const x = cat.direction > 0 ? next.left : next.right;
   const distance = Math.hypot(x - cat.x, next.y - cat.y);
   const duration = Math.min(1250, Math.max(650, distance * 5));
@@ -75,8 +87,10 @@ function advance(now) {
     }
     place(cat, fromX + (x - fromX) * progress, fromY + (y - fromY) * progress - arc);
     if (progress < 1) continue;
-    if (after === "nap") move(cat, "sleep", x, y, cat.napTime, "walk", now);
-    else if (after === "walk") walkToEdge(cat, now);
+    if (after === "nap") {
+      const napTime = minNapTime + Math.random() * (maxNapTime - minNapTime);
+      move(cat, "sleep", x, y, napTime, "walk", now);
+    } else if (after === "walk") walkToEdge(cat, now);
     else if (after === "arrive") arrive(cat, now);
     else cross(cat, now);
   }
@@ -103,10 +117,12 @@ function updateRoute() {
   const now = performance.now();
   for (const [index, cat] of cats.entries()) {
     cat.stop = Math.round(index * (route.length - 1) / (cats.length - 1));
-    cat.direction = index === 0 ? 1 : -1;
+    if (cat.stop === 0) cat.direction = 1;
+    else if (cat.stop === route.length - 1) cat.direction = -1;
+    else cat.direction = Math.random() < .5 ? -1 : 1;
     cat.facing = cat.direction;
     cat.visits = 0;
-    cat.napTime = 2700 + index * 650;
+    cat.crossingsSinceTurn = 0;
     const stop = route[cat.stop];
     if (reducedMotion.matches) {
       pose(cat, "still");
