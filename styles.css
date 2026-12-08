@@ -196,14 +196,14 @@ button { color: inherit; }
   width: max(210%, 1150px);
   background:
     linear-gradient(180deg, #10233855, #102338ad 90%),
-    url("assets/hero-aram-land-v3.jpg") left bottom / 100% auto no-repeat;
+    url("assets/hero-aram-land-v3.jpg") left bottom / 100% 100% no-repeat;
 }
 .category-card--land::after {
   inset: 0;
   z-index: -1;
   background:
     linear-gradient(180deg, #10233855, #102338ad 90%),
-    url("assets/hero-aram-land-v3.jpg") right bottom / max(210%, 1150px) auto no-repeat;
+    url("assets/hero-aram-land-v3.jpg") right bottom / max(210%, 1150px) 100% no-repeat;
   mask-image: linear-gradient(to right, #000 55px, transparent 82px), linear-gradient(#000 calc(100% - 65px), transparent calc(100% - 48px));
   mask-composite: intersect;
 }
