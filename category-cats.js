@@ -161,9 +161,11 @@ function arrive(cat, now) {
     cat.crossingsSinceTurn = 0;
   }
 
-  const spot = Math.random() < .25 ? reserveRestSpot(cat, stop) : null;
+  const choice = Math.random();
+  const rest = choice < .25 ? "nap" : choice < .45 ? "pause" : null;
+  const spot = rest ? reserveRestSpot(cat, stop) : null;
   if (spot) {
-    walk(cat, spot.x, "nap", now);
+    walk(cat, spot.x, rest, now);
   } else if (turnsHere) {
     walk(cat, (stop.left + stop.right) / 2, "walk", now);
   } else {
@@ -224,6 +226,7 @@ function advance(now) {
       const sleepTime = minSleepTime + Math.random() * (maxSleepTime - minSleepTime);
       move(cat, "sleep", x, y, sleepTime, "walk", now);
     } else if (after === "pause") {
+      if (cat.restSpot) cat.lastRest.set(cat.restSpot.platform, cat.restSpot.position);
       move(cat, "sit", x, y, 1500 + Math.random() * 2500, "walk", now);
     } else if (after === "walk") {
       if (landTitle && route[cat.stop].platform === landToolbar) roamAboveSearch(cat, now);
@@ -276,7 +279,7 @@ function updateRoute() {
   const states = cats.map((cat, index) => ({
     cat,
     index,
-    rest: ["doze", "sleep"].includes(cat.motion?.action) ? cat.motion : null,
+    rest: cat.restSpot && ["doze", "sleep", "sit"].includes(cat.motion?.action) ? cat.motion : null,
     previousSpot: cat.restSpot,
     previousPlatform: previousRoute[cat.stop]?.platform,
   }));
