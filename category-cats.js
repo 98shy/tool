@@ -8,7 +8,7 @@ const platforms = landTitle
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const catWidth = Number.parseFloat(getComputedStyle(layer).getPropertyValue("--cat-width"));
 const restPositions = [0, .25, .5, .75, 1];
-const walkSpeed = 32;
+const walkSpeed = landTitle ? 23 : 32;
 const minNapTime = 7000;
 const maxNapTime = 14000;
 const minSleepTime = 45000;
@@ -156,7 +156,7 @@ function cross(cat, now) {
     return;
   }
   const distance = Math.hypot(x - cat.x, next.y - cat.y);
-  const duration = Math.min(1250, Math.max(650, distance * 5));
+  const duration = Math.min(1250, Math.max(650, distance * 5)) * (landTitle ? 1.25 : 1);
   move(cat, "jump", x, next.y, duration, "arrive", now);
   cat.motion.lift = Math.min(58, 12 + distance * .2);
 }
