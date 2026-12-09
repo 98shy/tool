@@ -2,17 +2,20 @@ const layer = document.querySelector(".category-cats");
 const landTitle = document.querySelector("[data-cat-title]");
 const landToolbar = document.querySelector("[data-cat-toolbar]");
 const landRecord = document.querySelector("[data-cat-record]");
+const mixerRecord = document.querySelector("#mixerRecord");
+const mixerReturn = mixerRecord?.parentElement.querySelector(".main-return a");
+const roamingPlatform = landToolbar ?? mixerRecord;
 const platforms = landTitle
   ? [landTitle, landToolbar, landRecord]
-  : [...document.querySelectorAll(".category-card, .tool-video")];
+  : [...document.querySelectorAll(".category-card, .tool-video, #mixerRecord")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const catWidth = Number.parseFloat(getComputedStyle(layer).getPropertyValue("--cat-width"));
 const restPositions = [0, .25, .5, .75, 1];
-const walkSpeed = landTitle ? 23 : 32;
+const walkSpeed = roamingPlatform ? 23 : 32;
 const minNapTime = 7000;
 const maxNapTime = 14000;
-const minSleepTime = landTitle ? 180000 : 45000;
-const maxSleepTime = landTitle ? 300000 : 90000;
+const minSleepTime = roamingPlatform ? 180000 : 45000;
+const maxSleepTime = roamingPlatform ? 300000 : 90000;
 const petFrameTime = 250;
 const petDuration = 4 * petFrameTime;
 let route = [];
@@ -114,15 +117,14 @@ function walkToEdge(cat, now) {
   walk(cat, walksRight ? stop.right : stop.left, "cross", now);
 }
 
-function roamAboveSearch(cat, now) {
+function roamAboveRecord(cat, now) {
   const stop = route[cat.stop];
   cat.restSpot = null;
-  if (cat.searchWalks === 0) {
+  if (landTitle && cat.searchWalks-- === 0) {
     cat.direction = -1;
     walkToEdge(cat, now);
     return;
   }
-  cat.searchWalks--;
 
   const choice = Math.random();
   const nap = choice < .65 ? reserveRestSpot(cat, stop) : null;
@@ -142,13 +144,13 @@ function roamAboveSearch(cat, now) {
 
 function arrive(cat, now) {
   const stop = route[cat.stop];
+  if (stop.platform === roamingPlatform) {
+    if (landTitle) cat.searchWalks = 3 + Math.floor(Math.random() * 3);
+    roamAboveRecord(cat, now);
+    return;
+  }
   if (landTitle) {
-    if (stop.platform === landToolbar) {
-      cat.searchWalks = 3 + Math.floor(Math.random() * 3);
-      roamAboveSearch(cat, now);
-    } else {
-      walkToEdge(cat, now);
-    }
+    walkToEdge(cat, now);
     return;
   }
 
@@ -229,7 +231,7 @@ function advance(now) {
       if (cat.restSpot) cat.lastRest.set(cat.restSpot.platform, cat.restSpot.position);
       move(cat, "sit", x, y, 1500 + Math.random() * 2500, "walk", now);
     } else if (after === "walk") {
-      if (landTitle && route[cat.stop].platform === landToolbar) roamAboveSearch(cat, now);
+      if (route[cat.stop].platform === roamingPlatform) roamAboveRecord(cat, now);
       else walkToEdge(cat, now);
     } else if (after === "arrive") arrive(cat, now);
     else cross(cat, now);
@@ -261,8 +263,11 @@ function updateRoute() {
   const nextRoute = landTitle ? landRoute(origin) : platforms.flatMap((platform) => {
     const rect = platform.getBoundingClientRect();
     if (!rect.width) return [];
-    const inset = Math.min(rect.width / 2, catWidth / 2 + 7);
-    return [{ platform, left: rect.left - origin.left + inset, right: rect.right - origin.left - inset, y: rect.top - origin.top }];
+    const rightEdge = platform === mixerRecord && mixerReturn
+      ? Math.min(rect.right, mixerReturn.getBoundingClientRect().left - 14)
+      : rect.right;
+    const inset = Math.min((rightEdge - rect.left) / 2, catWidth / 2 + 7);
+    return [{ platform, left: rect.left - origin.left + inset, right: rightEdge - origin.left - inset, y: rect.top - origin.top }];
   }).sort((a, b) => a.y - b.y || a.left - b.left);
 
   if (nextRoute.length === route.length && nextRoute.every((stop, index) => {
@@ -343,6 +348,7 @@ layer.hidden = false;
 prepareSprites();
 const layoutObserver = new ResizeObserver(updateRoute);
 for (const platform of platforms) layoutObserver.observe(platform);
+if (mixerReturn) layoutObserver.observe(mixerReturn);
 layoutObserver.observe(layer.parentElement);
 window.addEventListener("resize", updateRoute);
 reducedMotion.addEventListener("change", prepareSprites);

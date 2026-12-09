@@ -768,7 +768,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-page__notice { margin: 12px 2px 0; color: var(--muted); font-size: 10px; text-align: right; }
 
 /* Team mixer page */
-.mixer-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: radial-gradient(circle at 12% 0%, rgba(48, 119, 146, .13), transparent 32rem), radial-gradient(circle at 88% 8%, rgba(200, 150, 55, .1), transparent 28rem), var(--paper); }
+.mixer-page { position: relative; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: radial-gradient(circle at 12% 0%, rgba(48, 119, 146, .13), transparent 32rem), radial-gradient(circle at 88% 8%, rgba(200, 150, 55, .1), transparent 28rem), var(--paper); }
 .mixer-page__shell { width: min(1480px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0; }
 .mixer-record { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 24px; margin-bottom: 16px; padding: 16px 22px; }
 .record-card, .mixer-record { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -865,7 +865,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 }
 
 @media (max-width: 760px) {
-  .mixer-page__shell { width: min(100% - 24px, 1480px); padding: 14px 0; }
+  .mixer-page__shell { width: min(100% - 24px, 1480px); padding: 36px 0 14px; }
   .mixer-card { padding: 14px; }
   .mixer-card__heading { align-items: flex-start; flex-direction: column; gap: 9px; }
   .mixer-pair { grid-template-columns: 1fr 36px 1fr; gap: 7px; padding: 10px; }

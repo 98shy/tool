@@ -987,6 +987,7 @@ function changeRecord(button) {
     const created = attemptMatches();
     saveGameState();
     renderGameState();
+    if (compactRecord) return;
     if (created.length) {
       const match = created.at(-1);
       showToast(`${getChampionName(match.championId)} · ${resultLabel(match.result)} 기록 완료`);
@@ -1021,7 +1022,7 @@ function changeRecord(button) {
   state.record[key] -= 1;
   saveGameState();
   renderGameState();
-  showToast(message);
+  if (!compactRecord) showToast(message);
 }
 
 function changeStake(delta) {
