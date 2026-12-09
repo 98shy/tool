@@ -8,8 +8,9 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preconnect" href="https://ddragon.leagueoflegends.com" />
-    <link rel="stylesheet" href="styles.css?v=127" />
-    <script src="history.js?v=11" defer></script>
+    <link rel="stylesheet" href="styles.css?v=135" />
+    <script src="history.js?v=12" defer></script>
+    <script type="module" src="category-cats.js?v=17"></script>
   </head>
   <body class="history-page">
     <main class="history-page__shell">
@@ -18,7 +19,7 @@
       </nav>
       <h1 class="sr-only">랜드 전적</h1>
 
-      <section class="history-summary" aria-label="밸런스별 누적 전적 요약">
+      <section class="history-summary" data-cat-record aria-label="밸런스별 누적 전적 요약">
         <div class="history-summary__header" aria-hidden="true">
           <span>밸런스</span>
           <span>랜드 전적</span>
@@ -26,6 +27,12 @@
           <span>누적 결산</span>
         </div>
         <div id="historyBalanceSummary" class="history-summary__list"></div>
+      </section>
+
+      <section class="history-card history-champion-stats" aria-labelledby="historyChampionStatsTitle">
+        <h2 id="historyChampionStatsTitle">챔피언 통계</h2>
+        <ul id="historyChampionStats" class="history-champion-stats__list"></ul>
+        <p id="historyChampionStatsEmpty" class="history-summary__empty" hidden>저장된 챔피언 기록이 없습니다.</p>
       </section>
 
       <section class="history-card" aria-label="랜드 전적 목록">
@@ -49,6 +56,8 @@
 
       <p class="history-page__notice">랜드 전적은 현재 브라우저에 저장되며, 다른 탭에서 저장한 내용도 자동으로 반영됩니다.</p>
     </main>
-
+    <div class="category-cats" hidden>
+      <button type="button" class="category-cat" data-cat="smoky-tabby" aria-label="검은 고양이 쓰다듬기"></button>
+    </div>
   </body>
 </html>

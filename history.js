@@ -6,6 +6,8 @@ const ui = {
   list: document.querySelector("#historyList"),
   empty: document.querySelector("#historyEmpty"),
   balanceSummary: document.querySelector("#historyBalanceSummary"),
+  championStats: document.querySelector("#historyChampionStats"),
+  championStatsEmpty: document.querySelector("#historyChampionStatsEmpty"),
   updatedAt: document.querySelector("#historyUpdatedAt"),
 };
 
@@ -72,6 +74,58 @@ function normalizedChampions(record) {
     ? { id: champion, result: null }
     : champion
   ).filter((champion) => champion?.id);
+}
+
+function createChampionPortrait(id) {
+  const champion = championData.get(id);
+  const image = document.createElement("img");
+  image.src = `${DDRAGON_ROOT}/cdn/${ddragonVersion}/img/champion/${champion?.image.full ?? `${id}.png`}`;
+  image.alt = champion?.name ?? id;
+  image.title = image.alt;
+  image.width = 36;
+  image.height = 36;
+  image.loading = "lazy";
+  image.className = "history-champion";
+  return image;
+}
+
+function renderChampionStats(records) {
+  const stats = new Map();
+  for (const record of records) {
+    for (const { id, result } of normalizedChampions(record)) {
+      if (!stats.has(id)) stats.set(id, { id, games: 0, wins: 0, losses: 0 });
+      const entry = stats.get(id);
+      entry.games += 1;
+      if (result === "win") entry.wins += 1;
+      if (result === "loss") entry.losses += 1;
+    }
+  }
+
+  const ordered = [...stats.values()].sort((a, b) =>
+    b.games - a.games || (championData.get(a.id)?.name ?? String(a.id)).localeCompare(championData.get(b.id)?.name ?? String(b.id), "ko"));
+  const items = ordered.map(({ id, games, wins, losses }) => {
+    const item = document.createElement("li");
+    item.className = "history-champion-stats__item";
+    const image = createChampionPortrait(id);
+    const details = document.createElement("div");
+    const name = createTextValue(image.alt, "history-champion-stats__name");
+    image.alt = "";
+    const summary = document.createElement("p");
+    const decided = wins + losses;
+    const unknown = games - decided;
+    summary.textContent = `사용 ${games}회 · ${wins}승 ${losses}패${unknown ? ` · 결과 미기록 ${unknown}회` : ""}`;
+    details.append(name, summary);
+    const rate = document.createElement("div");
+    rate.className = "history-champion-stats__rate";
+    const rateLabel = document.createElement("span");
+    rateLabel.textContent = "승률";
+    rate.append(rateLabel, createTextValue(decided ? `${Math.round(wins / decided * 100)}%` : "—"));
+    item.append(image, details, rate);
+    return item;
+  });
+  ui.championStats.replaceChildren(...items);
+  ui.championStats.hidden = !items.length;
+  ui.championStatsEmpty.hidden = !!items.length;
 }
 
 function getBalance(record) {
@@ -227,18 +281,10 @@ function renderHistory() {
     normalizedChampions(record).forEach((savedChampion) => {
       if (savedChampion.result === "win") matchedWins += 1;
       if (savedChampion.result === "loss") matchedLosses += 1;
-      const champion = championData.get(savedChampion.id);
-      const image = document.createElement("img");
-      image.src = `${DDRAGON_ROOT}/cdn/${ddragonVersion}/img/champion/${champion?.image.full ?? `${savedChampion.id}.png`}`;
-      image.alt = champion?.name ?? savedChampion.id;
-      image.title = champion?.name ?? savedChampion.id;
-      image.width = 36;
-      image.height = 36;
-      image.loading = "lazy";
-      const resultClass = savedChampion.result === "win" || savedChampion.result === "loss"
-        ? ` history-champion--${savedChampion.result}`
-        : "";
-      image.className = `history-champion${resultClass}`;
+      const image = createChampionPortrait(savedChampion.id);
+      if (savedChampion.result === "win" || savedChampion.result === "loss") {
+        image.classList.add(`history-champion--${savedChampion.result}`);
+      }
       champions.append(image);
     });
 
@@ -302,6 +348,7 @@ function renderHistory() {
   ui.list.replaceChildren(fragment);
   ui.empty.hidden = records.length !== 0;
   renderBalanceSummary(records);
+  renderChampionStats(records);
   renderLatestSavedAt(records);
 }
 

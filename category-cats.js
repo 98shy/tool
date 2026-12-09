@@ -1,13 +1,12 @@
 const layer = document.querySelector(".category-cats");
 const landTitle = document.querySelector("[data-cat-title]");
 const landToolbar = document.querySelector("[data-cat-toolbar]");
-const landRecord = document.querySelector("[data-cat-record]");
-const mixerRecord = document.querySelector("#mixerRecord");
-const mixerReturn = mixerRecord?.parentElement.querySelector(".main-return a");
-const roamingPlatform = landToolbar ?? mixerRecord;
+const recordPlatform = document.querySelector("[data-cat-record]");
+const recordReturn = !landTitle && recordPlatform?.parentElement.querySelector(".main-return a");
+const roamingPlatform = landToolbar ?? recordPlatform;
 const platforms = landTitle
-  ? [landTitle, landToolbar, landRecord]
-  : [...document.querySelectorAll(".category-card, .tool-video, #mixerRecord")];
+  ? [landTitle, landToolbar, recordPlatform]
+  : recordPlatform ? [recordPlatform] : [...document.querySelectorAll(".category-card, .tool-video")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const catWidth = Number.parseFloat(getComputedStyle(layer).getPropertyValue("--cat-width"));
 const restPositions = [0, .25, .5, .75, 1];
@@ -241,7 +240,7 @@ function advance(now) {
 
 function landRoute(origin) {
   const title = landTitle.getBoundingClientRect();
-  const record = landRecord.getBoundingClientRect();
+  const record = recordPlatform.getBoundingClientRect();
   const toolbar = landToolbar.getBoundingClientRect();
   const halfCat = catWidth / 2;
   const hasJumpGap = record.left >= title.right + 8;
@@ -263,8 +262,8 @@ function updateRoute() {
   const nextRoute = landTitle ? landRoute(origin) : platforms.flatMap((platform) => {
     const rect = platform.getBoundingClientRect();
     if (!rect.width) return [];
-    const rightEdge = platform === mixerRecord && mixerReturn
-      ? Math.min(rect.right, mixerReturn.getBoundingClientRect().left - 14)
+    const rightEdge = platform === recordPlatform && recordReturn
+      ? Math.min(rect.right, recordReturn.getBoundingClientRect().left - 14)
       : rect.right;
     const inset = Math.min((rightEdge - rect.left) / 2, catWidth / 2 + 7);
     return [{ platform, left: rect.left - origin.left + inset, right: rightEdge - origin.left - inset, y: rect.top - origin.top }];
@@ -348,7 +347,7 @@ layer.hidden = false;
 prepareSprites();
 const layoutObserver = new ResizeObserver(updateRoute);
 for (const platform of platforms) layoutObserver.observe(platform);
-if (mixerReturn) layoutObserver.observe(mixerReturn);
+if (recordReturn) layoutObserver.observe(recordReturn);
 layoutObserver.observe(layer.parentElement);
 window.addEventListener("resize", updateRoute);
 reducedMotion.addEventListener("change", prepareSprites);
