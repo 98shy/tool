@@ -230,6 +230,7 @@ button { color: inherit; }
   filter: drop-shadow(0 2px 3px #0008);
   will-change: transform;
 }
+.category-cat:disabled { pointer-events: none; }
 .category-cat:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
 .category-cat:is([data-action="jump"], [data-action="flop"], [data-action="pet"]) {
   background-size: 400% 100%;

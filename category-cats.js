@@ -35,6 +35,7 @@ const cats = [...layer.querySelectorAll("[data-cat]")].map((node) => {
 function pose(cat, action) {
   if (cat.node.dataset.action === action) return;
   cat.node.dataset.action = action;
+  cat.node.disabled = action === "sleep";
   cat.node.style.backgroundImage = `url("${cat.images[action]}")`;
 }
 
@@ -43,6 +44,7 @@ function setSpriteFrame(cat, frame) {
 }
 
 function petCat(cat) {
+  if (cat.node.disabled) return;
   const now = performance.now();
   const pausedAt = cat.pet?.pausedAt ?? now;
   clearTimeout(cat.pet?.timer);
