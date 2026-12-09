@@ -221,13 +221,19 @@ button { color: inherit; }
   left: 0;
   width: 96px;
   aspect-ratio: 192 / 171;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
   background: center / 100% 100% no-repeat;
+  pointer-events: auto;
+  cursor: pointer;
   filter: drop-shadow(0 2px 3px #0008);
   will-change: transform;
 }
-.category-cat[data-action="jump"] {
+.category-cat:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
+.category-cat:is([data-action="jump"], [data-action="flop"], [data-action="pet"]) {
   background-size: 400% 100%;
-  background-position: var(--jump-frame, 0%) center;
+  background-position: var(--sprite-frame, 0%) center;
 }
 .category-card h2 { margin: 0; font-size: clamp(22px, 3vw, 32px); line-height: 1.2; letter-spacing: -.04em; }
 .category-card p { margin: 0; color: #f1dcc0; font-size: 14px; }

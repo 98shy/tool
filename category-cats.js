@@ -8,6 +8,9 @@ const minNapTime = 7000;
 const maxNapTime = 14000;
 const minSleepTime = 45000;
 const maxSleepTime = 90000;
+const flopFrameTime = 1000 / 6;
+const petFrameTime = 250;
+const petDuration = 4 * petFrameTime;
 let route = [];
 let animationFrame = 0;
 
@@ -22,6 +25,8 @@ const cats = [...layer.querySelectorAll("[data-cat]")].map((node) => {
       doze: `${base}-sleep.png`,
       sleep: `${base}-deep-sleep.png`,
       jump: `${base}-jump.png`,
+      flop: `${base}-flop.png`,
+      pet: `${base}-pet.png`,
       still: `${base}-still.png`,
     },
   };
@@ -33,6 +38,30 @@ function pose(cat, action) {
   cat.node.style.backgroundImage = `url("${cat.images[action]}")`;
 }
 
+function setSpriteFrame(cat, frame) {
+  cat.node.style.setProperty("--sprite-frame", `${Math.min(3, Math.max(0, frame)) / 3 * 100}%`);
+}
+
+function petCat(cat) {
+  const now = performance.now();
+  const pausedAt = cat.pet?.pausedAt ?? now;
+  clearTimeout(cat.pet?.timer);
+  cat.pet = { start: now, pausedAt };
+  pose(cat, "pet");
+  setSpriteFrame(cat, reducedMotion.matches ? 3 : 0);
+  if (reducedMotion.matches) {
+    cat.pet.timer = setTimeout(() => endPet(cat, performance.now()), petDuration);
+  }
+}
+
+function endPet(cat, now) {
+  if (!cat.pet) return;
+  clearTimeout(cat.pet.timer);
+  if (cat.motion) cat.motion.start += now - cat.pet.pausedAt;
+  cat.pet = null;
+  pose(cat, cat.motion?.action ?? "still");
+}
+
 function place(cat, x, y) {
   cat.x = x;
   cat.y = y;
@@ -42,6 +71,7 @@ function place(cat, x, y) {
 function move(cat, action, x, y, duration, after, now) {
   if (Math.abs(x - cat.x) > 1) cat.facing = Math.sign(x - cat.x);
   pose(cat, action);
+  if (action === "flop" || action === "jump") setSpriteFrame(cat, 0);
   cat.motion = { action, x, y, duration, after, fromX: cat.x, fromY: cat.y, start: now };
 }
 
@@ -88,9 +118,11 @@ function arrive(cat, now) {
     cat.crossingsSinceTurn = 0;
   }
 
-  const spot = cat.visits++ % 2 === 0 ? reserveRestSpot(cat, stop) : null;
+  const chance = Math.random();
+  const rest = chance < .25 ? "nap" : chance < .55 ? "flop" : null;
+  const spot = rest ? reserveRestSpot(cat, stop) : null;
   if (spot) {
-    walk(cat, spot.x, "nap", now);
+    walk(cat, spot.x, rest, now);
   } else if (turnsHere) {
     walk(cat, (stop.left + stop.right) / 2, "walk", now);
   } else {
@@ -122,22 +154,36 @@ function cross(cat, now) {
 
 function advance(now) {
   for (const cat of cats) {
+    if (cat.pet) {
+      const elapsed = now - cat.pet.start;
+      if (elapsed < petDuration) {
+        setSpriteFrame(cat, Math.floor(elapsed / petFrameTime));
+        continue;
+      }
+      endPet(cat, now);
+    }
     const { action, start, duration, fromX, fromY, x, y, lift, after } = cat.motion;
     const progress = Math.min(1, (now - start) / duration);
     const arc = action === "jump" ? 4 * lift * progress * (1 - progress) : 0;
     if (action === "jump") {
-      cat.node.style.setProperty("--jump-frame", `${Math.min(3, Math.floor(progress * 4)) / 3 * 100}%`);
+      setSpriteFrame(cat, Math.floor(progress * 4));
+    } else if (action === "flop") {
+      setSpriteFrame(cat, Math.floor((now - start) / flopFrameTime));
     }
     place(cat, fromX + (x - fromX) * progress, fromY + (y - fromY) * progress - arc);
     if (progress < 1) continue;
-    if (after === "nap") {
+    if (after === "nap" || after === "flop") {
       cat.lastRest.set(cat.restSpot.platform, cat.restSpot.position);
+    }
+    if (after === "nap") {
       const napTime = minNapTime + Math.random() * (maxNapTime - minNapTime);
-      move(cat, "doze", x, y, napTime, "finish-dozing", now);
-    } else if (after === "finish-dozing" && Math.random() < .5) {
+      move(cat, "doze", x, y, napTime, "sleep", now);
+    } else if (after === "flop") {
+      move(cat, "flop", x, y, 2400 + Math.random() * 1800, "walk", now);
+    } else if (after === "sleep") {
       const sleepTime = minSleepTime + Math.random() * (maxSleepTime - minSleepTime);
       move(cat, "sleep", x, y, sleepTime, "walk", now);
-    } else if (after === "walk" || after === "finish-dozing") walkToEdge(cat, now);
+    } else if (after === "walk") walkToEdge(cat, now);
     else if (after === "arrive") arrive(cat, now);
     else cross(cat, now);
   }
@@ -156,17 +202,18 @@ function updateRoute() {
   if (nextRoute.length === route.length && nextRoute.every((stop, index) => {
     const old = route[index];
     return stop.platform === old.platform && stop.left === old.left && stop.right === old.right && stop.y === old.y;
-  }) && cats.every((cat) => (cat.node.dataset.action === "still") === reducedMotion.matches)) return;
+  }) && cats.every((cat) => (cat.motion === null) === reducedMotion.matches)) return;
 
   cancelAnimationFrame(animationFrame);
   if (!nextRoute.length) return;
   const previousRoute = route;
   route = nextRoute;
   const now = performance.now();
+  for (const cat of cats) endPet(cat, now);
   const states = cats.map((cat, index) => ({
     cat,
     index,
-    rest: cat.motion?.action === "doze" || cat.motion?.action === "sleep" ? cat.motion : null,
+    rest: ["doze", "sleep", "flop"].includes(cat.motion?.action) ? cat.motion : null,
     previousSpot: cat.restSpot,
     previousPlatform: previousRoute[cat.stop]?.platform,
   }));
@@ -190,7 +237,6 @@ function updateRoute() {
     else if (cat.stop === route.length - 1) cat.direction = -1;
     else cat.direction = Math.random() < .5 ? -1 : 1;
     cat.facing = cat.direction;
-    cat.visits = 0;
     cat.lastEndpoint = cat.stop;
     cat.mayTurnEarly = true;
     cat.crossingsSinceTurn = 0;
@@ -214,16 +260,17 @@ function updateRoute() {
 }
 
 function prepareSprites() {
-  if (!reducedMotion.matches) {
-    for (const cat of cats) {
-      for (const action of ["doze", "sleep", "jump"]) {
-        const image = new Image();
-        image.src = cat.images[action];
-      }
+  const actions = reducedMotion.matches ? ["pet"] : ["doze", "sleep", "jump", "flop", "pet"];
+  for (const cat of cats) {
+    for (const action of actions) {
+      const image = new Image();
+      image.src = cat.images[action];
     }
   }
   updateRoute();
 }
+
+for (const cat of cats) cat.node.addEventListener("click", () => petCat(cat));
 
 layer.hidden = false;
 prepareSprites();
