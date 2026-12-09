@@ -388,7 +388,7 @@ button { color: inherit; }
 .settlement__stake span { font-size: 12px; }
 .settlement__stake strong { font: 600 19px/1 "Oswald", sans-serif; }
 .stake-controls { display: grid; grid-template-columns: repeat(2, 80px); justify-content: center; gap: 8px; }
-.stake-controls button { height: 30px; padding: 0 4px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 800; }
+.stake-controls button { height: 36px; padding: 0 4px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 800; }
 .settlement__result { text-align: right; }
 .settlement__result strong { font: 600 24px/1 "Oswald", sans-serif; }
 .settlement__result strong.is-positive { color: var(--teal); }
