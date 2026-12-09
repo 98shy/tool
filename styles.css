@@ -232,7 +232,7 @@ button { color: inherit; }
 }
 .category-cat:disabled { pointer-events: none; }
 .category-cat:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
-.category-cat:is([data-action="jump"], [data-action="flop"], [data-action="pet"]) {
+.category-cat:is([data-action="jump"], [data-action="pet"]) {
   background-size: 400% 100%;
   background-position: var(--sprite-frame, 0%) center;
 }

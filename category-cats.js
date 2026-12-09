@@ -8,7 +8,6 @@ const minNapTime = 7000;
 const maxNapTime = 14000;
 const minSleepTime = 45000;
 const maxSleepTime = 90000;
-const flopFrameTime = 1000 / 6;
 const petFrameTime = 250;
 const petDuration = 4 * petFrameTime;
 let route = [];
@@ -25,7 +24,6 @@ const cats = [...layer.querySelectorAll("[data-cat]")].map((node) => {
       doze: `${base}-sleep.png`,
       sleep: `${base}-deep-sleep.png`,
       jump: `${base}-jump.png`,
-      flop: `${base}-flop.png`,
       pet: `${base}-pet.png`,
       still: `${base}-still.png`,
     },
@@ -73,7 +71,7 @@ function place(cat, x, y) {
 function move(cat, action, x, y, duration, after, now) {
   if (Math.abs(x - cat.x) > 1) cat.facing = Math.sign(x - cat.x);
   pose(cat, action);
-  if (action === "flop" || action === "jump") setSpriteFrame(cat, 0);
+  if (action === "jump") setSpriteFrame(cat, 0);
   cat.motion = { action, x, y, duration, after, fromX: cat.x, fromY: cat.y, start: now };
 }
 
@@ -120,11 +118,9 @@ function arrive(cat, now) {
     cat.crossingsSinceTurn = 0;
   }
 
-  const chance = Math.random();
-  const rest = chance < .25 ? "nap" : chance < .55 ? "flop" : null;
-  const spot = rest ? reserveRestSpot(cat, stop) : null;
+  const spot = Math.random() < .25 ? reserveRestSpot(cat, stop) : null;
   if (spot) {
-    walk(cat, spot.x, rest, now);
+    walk(cat, spot.x, "nap", now);
   } else if (turnsHere) {
     walk(cat, (stop.left + stop.right) / 2, "walk", now);
   } else {
@@ -169,19 +165,13 @@ function advance(now) {
     const arc = action === "jump" ? 4 * lift * progress * (1 - progress) : 0;
     if (action === "jump") {
       setSpriteFrame(cat, Math.floor(progress * 4));
-    } else if (action === "flop") {
-      setSpriteFrame(cat, Math.floor((now - start) / flopFrameTime));
     }
     place(cat, fromX + (x - fromX) * progress, fromY + (y - fromY) * progress - arc);
     if (progress < 1) continue;
-    if (after === "nap" || after === "flop") {
-      cat.lastRest.set(cat.restSpot.platform, cat.restSpot.position);
-    }
     if (after === "nap") {
+      cat.lastRest.set(cat.restSpot.platform, cat.restSpot.position);
       const napTime = minNapTime + Math.random() * (maxNapTime - minNapTime);
       move(cat, "doze", x, y, napTime, "sleep", now);
-    } else if (after === "flop") {
-      move(cat, "flop", x, y, 2400 + Math.random() * 1800, "walk", now);
     } else if (after === "sleep") {
       const sleepTime = minSleepTime + Math.random() * (maxSleepTime - minSleepTime);
       move(cat, "sleep", x, y, sleepTime, "walk", now);
@@ -215,7 +205,7 @@ function updateRoute() {
   const states = cats.map((cat, index) => ({
     cat,
     index,
-    rest: ["doze", "sleep", "flop"].includes(cat.motion?.action) ? cat.motion : null,
+    rest: ["doze", "sleep"].includes(cat.motion?.action) ? cat.motion : null,
     previousSpot: cat.restSpot,
     previousPlatform: previousRoute[cat.stop]?.platform,
   }));
@@ -262,7 +252,7 @@ function updateRoute() {
 }
 
 function prepareSprites() {
-  const actions = reducedMotion.matches ? ["pet"] : ["doze", "sleep", "jump", "flop", "pet"];
+  const actions = reducedMotion.matches ? ["pet"] : ["doze", "sleep", "jump", "pet"];
   for (const cat of cats) {
     for (const action of actions) {
       const image = new Image();
