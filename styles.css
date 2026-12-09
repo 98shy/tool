@@ -206,7 +206,9 @@ button { color: inherit; }
   mask-composite: intersect;
 }
 .category-card--tools { background: linear-gradient(180deg, #132a2366, #132a23 85%), url("assets/memo-forest-background-v2.jpg") center / cover; }
+.rongbaram-page { position: relative; }
 .category-cats {
+  --cat-width: 96px;
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -217,7 +219,7 @@ button { color: inherit; }
   position: absolute;
   top: 0;
   left: 0;
-  width: 96px;
+  width: var(--cat-width);
   aspect-ratio: 192 / 171;
   padding: 0;
   border: 0;
@@ -228,6 +230,8 @@ button { color: inherit; }
   filter: drop-shadow(0 2px 3px #0008);
   will-change: transform;
 }
+.rongbaram-page .category-cats { --cat-width: 68px; }
+.category-cat[data-action="transfer"] { visibility: hidden; }
 .category-cat:disabled { pointer-events: none; }
 .category-cat:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
 .category-cat:is([data-action="jump"], [data-action="pet"]) {
@@ -1017,7 +1021,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 @media (max-width: 760px) {
   .app-shell { padding: var(--main-return-gap) 14px 16px; }
   .hero { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .hero__brand { padding-top: 4px; }
+  .rongbaram-page .hero__brand { padding-top: 43px; }
   .record-card { padding: 13px 11px; }
   .toolbar { top: 0; margin: 14px 0; padding: 10px 13px; }
   .record-history-button { margin-left: 4px; }

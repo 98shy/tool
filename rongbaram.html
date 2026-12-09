@@ -9,21 +9,22 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preconnect" href="https://ddragon.leagueoflegends.com" />
     <link rel="preload" as="image" href="assets/rongbaram-land-title.png" />
-    <link rel="stylesheet" href="styles.css?v=130" />
+    <link rel="stylesheet" href="styles.css?v=131" />
     <script src="app.js?v=31" defer></script>
+    <script type="module" src="category-cats.js?v=11"></script>
   </head>
-  <body>
+  <body class="rongbaram-page">
     <div class="app-shell">
       <nav class="main-return" aria-label="사이트 이동">
         <a href="./">메인으로</a>
       </nav>
       <header class="hero">
         <div class="hero__brand">
-          <h1><img src="assets/rongbaram-land-title.png" width="2126" height="336" alt="룽바람 랜드" /></h1>
+          <h1><img data-cat-title src="assets/rongbaram-land-title.png" width="2126" height="336" alt="룽바람 랜드" /></h1>
         </div>
 
         <div class="hero__dashboard">
-          <section class="record-card" aria-label="현재 승패 기록">
+          <section class="record-card" data-cat-record aria-label="현재 승패 기록">
             <div class="record-card__summary">
               <div class="record-card__current">
                 <span class="record-card__label">현재 전적</span>
@@ -71,7 +72,7 @@
       </header>
 
       <main>
-        <section class="toolbar" aria-label="챔피언 목록 필터">
+        <section class="toolbar" data-cat-toolbar aria-label="챔피언 목록 필터">
           <div class="search-row">
             <div class="search-wrap">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.3-4.3m2.3-5.2A7.5 7.5 0 1 1 4 11.5a7.5 7.5 0 0 1 15 0Z" /></svg>
@@ -169,5 +170,8 @@
         </section>
       </div>
     </dialog>
+    <div class="category-cats" hidden>
+      <button type="button" class="category-cat" data-cat="cream-longhair" aria-label="크림색 고양이 쓰다듬기"></button>
+    </div>
   </body>
 </html>

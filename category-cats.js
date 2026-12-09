@@ -1,7 +1,12 @@
 const layer = document.querySelector(".category-cats");
-const platforms = [...document.querySelectorAll(".category-card, .tool-video")];
+const landTitle = document.querySelector("[data-cat-title]");
+const landToolbar = document.querySelector("[data-cat-toolbar]");
+const landRecord = document.querySelector("[data-cat-record]");
+const platforms = landTitle
+  ? [landTitle, landToolbar, landRecord]
+  : [...document.querySelectorAll(".category-card, .tool-video")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const catWidth = 96;
+const catWidth = Number.parseFloat(getComputedStyle(layer).getPropertyValue("--cat-width"));
 const restPositions = [0, .25, .5, .75, 1];
 const walkSpeed = 32;
 const minNapTime = 7000;
@@ -34,7 +39,7 @@ function pose(cat, action) {
   if (cat.node.dataset.action === action) return;
   cat.node.dataset.action = action;
   cat.node.disabled = action === "sleep";
-  cat.node.style.backgroundImage = `url("${cat.images[action]}")`;
+  if (action !== "transfer") cat.node.style.backgroundImage = `url("${cat.images[action]}")`;
 }
 
 function setSpriteFrame(cat, frame) {
@@ -65,7 +70,7 @@ function endPet(cat, now) {
 function place(cat, x, y) {
   cat.x = x;
   cat.y = y;
-  cat.node.style.transform = `translate3d(${x - catWidth / 2}px, ${y - 75.5}px, 0) scaleX(${cat.facing})`;
+  cat.node.style.transform = `translate3d(${x - catWidth / 2}px, ${y - catWidth * (75.5 / 96)}px, 0) scaleX(${cat.facing})`;
 }
 
 function move(cat, action, x, y, duration, after, now) {
@@ -104,7 +109,8 @@ function reserveRestSpot(cat, stop, preferred) {
 function walkToEdge(cat, now) {
   cat.restSpot = null;
   const stop = route[cat.stop];
-  walk(cat, cat.direction > 0 ? stop.right : stop.left, "cross", now);
+  const walksRight = landTitle ? !!route[cat.stop + cat.direction] : cat.direction > 0;
+  walk(cat, walksRight ? stop.right : stop.left, "cross", now);
 }
 
 function arrive(cat, now) {
@@ -143,7 +149,12 @@ function cross(cat, now) {
   }
   cat.stop += cat.direction;
   cat.crossingsSinceTurn++;
-  const x = cat.direction > 0 ? next.left : next.right;
+  const x = landTitle || cat.direction < 0 ? next.right : next.left;
+  if (landTitle && !next.hasJumpGap) {
+    // The title and record stack at narrow widths, so there is no side gap to jump across.
+    move(cat, "transfer", x, next.y, 180, "arrive", now);
+    return;
+  }
   const distance = Math.hypot(x - cat.x, next.y - cat.y);
   const duration = Math.min(1250, Math.max(650, distance * 5));
   move(cat, "jump", x, next.y, duration, "arrive", now);
@@ -182,9 +193,28 @@ function advance(now) {
   animationFrame = requestAnimationFrame(advance);
 }
 
+function landRoute(origin) {
+  const title = landTitle.getBoundingClientRect();
+  const record = landRecord.getBoundingClientRect();
+  const toolbar = landToolbar.getBoundingClientRect();
+  const halfCat = catWidth / 2;
+  const hasJumpGap = record.left >= title.right + 8;
+  // The usable part of the PNG starts after the R and ends before the paw.
+  const titleLeft = title.left + title.width * .105;
+  const titleRight = title.left + title.width * .927;
+  const searchRight = hasJumpGap ? record.left : toolbar.right;
+
+  return [
+    { platform: landTitle, left: titleLeft - origin.left + halfCat, right: titleRight - origin.left - halfCat,
+      y: title.top - origin.top + title.height * .25, hasJumpGap },
+    { platform: landToolbar, left: toolbar.left - origin.left + halfCat + 4, right: searchRight - origin.left - halfCat - 4,
+      y: landToolbar.parentElement.getBoundingClientRect().top - origin.top, hasJumpGap },
+  ];
+}
+
 function updateRoute() {
   const origin = layer.getBoundingClientRect();
-  const nextRoute = platforms.flatMap((platform) => {
+  const nextRoute = landTitle ? landRoute(origin) : platforms.flatMap((platform) => {
     const rect = platform.getBoundingClientRect();
     if (!rect.width) return [];
     const inset = Math.min(rect.width / 2, catWidth / 2 + 7);
@@ -193,7 +223,7 @@ function updateRoute() {
 
   if (nextRoute.length === route.length && nextRoute.every((stop, index) => {
     const old = route[index];
-    return stop.platform === old.platform && stop.left === old.left && stop.right === old.right && stop.y === old.y;
+    return stop.platform === old.platform && stop.left === old.left && stop.right === old.right && stop.y === old.y && stop.hasJumpGap === old.hasJumpGap;
   }) && cats.every((cat) => (cat.motion === null) === reducedMotion.matches)) return;
 
   cancelAnimationFrame(animationFrame);
@@ -214,7 +244,7 @@ function updateRoute() {
   states.sort((a, b) => Number(!!b.rest) - Number(!!a.rest));
   for (const { cat, index, rest, previousSpot, previousPlatform } of states) {
     const restStop = rest ? route.findIndex((stop) => stop.platform === previousPlatform) : -1;
-    cat.stop = restStop >= 0 ? restStop : Math.round(index * (route.length - 1) / (cats.length - 1));
+    cat.stop = restStop >= 0 ? restStop : Math.round(index * (route.length - 1) / Math.max(1, cats.length - 1));
     if (rest && !reducedMotion.matches) {
       const preferred = route[cat.stop];
       const options = [preferred, ...route.filter((stop) => stop !== preferred)];
@@ -268,6 +298,6 @@ layer.hidden = false;
 prepareSprites();
 const layoutObserver = new ResizeObserver(updateRoute);
 for (const platform of platforms) layoutObserver.observe(platform);
-layoutObserver.observe(document.querySelector(".category-home__shell"));
+layoutObserver.observe(layer.parentElement);
 window.addEventListener("resize", updateRoute);
 reducedMotion.addEventListener("change", prepareSprites);
