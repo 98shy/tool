@@ -341,7 +341,6 @@ button { color: inherit; }
 }
 .hero h1 { margin: 0; }
 .hero__brand img { display: block; width: 100%; max-width: 650px; height: auto; margin-inline: auto; }
-.hero__brand p { margin: 10px 0 0; color: #685640; font-size: 13px; text-align: center; }
 .hero__dashboard { min-width: 0; }
 
 .record-card {
