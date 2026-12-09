@@ -360,7 +360,6 @@ function renderRecord() {
   ui.recordControls.querySelector('[data-record="win"][data-delta="-1"]').disabled = wins === 0;
   ui.recordControls.querySelector('[data-record="loss"][data-delta="-1"]').disabled = losses === 0;
   ui.stakeControls.querySelector('[data-stake-delta="-100"]').disabled = stake < 100;
-  ui.stakeControls.querySelector('[data-stake-delta="-1000"]').disabled = stake < 1000;
 }
 
 function resultLabel(result) {
