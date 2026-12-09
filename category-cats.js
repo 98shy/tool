@@ -30,6 +30,7 @@ const cats = [...layer.querySelectorAll("[data-cat]")].map((node) => {
       sleep: `${base}-deep-sleep.png`,
       jump: `${base}-jump.png`,
       pet: `${base}-pet.png`,
+      sit: `${base}-pet.png`,
       still: `${base}-still.png`,
     },
   };
@@ -223,7 +224,7 @@ function advance(now) {
       const sleepTime = minSleepTime + Math.random() * (maxSleepTime - minSleepTime);
       move(cat, "sleep", x, y, sleepTime, "walk", now);
     } else if (after === "pause") {
-      move(cat, "still", x, y, 1500 + Math.random() * 2500, "walk", now);
+      move(cat, "sit", x, y, 1500 + Math.random() * 2500, "walk", now);
     } else if (after === "walk") {
       if (landTitle && route[cat.stop].platform === landToolbar) roamAboveSearch(cat, now);
       else walkToEdge(cat, now);

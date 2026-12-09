@@ -237,6 +237,10 @@ button { color: inherit; }
   background-size: 400% 100%;
   background-position: var(--sprite-frame, 0%) center;
 }
+.category-cat[data-action="sit"] {
+  background-size: 400% 100%;
+  background-position: left center;
+}
 .category-card h2 { margin: 0; font-size: clamp(22px, 3vw, 32px); line-height: 1.2; letter-spacing: -.04em; }
 .category-card p { margin: 0; color: #f1dcc0; font-size: 14px; }
 .category-card ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
