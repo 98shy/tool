@@ -11,8 +11,8 @@ const restPositions = [0, .25, .5, .75, 1];
 const walkSpeed = landTitle ? 23 : 32;
 const minNapTime = 7000;
 const maxNapTime = 14000;
-const minSleepTime = 45000;
-const maxSleepTime = 90000;
+const minSleepTime = landTitle ? 180000 : 45000;
+const maxSleepTime = landTitle ? 300000 : 90000;
 const petFrameTime = 250;
 const petDuration = 4 * petFrameTime;
 let route = [];
@@ -113,8 +113,44 @@ function walkToEdge(cat, now) {
   walk(cat, walksRight ? stop.right : stop.left, "cross", now);
 }
 
+function roamAboveSearch(cat, now) {
+  const stop = route[cat.stop];
+  cat.restSpot = null;
+  if (cat.searchWalks === 0) {
+    cat.direction = -1;
+    walkToEdge(cat, now);
+    return;
+  }
+  cat.searchWalks--;
+
+  const choice = Math.random();
+  const nap = choice < .65 ? reserveRestSpot(cat, stop) : null;
+  if (nap) {
+    walk(cat, nap.x, "nap", now);
+    return;
+  }
+
+  const waypoints = restPositions.map((point) => stop.left + (stop.right - stop.left) * point)
+    .filter((x) => Math.abs(x - cat.x) >= 28);
+  const direction = Math.random() < .55 ? -cat.facing : cat.facing;
+  const ahead = waypoints.filter((x) => Math.sign(x - cat.x) === direction);
+  const options = ahead.length ? ahead : waypoints;
+  const x = options[Math.floor(Math.random() * options.length)] ?? (stop.left + stop.right) / 2;
+  walk(cat, x, choice < .85 ? "pause" : "walk", now);
+}
+
 function arrive(cat, now) {
   const stop = route[cat.stop];
+  if (landTitle) {
+    if (stop.platform === landToolbar) {
+      cat.searchWalks = 3 + Math.floor(Math.random() * 3);
+      roamAboveSearch(cat, now);
+    } else {
+      walkToEdge(cat, now);
+    }
+    return;
+  }
+
   const canTurn = cat.mayTurnEarly && cat.crossingsSinceTurn >= 2 &&
     cat.stop > 0 && cat.stop < route.length - 1;
   const turnsHere = canTurn && Math.random() < .45;
@@ -186,8 +222,12 @@ function advance(now) {
     } else if (after === "sleep") {
       const sleepTime = minSleepTime + Math.random() * (maxSleepTime - minSleepTime);
       move(cat, "sleep", x, y, sleepTime, "walk", now);
-    } else if (after === "walk") walkToEdge(cat, now);
-    else if (after === "arrive") arrive(cat, now);
+    } else if (after === "pause") {
+      move(cat, "still", x, y, 1500 + Math.random() * 2500, "walk", now);
+    } else if (after === "walk") {
+      if (landTitle && route[cat.stop].platform === landToolbar) roamAboveSearch(cat, now);
+      else walkToEdge(cat, now);
+    } else if (after === "arrive") arrive(cat, now);
     else cross(cat, now);
   }
   animationFrame = requestAnimationFrame(advance);
@@ -244,7 +284,8 @@ function updateRoute() {
   states.sort((a, b) => Number(!!b.rest) - Number(!!a.rest));
   for (const { cat, index, rest, previousSpot, previousPlatform } of states) {
     const restStop = rest ? route.findIndex((stop) => stop.platform === previousPlatform) : -1;
-    cat.stop = restStop >= 0 ? restStop : Math.round(index * (route.length - 1) / Math.max(1, cats.length - 1));
+    const firstStop = landTitle ? route.length - 1 : Math.round(index * (route.length - 1) / Math.max(1, cats.length - 1));
+    cat.stop = restStop >= 0 ? restStop : firstStop;
     if (rest && !reducedMotion.matches) {
       const preferred = route[cat.stop];
       const options = [preferred, ...route.filter((stop) => stop !== preferred)];
