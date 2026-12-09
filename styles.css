@@ -334,7 +334,7 @@ button { color: inherit; }
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(460px, 48%, 600px);
+  grid-template-columns: minmax(0, 1fr) clamp(450px, 46%, 560px);
   align-items: center;
   gap: clamp(22px, 4vw, 56px);
 }
@@ -382,12 +382,12 @@ button { color: inherit; }
 .score-control button:not(:disabled):active { transform: translateY(1px); }
 .score-control strong { text-align: center; font: 600 16px/1 "Oswald", sans-serif; }
 .record-action-button { width: 84px; min-height: 38px; padding: 7px 5px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 800; white-space: nowrap; }
-.settlement { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(16px, 2vw, 28px); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.settlement { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(12px, 1.5vw, 20px); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .settlement__stake span,
 .settlement__result span { display: block; margin-bottom: 3px; color: var(--muted); font-size: 10px; font-weight: 700; }
 .settlement__stake span { font-size: 12px; }
 .settlement__stake strong { font: 600 19px/1 "Oswald", sans-serif; }
-.stake-controls { display: grid; grid-template-columns: repeat(2, 54px); justify-content: center; gap: 8px; }
+.stake-controls { display: grid; grid-template-columns: repeat(2, 80px); justify-content: center; gap: 8px; }
 .stake-controls button { height: 30px; padding: 0 4px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 800; }
 .settlement__result { text-align: right; }
 .settlement__result strong { font: 600 24px/1 "Oswald", sans-serif; }
