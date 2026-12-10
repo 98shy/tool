@@ -8,8 +8,9 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preconnect" href="https://ddragon.leagueoflegends.com" />
-    <link rel="stylesheet" href="styles.css?v=137" />
-    <script src="history.js?v=13" defer></script>
+    <link rel="stylesheet" href="styles.css?v=138" />
+    <script src="champion-search.js?v=1" defer></script>
+    <script src="history.js?v=14" defer></script>
     <script type="module" src="category-cats.js?v=18"></script>
   </head>
   <body class="history-page">
@@ -75,23 +76,28 @@
         <div class="history-manage__fields">
           <label>날짜<input name="date" type="date" required /></label>
           <label>밸런스<input name="balance" type="text" maxlength="40" placeholder="밸런스를 입력하세요" /></label>
-          <label>승리<input name="wins" type="number" min="0" max="999" step="1" required /></label>
-          <label>패배<input name="losses" type="number" min="0" max="999" step="1" required /></label>
-          <label>판당 별풍선<input name="stake" type="number" min="0" max="10000000" step="1" required /></label>
+          <div class="history-manage__stake">
+            <span id="historyEditorStakeLabel">판당 별풍선</span>
+            <div class="history-manage__stepper" role="group" aria-labelledby="historyEditorStakeLabel">
+              <button type="button" class="mixer-button mixer-button--secondary" data-history-stake-delta="-100" aria-label="판당 별풍선 100개 줄이기">−</button>
+              <output id="historyEditorStake" aria-labelledby="historyEditorStakeLabel">100개</output>
+              <button type="button" class="mixer-button mixer-button--secondary" data-history-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+</button>
+            </div>
+          </div>
           <div class="history-manage__settlement">최종 결산 <output id="historyEditorSettlement">0개</output></div>
         </div>
         <div class="history-manage__champions">
+          <output id="historyEditorScore" class="history-manage__score" aria-label="승패 전적">0승 0패</output>
+          <p id="historyEditorUnassigned" hidden></p>
           <label for="historyChampionInput">사용 챔피언</label>
           <div class="history-manage__picker">
-            <input id="historyChampionInput" type="search" list="historyChampionOptions" placeholder="챔피언 이름 검색" autocomplete="off" />
-            <datalist id="historyChampionOptions"></datalist>
+            <input id="historyChampionInput" type="search" placeholder="챔피언 이름 검색" autocomplete="off" />
             <select id="historyChampionResult" aria-label="챔피언 경기 결과">
               <option value="win">승리</option>
               <option value="loss">패배</option>
-              <option value="">미기록</option>
             </select>
-            <button id="historyChampionAdd" class="mixer-button mixer-button--secondary" type="button">추가</button>
           </div>
+          <div id="historyChampionResults" class="history-manage__results" role="group" aria-label="챔피언 검색 결과" hidden></div>
           <ul id="historyEditorChampions" class="history-manage__picks" hidden></ul>
         </div>
         <div class="history-manage__actions">

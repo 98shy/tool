@@ -1,6 +1,7 @@
 const DDRAGON_ROOT = "https://ddragon.leagueoflegends.com";
 const FALLBACK_VERSION = "16.18.1";
 const RECORDS_ENDPOINT = "https://tool-land-records.lol-champion-tracker.workers.dev";
+const MAX_STAKE = 10_000_000;
 const LAND_RECORDS_STORAGE_KEY = "lol-champion-tracker:land-records-v1";
 
 const ui = {
@@ -15,6 +16,7 @@ const ui = {
 
 let ddragonVersion = FALLBACK_VERSION;
 let championData = new Map();
+let championDataLoaded = false;
 let sharedRecords = null;
 let refreshSequence = 0;
 
@@ -72,7 +74,7 @@ function createChampionPortrait(id) {
   const champion = championData.get(id);
   const image = document.createElement("img");
   image.src = `${DDRAGON_ROOT}/cdn/${ddragonVersion}/img/champion/${champion?.image.full ?? `${id}.png`}`;
-  image.alt = champion?.name ?? id;
+  image.alt = champion?.name ?? "챔피언 이름 미상";
   image.title = image.alt;
   image.width = 36;
   image.height = 36;
@@ -347,7 +349,8 @@ async function loadChampionData() {
     const championsResponse = await fetch(`${DDRAGON_ROOT}/cdn/${ddragonVersion}/data/ko_KR/champion.json`);
     if (!championsResponse.ok) return;
     const payload = await championsResponse.json();
-    championData = new Map(Object.values(payload.data).map((champion) => [champion.id, champion]));
+    const champions = Object.values(payload.data).sort((a, b) => a.name.localeCompare(b.name, "ko-KR"));
+    championData = new Map(champions.map((champion) => [champion.id, champion]));
   } catch {
     // 네트워크가 끊겨도 저장된 챔피언 ID를 사용해 기록을 표시합니다.
   }
@@ -393,8 +396,10 @@ const passwordInput = document.querySelector("#historyPassword");
 const editor = document.querySelector("#historyEditorForm");
 const deleteForm = document.querySelector("#historyDeleteForm");
 const manageStatus = document.querySelector("#historyManageStatus");
+const stakeButtons = editor.querySelectorAll("[data-history-stake-delta]");
+const stakeOutput = document.querySelector("#historyEditorStake");
 const championInput = document.querySelector("#historyChampionInput");
-const championOptions = document.querySelector("#historyChampionOptions");
+const championResults = document.querySelector("#historyChampionResults");
 const championResult = document.querySelector("#historyChampionResult");
 const championPicks = document.querySelector("#historyEditorChampions");
 const importButton = document.querySelector("#historyImport");
@@ -402,6 +407,9 @@ let managing = false;
 let operation;
 let credential;
 let editingChampions = [];
+let unassignedWins = 0;
+let unassignedLosses = 0;
+let editingStake = 100;
 
 function openManage(action, record) {
   if (dialog.open) return;
@@ -417,6 +425,7 @@ function openManage(action, record) {
 function setBusy(value) {
   managing = value;
   for (const button of dialog.querySelectorAll("button")) button.disabled = value;
+  if (!value && dialog.open && !editor.hidden) renderEditorTotals();
 }
 
 async function requestManage(path, payload) {
@@ -428,7 +437,7 @@ async function requestManage(path, payload) {
   });
   if (!response.ok) {
     const messages = {
-      400: "날짜와 전적 숫자, 챔피언의 승패를 확인해 주세요.",
+      400: "날짜, 판당 별풍선과 챔피언 기록을 확인해 주세요.",
       401: "비밀번호가 올바르지 않습니다.",
       409: "다른 곳에서 전적이 변경됐습니다. 페이지를 새로고침해 주세요.",
       429: "입력 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
@@ -439,21 +448,33 @@ async function requestManage(path, payload) {
   return response;
 }
 
-function refreshChampionOptions() {
-  const options = [...championData.values()].map(({ id, name }) => {
-    const option = document.createElement("option");
-    option.value = name;
-    option.label = id;
-    return option;
-  });
-  championOptions.replaceChildren(...options);
+function renderChampionResults() {
+  const query = normalizeSearchText(championInput.value);
+  championResults.replaceChildren();
+  championResults.hidden = !query;
+  if (!query) return;
+
+  const matches = [...championData.values()].filter((champion) => matchesChampionSearch(champion, query));
+  if (!matches.length) {
+    championResults.textContent = !championDataLoaded ? "챔피언 목록을 불러오는 중입니다."
+      : championData.size ? "검색 결과가 없습니다." : "챔피언 목록을 불러오지 못했습니다.";
+    return;
+  }
+  for (const { id, name } of matches) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mixer-button mixer-button--secondary";
+    button.dataset.champion = id;
+    button.textContent = name;
+    championResults.append(button);
+  }
 }
 
 function renderChampionPicks() {
   championPicks.hidden = !editingChampions.length;
   championPicks.replaceChildren(...editingChampions.map(({ id, result }, index) => {
     const item = document.createElement("li");
-    const name = championData.get(id)?.name ?? id;
+    const name = championData.get(id)?.name ?? "챔피언 이름 미상";
     const resultLabel = { win: "승", loss: "패" }[result];
     const button = document.createElement("button");
     button.type = "button";
@@ -463,45 +484,70 @@ function renderChampionPicks() {
     button.addEventListener("click", () => {
       editingChampions.splice(index, 1);
       renderChampionPicks();
+      renderEditorTotals();
     });
     item.append(button);
     return item;
   }));
 }
 
-function addEditorChampion() {
-  const normalize = (name) => name.toLowerCase().replace(/\s+/g, "");
-  const key = normalize(championInput.value);
-  const champion = [...championData.values()].find(({ id, name }) => normalize(id) === key || normalize(name) === key);
-  const id = champion?.id ?? editingChampions.find((entry) => normalize(entry.id) === key)?.id;
-  if (!id) {
-    championInput.setCustomValidity("목록에서 챔피언을 선택해 주세요.");
-    championInput.reportValidity();
+function addEditorChampion(button) {
+  if (!button || managing) return;
+  if (editingChampions.length >= 300) {
+    manageStatus.textContent = "전적 하나에 챔피언을 최대 300개까지 추가할 수 있습니다.";
     return;
   }
-  editingChampions.push({ id, result: championResult.value || null });
+  editingChampions.push({ id: button.dataset.champion, result: championResult.value });
   championInput.value = "";
+  championInput.setCustomValidity("");
+  manageStatus.textContent = "";
+  renderChampionResults();
   renderChampionPicks();
+  renderEditorTotals();
   championInput.focus();
 }
 
-function editorSettlement() {
-  const { wins, losses, stake } = editor.elements;
+function countChampionResults() {
+  return {
+    wins: editingChampions.filter(({ result }) => result === "win").length,
+    losses: editingChampions.filter(({ result }) => result === "loss").length,
+  };
+}
+
+function editorScore() {
+  const { wins, losses } = countChampionResults();
+  return { wins: wins + unassignedWins, losses: losses + unassignedLosses };
+}
+
+function renderEditorTotals() {
+  const { wins, losses } = editorScore();
+  stakeOutput.textContent = `${editingStake.toLocaleString("ko-KR")}개`;
+  for (const button of stakeButtons) {
+    const delta = Number(button.dataset.historyStakeDelta);
+    button.disabled = managing || (delta < 0 ? editingStake === 0 : editingStake === MAX_STAKE);
+  }
+  document.querySelector("#historyEditorScore").textContent = `${wins}승 ${losses}패`;
   document.querySelector("#historyEditorSettlement").textContent =
-    formatSettlement((Number(wins.value) - Number(losses.value)) * Number(stake.value));
+    formatSettlement((wins - losses) * editingStake);
 }
 
 function openEditor(record) {
   editor.elements.date.value = record ? selectedDate(record) : localRecordDate();
   editor.elements.balance.value = record ? getBalance(record) : "";
-  editor.elements.wins.value = record?.wins ?? 0;
-  editor.elements.losses.value = record?.losses ?? 0;
-  editor.elements.stake.value = record?.stake ?? 100;
+  editingStake = record?.stake ?? 100;
   championInput.value = "";
   championInput.setCustomValidity("");
+  championResult.value = "win";
   editingChampions = record ? normalizedChampions(record) : [];
+  const { wins, losses } = countChampionResults();
+  unassignedWins = Math.max(0, (record?.wins ?? 0) - wins);
+  unassignedLosses = Math.max(0, (record?.losses ?? 0) - losses);
+  const unassigned = document.querySelector("#historyEditorUnassigned");
+  unassigned.hidden = unassignedWins + unassignedLosses === 0;
+  unassigned.textContent = `기존 전적에 저장된 챔피언 미선택 경기 ${unassignedWins}승 ${unassignedLosses}패 포함`;
+  renderChampionResults();
   renderChampionPicks();
-  editorSettlement();
+  renderEditorTotals();
   importButton.hidden = !!record || !readLandRecords().length;
   editor.hidden = false;
   editor.elements.date.focus();
@@ -571,14 +617,22 @@ passwordForm.addEventListener("submit", async (event) => {
   }
 });
 
-editor.addEventListener("input", editorSettlement);
-championInput.addEventListener("input", () => championInput.setCustomValidity(""));
+for (const button of stakeButtons) {
+  button.addEventListener("click", () => {
+    editingStake = Math.min(MAX_STAKE, Math.max(0, editingStake + Number(button.dataset.historyStakeDelta)));
+    renderEditorTotals();
+  });
+}
+championInput.addEventListener("input", () => {
+  championInput.setCustomValidity("");
+  renderChampionResults();
+});
 championInput.addEventListener("keydown", (event) => {
   if (event.key !== "Enter" || event.isComposing) return;
   event.preventDefault();
-  addEditorChampion();
+  addEditorChampion(championResults.querySelector("button"));
 });
-document.querySelector("#historyChampionAdd").addEventListener("click", addEditorChampion);
+championResults.addEventListener("click", (event) => addEditorChampion(event.target.closest("button")));
 editor.addEventListener("submit", (event) => {
   event.preventDefault();
   if (championInput.value.trim()) {
@@ -589,12 +643,11 @@ editor.addEventListener("submit", (event) => {
   const data = new FormData(editor);
   const record = {
     date: data.get("date"), balance: data.get("balance").trim(),
-    wins: Number(data.get("wins")), losses: Number(data.get("losses")), stake: Number(data.get("stake")),
+    ...editorScore(), stake: editingStake,
     champions: editingChampions,
   };
-  if (editingChampions.filter(({ result }) => result === "win").length > record.wins ||
-      editingChampions.filter(({ result }) => result === "loss").length > record.losses) {
-    manageStatus.textContent = "챔피언에 지정한 승패 수가 전체 승패 수를 넘었습니다.";
+  if (operation.action === "add" && record.wins + record.losses === 0) {
+    manageStatus.textContent = "사용 챔피언과 경기 결과를 한 경기 이상 추가해 주세요.";
     return;
   }
   saveManaged({ action: operation.action, id: operation.id, updatedAt: operation.record?.updatedAt, record });
@@ -647,6 +700,8 @@ window.addEventListener("focus", refreshHistory);
 renderHistory();
 refreshHistory();
 loadChampionData().then(() => {
-  refreshChampionOptions();
+  championDataLoaded = true;
+  renderChampionResults();
+  renderChampionPicks();
   renderHistory();
 });
