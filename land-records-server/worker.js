@@ -1,0 +1,139 @@
+const encoder = new TextEncoder();
+const recordId = (value) => typeof value === "string" && /^[a-z0-9-]{1,80}$/i.test(value);
+const championId = /^[a-z][a-z0-9]{0,39}$/i;
+
+async function readBody(request) {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > 256_000) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  try {
+    return JSON.parse(text + decoder.decode());
+  } catch {
+    return null;
+  }
+}
+
+function normalizeRecord(value) {
+  if (!value || typeof value.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)) return null;
+  const date = new Date(value.date);
+  if (!Number.isFinite(date.valueOf()) || date.toISOString().slice(0, 10) !== value.date) return null;
+  const { wins, losses, stake, champions, balance = "" } = value;
+  if (!Number.isSafeInteger(wins) || wins < 0 || wins > 999 ||
+      !Number.isSafeInteger(losses) || losses < 0 || losses > 999 ||
+      !Number.isSafeInteger(stake) || stake < 0 || stake > 10_000_000 ||
+      typeof balance !== "string" || balance.length > 40 || !Array.isArray(champions) || champions.length > 300 ||
+      !champions.every((entry) => typeof entry?.id === "string" && championId.test(entry.id) &&
+        [null, "win", "loss"].includes(entry.result))) return null;
+  if (champions.filter(({ result }) => result === "win").length > wins ||
+      champions.filter(({ result }) => result === "loss").length > losses) return null;
+
+  return {
+    date: value.date,
+    wins, losses, stake, balance: balance.trim(),
+    settlement: (wins - losses) * stake,
+    champions: champions.map(({ id, result }) => ({ id, result })),
+  };
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    const { method } = request;
+    const publicRead = method === "GET" && pathname === "/records";
+    const origin = request.headers.get("Origin");
+    const headers = {
+      "Access-Control-Allow-Origin": publicRead ? "*" : env.SITE_ORIGIN,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Cache-Control": "no-store",
+      "Vary": "Origin",
+    };
+    const empty = (status) => new Response(null, { status, headers });
+
+    if (publicRead) {
+      const database = env.LAND_RECORDS.get(env.LAND_RECORDS.idFromName("land-records"));
+      const reply = await database.fetch("https://records.internal/records");
+      return new Response(reply.body, { status: reply.status, headers: { ...headers, "Content-Type": "application/json" } });
+    }
+    if (origin !== env.SITE_ORIGIN) return empty(403);
+    if (!["/authorize", "/records"].includes(pathname)) return empty(404);
+    if (method === "OPTIONS") return empty(204);
+    if (method !== "POST") return empty(405);
+    if (!env.LAND_RECORDS_PASSWORD) return empty(503);
+
+    const key = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (!(await env.LAND_ATTEMPTS.limit({ key })).success) {
+      return new Response(null, { status: 429, headers: { ...headers, "Retry-After": "60" } });
+    }
+    const payload = await readBody(request);
+    const password = typeof payload?.password === "string" ? encoder.encode(payload.password) : new Uint8Array();
+    const expected = encoder.encode(env.LAND_RECORDS_PASSWORD);
+    if (password.byteLength !== expected.byteLength || !crypto.subtle.timingSafeEqual(password, expected)) return empty(401);
+    if (pathname === "/authorize") return empty(204);
+
+    const { action, id, updatedAt } = payload;
+    let body;
+    if (action === "import") {
+      const records = payload.records;
+      if (!Array.isArray(records) || records.length < 1 || records.length > 100) return empty(400);
+      const normalized = records.map((entry) => ({ id: entry?.id, record: normalizeRecord(entry?.record) }));
+      if (normalized.some((item) => !recordId(item.id) || !item.record)) return empty(400);
+      body = { action, records: normalized };
+    } else {
+      if (!["add", "edit", "delete"].includes(action) || !recordId(id)) return empty(400);
+      if (action !== "add" && !Number.isSafeInteger(updatedAt)) return empty(400);
+      const record = action === "delete" ? null : normalizeRecord(payload.record);
+      if (action !== "delete" && !record) return empty(400);
+      body = { action, id, updatedAt, record };
+    }
+
+    const database = env.LAND_RECORDS.get(env.LAND_RECORDS.idFromName("land-records"));
+    const reply = await database.fetch("https://records.internal/records", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return new Response(reply.body, { status: reply.status, headers: { ...headers, "Content-Type": "application/json" } });
+  },
+};
+
+export class LandRecords {
+  constructor(state) {
+    this.storage = state.storage;
+    this.sql = state.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS land_records (id TEXT PRIMARY KEY, date TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, data TEXT NOT NULL)");
+  }
+
+  async fetch(request) {
+    if (request.method === "POST") {
+      const { action, id, updatedAt, record, records } = await request.json();
+      const now = Date.now();
+      if (action === "delete") {
+        if (!this.sql.exec("DELETE FROM land_records WHERE id = ? AND updated_at = ?", id, updatedAt).rowsWritten) return new Response(null, { status: 409 });
+      } else if (action === "edit") {
+        if (!this.sql.exec("UPDATE land_records SET date = ?, updated_at = max(?, updated_at + 1), data = ? WHERE id = ? AND updated_at = ?",
+          record.date, now, JSON.stringify(record), id, updatedAt).rowsWritten) return new Response(null, { status: 409 });
+      } else {
+        this.storage.transactionSync(() => {
+          for (const entry of records ?? [{ id, record }]) {
+            this.sql.exec("INSERT OR IGNORE INTO land_records (id, date, created_at, updated_at, data) VALUES (?, ?, ?, ?, ?)",
+              entry.id, entry.record.date, now, now, JSON.stringify(entry.record));
+          }
+        });
+      }
+    }
+    return Response.json(this.sql.exec("SELECT id, created_at, updated_at, data FROM land_records ORDER BY date DESC, created_at DESC, id").toArray()
+      .map(({ id, created_at, updated_at, data }) => ({ ...JSON.parse(data), id, createdAt: created_at, updatedAt: updated_at })));
+  }
+}

@@ -2,7 +2,7 @@ const layer = document.querySelector(".category-cats");
 const landTitle = document.querySelector("[data-cat-title]");
 const landToolbar = document.querySelector("[data-cat-toolbar]");
 const recordPlatform = document.querySelector("[data-cat-record]");
-const recordReturn = !landTitle && recordPlatform?.parentElement.querySelector(".main-return a");
+const recordReturn = !landTitle && recordPlatform?.parentElement.querySelector(".main-return :is(a, button)");
 const roamingPlatform = landToolbar ?? recordPlatform;
 const platforms = landTitle
   ? [landTitle, landToolbar, recordPlatform]

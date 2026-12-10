@@ -1,5 +1,6 @@
 const DDRAGON_ROOT = "https://ddragon.leagueoflegends.com";
 const FALLBACK_VERSION = "16.18.1";
+const RECORDS_ENDPOINT = "https://tool-land-records.lol-champion-tracker.workers.dev";
 const LAND_RECORDS_STORAGE_KEY = "lol-champion-tracker:land-records-v1";
 
 const ui = {
@@ -9,10 +10,13 @@ const ui = {
   championStats: document.querySelector("#historyChampionStats"),
   championStatsEmpty: document.querySelector("#historyChampionStatsEmpty"),
   updatedAt: document.querySelector("#historyUpdatedAt"),
+  loadStatus: document.querySelector("#historyLoadStatus"),
 };
 
 let ddragonVersion = FALLBACK_VERSION;
 let championData = new Map();
+let sharedRecords = null;
+let refreshSequence = 0;
 
 function readLandRecords() {
   try {
@@ -24,27 +28,15 @@ function readLandRecords() {
   }
 }
 
-function writeLandRecords(records) {
-  try {
-    localStorage.setItem(LAND_RECORDS_STORAGE_KEY, JSON.stringify(records));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function recordKey(record) {
   return `${String(record.id ?? "record")}:${String(record.createdAt)}`;
 }
 
-function displayDate(timestamp) {
-  const date = new Date(Number(timestamp));
+function displayDate(record) {
+  const date = new Date(`${selectedDate(record)}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return "날짜 미상";
   const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
-  const period = date.getHours() < 12 ? "오전" : "오후";
-  const hour = String(date.getHours() % 12 || 12).padStart(2, "0");
-  const minute = String(date.getMinutes()).padStart(2, "0");
-  return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일 (${weekdays[date.getDay()]})\n${period} ${hour}:${minute}`;
+  return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 (${weekdays[date.getUTCDay()]})`;
 }
 
 function formatSettlement(value) {
@@ -125,22 +117,12 @@ function renderChampionStats(records) {
   });
   ui.championStats.replaceChildren(...items);
   ui.championStats.hidden = !items.length;
-  ui.championStatsEmpty.hidden = !!items.length;
+  ui.championStatsEmpty.hidden = sharedRecords === null || !!items.length;
 }
 
 function getBalance(record) {
   if (typeof record.balance === "string") return record.balance;
   return typeof record.opponent === "string" ? record.opponent : "";
-}
-
-function createBalanceInput(value = "") {
-  const input = document.createElement("input");
-  input.type = "text";
-  input.maxLength = 40;
-  input.placeholder = "밸런스를 입력하세요";
-  input.value = value;
-  input.setAttribute("aria-label", "밸런스 입력");
-  return input;
 }
 
 function createBalanceText(value) {
@@ -187,7 +169,7 @@ function renderBalanceSummary(records) {
     group.wins += wins;
     group.losses += losses;
     group.settlement += settlement;
-    group.records.push({ createdAt: record.createdAt, wins, losses, settlement, landResult });
+    group.records.push({ date: record.date, createdAt: record.createdAt, wins, losses, settlement, landResult });
   });
 
   const fragment = document.createDocumentFragment();
@@ -222,11 +204,11 @@ function renderBalanceSummary(records) {
     details.id = detailId;
     details.className = "history-summary__details";
     details.hidden = true;
-    group.records.slice().sort((a, b) => Number(b.createdAt) - Number(a.createdAt)).forEach((item) => {
+    group.records.slice().sort(compareRecordDates).forEach((item) => {
       const detail = document.createElement("div");
       detail.className = "history-summary__detail";
       const date = document.createElement("span");
-      date.textContent = displayDate(item.createdAt).replace("\n", " · ");
+      date.textContent = displayDate(item);
       const score = createTextValue(`${item.wins}승 ${item.losses}패`);
       const result = document.createElement("strong");
       result.className = `history-summary__result history-summary__result--${item.landResult}`;
@@ -261,10 +243,10 @@ ui.balanceSummary.addEventListener("click", (event) => {
 });
 
 function renderHistory() {
-  const records = readLandRecords();
+  const records = sharedRecords ?? [];
   const fragment = document.createDocumentFragment();
 
-  records.slice().sort((a, b) => Number(b.createdAt) - Number(a.createdAt)).forEach((record) => {
+  records.slice().sort(compareRecordDates).forEach((record) => {
     const wins = Math.max(0, Number.parseInt(record.wins, 10) || 0);
     const losses = Math.max(0, Number.parseInt(record.losses, 10) || 0);
     const stake = Math.max(0, Number.parseInt(record.stake, 10) || 0);
@@ -272,7 +254,7 @@ function renderHistory() {
     const settlement = Number.isFinite(storedSettlement) ? storedSettlement : (wins - losses) * stake;
     const row = document.createElement("article");
     row.className = "history-row";
-    row.dataset.recordId = recordKey(record);
+    row.dataset.recordId = record.id;
     const champions = document.createElement("div");
     champions.className = "history-champions";
 
@@ -310,32 +292,27 @@ function renderHistory() {
       ? "history-settlement is-positive"
       : settlement < 0 ? "history-settlement is-negative" : "history-settlement";
 
-    const savedBalance = getBalance(record);
     const balanceField = document.createElement("div");
     balanceField.className = "history-balance";
-    if (savedBalance) {
-      balanceField.append(createBalanceText(savedBalance));
-    } else {
-      balanceField.append(createBalanceInput());
-    }
+    balanceField.append(createBalanceText(getBalance(record) || "미입력"));
 
     const actions = document.createElement("div");
     actions.className = "history-actions";
     const balanceButton = document.createElement("button");
     balanceButton.type = "button";
     balanceButton.className = "history-balance-action";
-    balanceButton.dataset.action = savedBalance ? "edit-balance" : "save-balance";
-    balanceButton.textContent = savedBalance ? "수정" : "저장";
+    balanceButton.dataset.action = "edit";
+    balanceButton.textContent = "수정";
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "history-delete";
-    deleteButton.dataset.action = "delete-record";
+    deleteButton.dataset.action = "delete";
     deleteButton.textContent = "삭제";
     actions.append(balanceButton, deleteButton);
 
     row.append(
-      createCell("날짜", createTextValue(displayDate(record.createdAt), "history-date")),
+      createCell("날짜", createTextValue(displayDate(record), "history-date")),
       createCell("밸런스", balanceField),
       createCell("승패 전적", createTextValue(`${wins}승 ${losses}패`, "history-record-score")),
       createCell("사용 챔피언", champions),
@@ -346,61 +323,18 @@ function renderHistory() {
   });
 
   ui.list.replaceChildren(fragment);
-  ui.empty.hidden = records.length !== 0;
-  renderBalanceSummary(records);
+  ui.empty.hidden = sharedRecords === null || records.length !== 0;
+  if (sharedRecords) renderBalanceSummary(records);
   renderChampionStats(records);
   renderLatestSavedAt(records);
 }
-
-ui.list.addEventListener("input", (event) => {
-  if (event.target.matches(".history-balance input")) event.target.setCustomValidity("");
-});
 
 ui.list.addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (!button) return;
   const row = button.closest(".history-row");
-  const records = readLandRecords();
-  const recordIndex = records.findIndex((record) => recordKey(record) === row?.dataset.recordId);
-  if (recordIndex < 0) return;
-
-  if (button.dataset.action === "save-balance") {
-    const input = row.querySelector(".history-balance input");
-    const balance = input.value.trim();
-    if (!balance) {
-      input.setCustomValidity("밸런스를 입력해 주세요.");
-      input.reportValidity();
-      return;
-    }
-    records[recordIndex].balance = balance;
-    records[recordIndex].updatedAt = Date.now();
-    delete records[recordIndex].opponent;
-    if (!writeLandRecords(records)) return window.alert("브라우저 저장 공간을 확인해 주세요.");
-    row.querySelector(".history-balance").replaceChildren(createBalanceText(balance));
-    button.dataset.action = "edit-balance";
-    button.textContent = "수정";
-    renderBalanceSummary(records);
-    renderLatestSavedAt(records);
-    return;
-  }
-
-  if (button.dataset.action === "edit-balance") {
-    const balanceField = row.querySelector(".history-balance");
-    const input = createBalanceInput(getBalance(records[recordIndex]));
-    balanceField.replaceChildren(input);
-    button.dataset.action = "save-balance";
-    button.textContent = "저장";
-    input.focus();
-    input.select();
-    return;
-  }
-
-  if (button.dataset.action === "delete-record") {
-    if (!window.confirm("이 전적 기록을 삭제할까요?")) return;
-    records.splice(recordIndex, 1);
-    if (!writeLandRecords(records)) return window.alert("브라우저 저장 공간을 확인해 주세요.");
-    renderHistory();
-  }
+  const record = sharedRecords?.find((item) => item.id === row?.dataset.recordId);
+  if (record) openManage(button.dataset.action, record);
 });
 
 async function loadChampionData() {
@@ -419,9 +353,300 @@ async function loadChampionData() {
   }
 }
 
-window.addEventListener("storage", (event) => {
-  if (event.key === LAND_RECORDS_STORAGE_KEY) renderHistory();
+function localRecordDate(timestamp = Date.now()) {
+  const date = new Date(Number(timestamp));
+  const digits = (part) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${digits(date.getMonth() + 1)}-${digits(date.getDate())}`;
+}
+
+function selectedDate(record) {
+  return record.date || localRecordDate(record.createdAt);
+}
+
+function compareRecordDates(a, b) {
+  return selectedDate(b).localeCompare(selectedDate(a)) || Number(b.createdAt) - Number(a.createdAt);
+}
+
+async function refreshHistory() {
+  if (managing) return;
+  const request = ++refreshSequence;
+  try {
+    const response = await fetch(`${RECORDS_ENDPOINT}/records`, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error("Could not read Land Records");
+    const records = await response.json();
+    if (!Array.isArray(records)) throw new Error("Invalid Land Records");
+    if (request !== refreshSequence) return;
+    sharedRecords = records;
+    ui.loadStatus.hidden = true;
+    renderHistory();
+  } catch {
+    if (request !== refreshSequence) return;
+    ui.loadStatus.textContent = "공유 전적을 불러오지 못했습니다. 페이지를 새로고침해 주세요.";
+    ui.loadStatus.hidden = false;
+  }
+}
+
+const dialog = document.querySelector("#historyManageDialog");
+const manageTitle = document.querySelector("#historyManageTitle");
+const passwordForm = document.querySelector("#historyPasswordForm");
+const passwordInput = document.querySelector("#historyPassword");
+const editor = document.querySelector("#historyEditorForm");
+const deleteForm = document.querySelector("#historyDeleteForm");
+const manageStatus = document.querySelector("#historyManageStatus");
+const championInput = document.querySelector("#historyChampionInput");
+const championOptions = document.querySelector("#historyChampionOptions");
+const championResult = document.querySelector("#historyChampionResult");
+const championPicks = document.querySelector("#historyEditorChampions");
+const importButton = document.querySelector("#historyImport");
+let managing = false;
+let operation;
+let credential;
+let editingChampions = [];
+
+function openManage(action, record) {
+  if (dialog.open) return;
+  operation = { action, record, id: record?.id ?? crypto.randomUUID() };
+  manageTitle.textContent = { add: "전적 추가", edit: "전적 수정", delete: "전적 삭제" }[action];
+  passwordForm.hidden = false;
+  editor.hidden = true;
+  deleteForm.hidden = true;
+  dialog.showModal();
+  passwordInput.focus();
+}
+
+function setBusy(value) {
+  managing = value;
+  for (const button of dialog.querySelectorAll("button")) button.disabled = value;
+}
+
+async function requestManage(path, payload) {
+  const response = await fetch(`${RECORDS_ENDPOINT}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    const messages = {
+      400: "날짜와 전적 숫자, 챔피언의 승패를 확인해 주세요.",
+      401: "비밀번호가 올바르지 않습니다.",
+      409: "다른 곳에서 전적이 변경됐습니다. 페이지를 새로고침해 주세요.",
+      429: "입력 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    };
+    manageStatus.textContent = messages[response.status] ?? "전적 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    return null;
+  }
+  return response;
+}
+
+function refreshChampionOptions() {
+  const options = [...championData.values()].map(({ id, name }) => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.label = id;
+    return option;
+  });
+  championOptions.replaceChildren(...options);
+}
+
+function renderChampionPicks() {
+  championPicks.hidden = !editingChampions.length;
+  championPicks.replaceChildren(...editingChampions.map(({ id, result }, index) => {
+    const item = document.createElement("li");
+    const name = championData.get(id)?.name ?? id;
+    const resultLabel = { win: "승", loss: "패" }[result];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mixer-button mixer-button--secondary";
+    button.textContent = `${name}${resultLabel ? ` · ${resultLabel}` : ""} ×`;
+    button.setAttribute("aria-label", `${name} 제거`);
+    button.addEventListener("click", () => {
+      editingChampions.splice(index, 1);
+      renderChampionPicks();
+    });
+    item.append(button);
+    return item;
+  }));
+}
+
+function addEditorChampion() {
+  const normalize = (name) => name.toLowerCase().replace(/\s+/g, "");
+  const key = normalize(championInput.value);
+  const champion = [...championData.values()].find(({ id, name }) => normalize(id) === key || normalize(name) === key);
+  const id = champion?.id ?? editingChampions.find((entry) => normalize(entry.id) === key)?.id;
+  if (!id) {
+    championInput.setCustomValidity("목록에서 챔피언을 선택해 주세요.");
+    championInput.reportValidity();
+    return;
+  }
+  editingChampions.push({ id, result: championResult.value || null });
+  championInput.value = "";
+  renderChampionPicks();
+  championInput.focus();
+}
+
+function editorSettlement() {
+  const { wins, losses, stake } = editor.elements;
+  document.querySelector("#historyEditorSettlement").textContent =
+    formatSettlement((Number(wins.value) - Number(losses.value)) * Number(stake.value));
+}
+
+function openEditor(record) {
+  editor.elements.date.value = record ? selectedDate(record) : localRecordDate();
+  editor.elements.balance.value = record ? getBalance(record) : "";
+  editor.elements.wins.value = record?.wins ?? 0;
+  editor.elements.losses.value = record?.losses ?? 0;
+  editor.elements.stake.value = record?.stake ?? 100;
+  championInput.value = "";
+  championInput.setCustomValidity("");
+  editingChampions = record ? normalizedChampions(record) : [];
+  renderChampionPicks();
+  editorSettlement();
+  importButton.hidden = !!record || !readLandRecords().length;
+  editor.hidden = false;
+  editor.elements.date.focus();
+}
+
+async function saveManaged(payload) {
+  if (managing || !credential) return;
+  manageStatus.textContent = "";
+  setBusy(true);
+  ++refreshSequence;
+  try {
+    const response = await requestManage("records", { password: credential, ...payload });
+    if (!response) return;
+    sharedRecords = await response.json();
+    ui.loadStatus.hidden = true;
+    renderHistory();
+    closeManage();
+  } catch {
+    manageStatus.textContent = "전적을 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  } finally {
+    setBusy(false);
+  }
+}
+
+document.querySelector("#historyAdd").addEventListener("click", () => openManage("add"));
+for (const button of dialog.querySelectorAll("[data-close-history]")) {
+  button.addEventListener("click", closeManage);
+}
+dialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  if (!managing) closeManage();
 });
 
+function closeManage() {
+  passwordForm.reset();
+  editor.reset();
+  manageStatus.textContent = "";
+  credential = null;
+  operation = null;
+  dialog.close();
+}
+
+passwordForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (managing) return;
+  manageStatus.textContent = "";
+  const password = passwordInput.value;
+  setBusy(true);
+  try {
+    if (!await requestManage("authorize", { password })) {
+      passwordInput.select();
+      return;
+    }
+    credential = password;
+    passwordForm.reset();
+    passwordForm.hidden = true;
+    if (operation.action === "delete") {
+      deleteForm.hidden = false;
+      deleteForm.querySelector("[data-close-history]").focus();
+    } else {
+      openEditor(operation.record);
+    }
+  } catch {
+    manageStatus.textContent = "비밀번호를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  } finally {
+    setBusy(false);
+  }
+});
+
+editor.addEventListener("input", editorSettlement);
+championInput.addEventListener("input", () => championInput.setCustomValidity(""));
+championInput.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  addEditorChampion();
+});
+document.querySelector("#historyChampionAdd").addEventListener("click", addEditorChampion);
+editor.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (championInput.value.trim()) {
+    championInput.setCustomValidity("입력한 챔피언을 추가하거나 입력칸을 비워 주세요.");
+    championInput.reportValidity();
+    return;
+  }
+  const data = new FormData(editor);
+  const record = {
+    date: data.get("date"), balance: data.get("balance").trim(),
+    wins: Number(data.get("wins")), losses: Number(data.get("losses")), stake: Number(data.get("stake")),
+    champions: editingChampions,
+  };
+  if (editingChampions.filter(({ result }) => result === "win").length > record.wins ||
+      editingChampions.filter(({ result }) => result === "loss").length > record.losses) {
+    manageStatus.textContent = "챔피언에 지정한 승패 수가 전체 승패 수를 넘었습니다.";
+    return;
+  }
+  saveManaged({ action: operation.action, id: operation.id, updatedAt: operation.record?.updatedAt, record });
+});
+
+deleteForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveManaged({ action: "delete", id: operation.id, updatedAt: operation.record.updatedAt });
+});
+
+importButton.addEventListener("click", async () => {
+  if (!window.confirm("이 브라우저에 저장된 기존 전적을 공개 목록에 추가할까요?")) return;
+  const priorRecords = readLandRecords();
+  if (!priorRecords.length || managing) return;
+  manageStatus.textContent = "";
+  setBusy(true);
+  ++refreshSequence;
+  try {
+    const encoder = new TextEncoder();
+    const records = await Promise.all(priorRecords.map(async (record) => {
+      const digest = await crypto.subtle.digest("SHA-256", encoder.encode(recordKey(record)));
+      return {
+        id: "legacy-" + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+        record: {
+          date: selectedDate(record),
+          balance: getBalance(record).trim().slice(0, 40),
+          wins: Number(record.wins) || 0, losses: Number(record.losses) || 0, stake: Number(record.stake) || 0,
+          champions: normalizedChampions(record).map(({ id, result }) => ({
+            id, result: result === "win" || result === "loss" ? result : null,
+          })),
+        },
+      };
+    }));
+    for (let index = 0; index < records.length; index += 50) {
+      const response = await requestManage("records", { action: "import", password: credential, records: records.slice(index, index + 50) });
+      if (!response) return;
+      sharedRecords = await response.json();
+      renderHistory();
+    }
+    ui.loadStatus.hidden = true;
+    closeManage();
+  } catch {
+    manageStatus.textContent = "기존 전적을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  } finally {
+    setBusy(false);
+  }
+});
+
+window.addEventListener("focus", refreshHistory);
 renderHistory();
-loadChampionData().then(renderHistory);
+refreshHistory();
+loadChampionData().then(() => {
+  refreshChampionOptions();
+  renderHistory();
+});

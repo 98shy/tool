@@ -56,7 +56,6 @@ const ui = {
   winRate: document.querySelector("#winRate"),
   recordControls: document.querySelector(".record-card__controls"),
   recordReset: document.querySelector("#recordResetButton"),
-  recordSave: document.querySelector("#recordSaveButton"),
   stakeCount: document.querySelector("#stakeCount"),
   stakeControls: document.querySelector("#stakeControls"),
   settlementResult: document.querySelector("#settlementResult"),
@@ -312,7 +311,7 @@ function saveCurrentLandRecord() {
   try {
     localStorage.setItem(LAND_RECORDS_STORAGE_KEY, JSON.stringify(records));
     clearCurrentSession({ clearLineup: true });
-    showToast("랜드 전적에 저장하고 현재 기록을 초기화했습니다.");
+    showToast("이 브라우저에 기록을 저장하고 현재 전적을 초기화했습니다.");
   } catch {
     showToast("브라우저 저장 공간을 확인해 주세요.");
   }
@@ -1053,8 +1052,6 @@ ui.recordReset.addEventListener("click", () => {
   clearCurrentSession();
   showToast("전적과 챔피언 기록을 초기화했습니다.");
 });
-
-ui.recordSave.addEventListener("click", saveCurrentLandRecord);
 
 function cancelChampionReplacement() {
   if (state.replacingMatchId) {

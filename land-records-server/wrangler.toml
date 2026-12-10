@@ -1,0 +1,22 @@
+name = "tool-land-records"
+main = "worker.js"
+compatibility_date = "2026-11-26"
+
+[vars]
+SITE_ORIGIN = "https://98shy.github.io"
+
+[[durable_objects.bindings]]
+name = "LAND_RECORDS"
+class_name = "LandRecords"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LandRecords"]
+
+[[ratelimits]]
+name = "LAND_ATTEMPTS"
+namespace_id = "9307"
+
+[ratelimits.simple]
+limit = 20
+period = 60
