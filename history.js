@@ -7,6 +7,9 @@ const LAND_RECORDS_STORAGE_KEY = "lol-champion-tracker:land-records-v1";
 const ui = {
   list: document.querySelector("#historyList"),
   empty: document.querySelector("#historyEmpty"),
+  emptyTitle: document.querySelector("#historyEmptyTitle"),
+  emptyGuide: document.querySelector("#historyEmptyGuide"),
+  month: document.querySelector("#historyMonth"),
   balanceSummary: document.querySelector("#historyBalanceSummary"),
   championStats: document.querySelector("#historyChampionStats"),
   championStatsToggle: document.querySelector("#historyChampionStatsToggle"),
@@ -98,7 +101,7 @@ function renderChampionStats(records) {
   }
 
   const ordered = [...stats.values()].sort((a, b) =>
-    b.games - a.games || (championData.get(a.id)?.name ?? String(a.id)).localeCompare(championData.get(b.id)?.name ?? String(b.id), "ko-KR"));
+    b.games - a.games || b.wins - a.wins || (championData.get(a.id)?.name ?? String(a.id)).localeCompare(championData.get(b.id)?.name ?? String(b.id), "ko-KR"));
   const items = ordered.map(({ id, games, wins, losses }) => {
     const item = document.createElement("li");
     item.className = "history-champion-stats__item";
@@ -267,11 +270,37 @@ ui.balanceSummary.addEventListener("click", (event) => {
   button.setAttribute("aria-expanded", String(willOpen));
 });
 
+function recordMonth(record) {
+  return selectedDate(record).slice(0, 7);
+}
+
+function renderMonthOptions(records) {
+  const selected = ui.month.value;
+  const months = new Set(records.map(recordMonth));
+  if (selected) months.add(selected);
+  const options = [...months].sort().reverse().map((month) => {
+    const [year, number] = month.split("-");
+    return new Option(`${year}년 ${Number(number)}월`, month);
+  });
+  ui.month.replaceChildren(new Option("전체 기간", ""), ...options);
+  ui.month.value = selected;
+  ui.month.disabled = !months.size;
+}
+
 function renderHistory() {
   const records = sharedRecords ?? [];
+  renderMonthOptions(records);
+  renderHistoryList(records);
+  if (sharedRecords) renderBalanceSummary(records);
+  renderChampionStats(records);
+}
+
+function renderHistoryList(records) {
+  const month = ui.month.value;
+  const visibleRecords = month ? records.filter((record) => recordMonth(record) === month) : records.slice();
   const fragment = document.createDocumentFragment();
 
-  records.slice().sort(compareRecordDates).forEach((record) => {
+  visibleRecords.sort(compareRecordDates).forEach((record) => {
     const wins = Math.max(0, Number.parseInt(record.wins, 10) || 0);
     const losses = Math.max(0, Number.parseInt(record.losses, 10) || 0);
     const stake = Math.max(0, Number.parseInt(record.stake, 10) || 0);
@@ -348,11 +377,17 @@ function renderHistory() {
   });
 
   ui.list.replaceChildren(fragment);
-  ui.empty.hidden = sharedRecords === null || records.length !== 0;
-  if (sharedRecords) renderBalanceSummary(records);
-  renderChampionStats(records);
-  renderLatestSavedAt(records);
+  ui.empty.hidden = sharedRecords === null || visibleRecords.length !== 0;
+  ui.emptyTitle.textContent = month ? "이 달에 저장된 랜드 전적이 없습니다." : "아직 저장된 랜드 전적이 없습니다.";
+  ui.emptyGuide.hidden = !!month;
+  renderLatestSavedAt(visibleRecords);
 }
+
+ui.month.addEventListener("change", () => {
+  const records = sharedRecords ?? [];
+  renderMonthOptions(records);
+  renderHistoryList(records);
+});
 
 ui.list.addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
