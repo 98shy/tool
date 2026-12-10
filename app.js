@@ -3,7 +3,6 @@ const FALLBACK_VERSION = "16.18.1";
 const STORAGE_KEY = "lol-champion-tracker:used-v1";
 const RECORD_STORAGE_KEY = "lol-champion-tracker:record-v1";
 const MATCH_STORAGE_KEY = "lol-champion-tracker:matches-v1";
-const LAND_RECORDS_STORAGE_KEY = "lol-champion-tracker:land-records-v1";
 const MIXER_STORAGE_KEY = "rongbaram-land:team-mixer-v1";
 const TEAM_EVENTS_STORAGE_KEY = "rongbaram-land:pending-team-events-v1";
 const compactRecord = document.querySelector("#mixerRecord");
@@ -135,15 +134,6 @@ function saveMatchState() {
   }
 }
 
-function readLandRecords() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LAND_RECORDS_STORAGE_KEY));
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-
 function readMixerMapping() {
   try {
     const saved = JSON.parse(localStorage.getItem(MIXER_STORAGE_KEY));
@@ -163,26 +153,6 @@ function isMixerHost(name) {
   return ["수힛", "수히"].includes(name.normalize("NFKC").replace(/\s+/g, ""));
 }
 
-function findMixerOpponent(pairs) {
-  if (!Array.isArray(pairs)) return "";
-  const names = pairs.map((pair) => [String(pair?.[0] ?? "").trim(), String(pair?.[1] ?? "").trim()]);
-  if (names.flat().filter(isMixerHost).length !== 1) return "";
-  const pair = names.find((namesInPair) => namesInPair.some(isMixerHost));
-  return pair.find((name) => !isMixerHost(name)) ?? "";
-}
-
-function getMixerSaveBalance() {
-  const opponents = new Map();
-  for (const event of readPendingTeamEvents()) {
-    const name = findMixerOpponent(event?.teamResult);
-    if (name) opponents.set(name.normalize("NFKC").replace(/\s+/g, "").toLocaleLowerCase("ko-KR"), name);
-  }
-  if (opponents.size > 1) return "";
-  if (opponents.size === 1) return opponents.values().next().value;
-  const mapping = readMixerMapping();
-  return findMixerOpponent(mapping?.result) || findMixerOpponent(mapping?.pairs);
-}
-
 function readPendingTeamEvents() {
   try {
     const saved = JSON.parse(localStorage.getItem(TEAM_EVENTS_STORAGE_KEY));
@@ -194,15 +164,6 @@ function readPendingTeamEvents() {
 
 function savePendingTeamEvents(events) {
   localStorage.setItem(TEAM_EVENTS_STORAGE_KEY, JSON.stringify(events));
-}
-
-function getCompletedTeamEvents(matchState = readStoredMatchState()) {
-  const completedIds = new Set(matchState.matches.map(({ id }) => id));
-  const completedCounts = { win: 0, loss: 0 };
-  for (const { result } of matchState.matches) completedCounts[result] += 1;
-  return readPendingTeamEvents().filter((event) => event?.linkedById
-    ? completedIds.has(event.id)
-    : event?.recordCount > 0 && event.recordCount <= completedCounts[event.result]);
 }
 
 function consumeMixerAssignment({ id, result }) {
@@ -241,67 +202,27 @@ function revokeMixerAssignment(entry, recordCount) {
   localStorage.setItem(MIXER_STORAGE_KEY, JSON.stringify(mapping));
 }
 
-function clearMixerSessionTracking(clearLineup) {
+function clearMixerSessionTracking() {
   try {
     savePendingTeamEvents([]);
     const mapping = readMixerMapping();
     if (!mapping) return;
     mapping.armed = false;
-    if (clearLineup) {
-      mapping.result = [];
-      mapping.confirmedResult = [];
-    }
     localStorage.setItem(MIXER_STORAGE_KEY, JSON.stringify(mapping));
   } catch {
     // 팀 섞기 기록을 사용할 수 없어도 기본 전적 초기화는 계속 진행합니다.
   }
 }
 
-function clearCurrentSession({ clearLineup = false } = {}) {
+function clearCurrentSession() {
   state.history = [];
   state.used.clear();
   state.record = { ...state.record, wins: 0, losses: 0 };
   state.matchState = { matches: [], pendingResults: [], pendingChampions: [], replacement: null };
   state.replacingMatchId = null;
-  clearMixerSessionTracking(clearLineup);
+  clearMixerSessionTracking();
   saveGameState();
   renderGameState();
-}
-
-function saveCurrentLandRecord() {
-  const games = state.record.wins + state.record.losses;
-  if (games === 0) return showToast("저장할 전적이 없습니다.");
-
-  const mappedChampions = state.matchState.matches
-    .slice()
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .map((match) => ({ id: match.championId, result: match.result }));
-  const includedIds = new Set(mappedChampions.map((champion) => champion.id));
-  const remainingChampions = [...state.used]
-    .filter((id) => !includedIds.has(id))
-    .map((id) => ({ id, result: null }));
-  const records = readLandRecords();
-  const balance = compactRecord ? getMixerSaveBalance() : "";
-  const landRecord = {
-    id: createMatchId(),
-    createdAt: Date.now(),
-    wins: state.record.wins,
-    losses: state.record.losses,
-    stake: state.record.stake,
-    settlement: (state.record.wins - state.record.losses) * state.record.stake,
-    champions: [...mappedChampions, ...remainingChampions],
-    teamMatches: getCompletedTeamEvents(state.matchState),
-    ...(balance ? { balance } : {}),
-  };
-  records.push(landRecord);
-
-  try {
-    localStorage.setItem(LAND_RECORDS_STORAGE_KEY, JSON.stringify(records));
-    clearCurrentSession({ clearLineup: true });
-    showToast("이 브라우저에 기록을 저장하고 현재 전적을 초기화했습니다.");
-  } catch {
-    showToast("브라우저 저장 공간을 확인해 주세요.");
-  }
 }
 
 function createMatchId() {
@@ -710,7 +631,6 @@ function initCompactRecord() {
   const results = compactRecord.querySelector("#mixerChampionResults");
   const usedList = compactRecord.querySelector("#mixerUsedChampions");
   const retry = compactRecord.querySelector("#mixerChampionRetry");
-  const save = compactRecord.querySelector("#mixerRecordSave");
   const scoreButtons = compactRecord.querySelectorAll("[data-record]");
   const stakeButtons = compactRecord.querySelectorAll("[data-stake-delta]");
   const stakeTrigger = compactRecord.querySelector("#mixerStake");
@@ -768,7 +688,6 @@ function initCompactRecord() {
     for (const button of stakeButtons) {
       button.disabled = stake + Number(button.dataset.stakeDelta) < 0;
     }
-    save.disabled = wins + losses === 0;
 
     const portraits = document.createDocumentFragment();
     const outcomes = new Map(state.matchState.matches.map(({ championId, result }) => [championId, result]));
@@ -844,7 +763,6 @@ function initCompactRecord() {
     button.addEventListener("click", () => changeStake(Number(button.dataset.stakeDelta)));
   }
   stakeTrigger.addEventListener("click", () => stakeDialog.showModal());
-  save.addEventListener("click", saveCurrentLandRecord);
   window.addEventListener("mixer-reset", clearCurrentSession);
   window.addEventListener("mixer-lineup-change", renderCompactRecord);
   renderCompactRecord();

@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=134" />
     <script src="champion-search.js?v=1" defer></script>
-    <script src="app.js?v=34" defer></script>
+    <script src="app.js?v=35" defer></script>
     <script type="module" src="mixer.js?v=19"></script>
     <script type="module" src="category-cats.js?v=18"></script>
   </head>
@@ -54,10 +54,7 @@
           <div id="mixerUsedChampions" class="history-champions" aria-label="기록된 사용 챔피언" hidden></div>
         </div>
         <div class="mixer-record__search">
-          <div class="mixer-record__search-heading">
-            <label for="mixerChampionSearch">사용 챔피언</label>
-            <button id="mixerRecordSave" class="mixer-button mixer-button--primary" type="button">전적 저장</button>
-          </div>
+          <label for="mixerChampionSearch">사용 챔피언</label>
           <input id="mixerChampionSearch" type="search" placeholder="챔피언 이름 검색" autocomplete="off" />
           <div id="mixerChampionResults" class="mixer-record__results" hidden></div>
           <button id="mixerChampionRetry" class="mixer-button mixer-button--secondary" type="button" hidden>챔피언 목록 다시 불러오기</button>
