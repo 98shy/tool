@@ -9,6 +9,7 @@ const ui = {
   empty: document.querySelector("#historyEmpty"),
   balanceSummary: document.querySelector("#historyBalanceSummary"),
   championStats: document.querySelector("#historyChampionStats"),
+  championStatsToggle: document.querySelector("#historyChampionStatsToggle"),
   championStatsEmpty: document.querySelector("#historyChampionStatsEmpty"),
   updatedAt: document.querySelector("#historyUpdatedAt"),
   loadStatus: document.querySelector("#historyLoadStatus"),
@@ -17,6 +18,7 @@ const ui = {
 let ddragonVersion = FALLBACK_VERSION;
 let championData = new Map();
 let championDataLoaded = false;
+let championStatsExpanded = false;
 let sharedRecords = null;
 let refreshSequence = 0;
 
@@ -96,7 +98,7 @@ function renderChampionStats(records) {
   }
 
   const ordered = [...stats.values()].sort((a, b) =>
-    b.games - a.games || (championData.get(a.id)?.name ?? String(a.id)).localeCompare(championData.get(b.id)?.name ?? String(b.id), "ko"));
+    b.games - a.games || (championData.get(a.id)?.name ?? String(a.id)).localeCompare(championData.get(b.id)?.name ?? String(b.id), "ko-KR"));
   const items = ordered.map(({ id, games, wins, losses }) => {
     const item = document.createElement("li");
     item.className = "history-champion-stats__item";
@@ -120,7 +122,28 @@ function renderChampionStats(records) {
   ui.championStats.replaceChildren(...items);
   ui.championStats.hidden = !items.length;
   ui.championStatsEmpty.hidden = sharedRecords === null || !!items.length;
+  updateChampionStatsPreview();
 }
+
+function updateChampionStatsPreview() {
+  const { children } = ui.championStats;
+  // auto-fill keeps the column count stable when the remaining cards are hidden.
+  const columns = getComputedStyle(ui.championStats).gridTemplateColumns.trim().split(/\s+/).length;
+  const previewCount = columns * 4;
+  const expanded = championStatsExpanded && children.length > previewCount;
+  for (let index = 0; index < children.length; index += 1) {
+    children[index].hidden = !expanded && index >= previewCount;
+  }
+  ui.championStatsToggle.hidden = children.length <= previewCount;
+  ui.championStatsToggle.textContent = expanded ? "접기" : "더보기";
+  ui.championStatsToggle.setAttribute("aria-expanded", String(expanded));
+}
+
+ui.championStatsToggle.addEventListener("click", () => {
+  championStatsExpanded = !championStatsExpanded;
+  updateChampionStatsPreview();
+});
+new ResizeObserver(updateChampionStatsPreview).observe(ui.championStats);
 
 function getBalance(record) {
   if (typeof record.balance === "string") return record.balance;
