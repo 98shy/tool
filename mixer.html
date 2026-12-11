@@ -7,7 +7,7 @@
     <title>팀 섞기</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=150" />
+    <link rel="stylesheet" href="styles.css?v=151" />
     <script src="champion-search.js?v=1" defer></script>
     <script src="app.js?v=35" defer></script>
     <script type="module" src="mixer.js?v=19"></script>
@@ -22,6 +22,7 @@
         <h1 class="mixer-brand">
           <img src="assets/rongbaram-land-title.png" width="2126" height="336" alt="룽바람 랜드" />
         </h1>
+        <span class="mixer-cat-path" data-cat-record aria-hidden="true"></span>
         <section id="mixerRecord" class="mixer-record" aria-labelledby="mixerRecordTitle">
           <div>
             <div class="mixer-record__summary" aria-live="polite">
@@ -107,9 +108,6 @@
       </div>
 
       <p class="mixer-page__notice">입력한 이름과 최근 배치 결과는 현재 브라우저에 자동 저장됩니다.</p>
-      <div class="mixer-cat-space" aria-hidden="true">
-        <span data-cat-record></span>
-      </div>
     </main>
     <div class="category-cats" hidden>
       <button type="button" class="category-cat" data-cat="silver-tabby" aria-label="흑백 고양이 쓰다듬기"></button>
