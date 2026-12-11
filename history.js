@@ -198,6 +198,8 @@ function renderBalanceSummary(records) {
 
   const fragment = document.createDocumentFragment();
   [...groups.values()].sort((a, b) => {
+    const countDifference = b.records.length - a.records.length;
+    if (countDifference) return countDifference;
     if (a.balance === "미입력") return 1;
     if (b.balance === "미입력") return -1;
     return a.balance.localeCompare(b.balance, "ko");
