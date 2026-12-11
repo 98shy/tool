@@ -233,12 +233,7 @@ function arrangeSleepingCats() {
     // Choose an arrangement even when session storage is unavailable.
   }
 
-  const alignments = ["start", "center", "end"];
-  for (let index = 0; index < cats.length; index += 1) {
-    const cat = cats[(index + offset) % cats.length];
-    cat.style.justifySelf = alignments[Math.floor(Math.random() * alignments.length)];
-    row.append(cat);
-  }
+  row.append(...cats.slice(offset), ...cats.slice(0, offset));
 }
 
 arrangeSleepingCats();
