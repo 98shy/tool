@@ -7,7 +7,7 @@
     <title>팀 섞기</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=134" />
+    <link rel="stylesheet" href="styles.css?v=148" />
     <script src="champion-search.js?v=1" defer></script>
     <script src="app.js?v=35" defer></script>
     <script type="module" src="mixer.js?v=19"></script>
@@ -15,51 +15,56 @@
   </head>
   <body class="mixer-page">
     <main class="mixer-page__shell">
-      <nav class="main-return" aria-label="사이트 이동">
-        <a href="./">메인으로</a>
-      </nav>
-      <section id="mixerRecord" class="mixer-record" data-cat-record aria-labelledby="mixerRecordTitle">
-        <div>
-          <div class="mixer-record__summary" aria-live="polite">
-            <h2 id="mixerRecordTitle">전적 기록</h2>
-            <strong id="mixerScore">0승 0패</strong>
-            <button id="mixerStake" class="mixer-button mixer-button--secondary mixer-record__stake-trigger" type="button" aria-haspopup="dialog" aria-controls="mixerStakeDialog">판당 별풍선</button>
+      <header class="mixer-record-layout">
+        <nav class="main-return" aria-label="사이트 이동">
+          <a href="./">메인으로</a>
+        </nav>
+        <h1 class="mixer-brand">
+          <img src="assets/rongbaram-land-title.png" width="2126" height="336" alt="룽바람 랜드" />
+        </h1>
+        <section id="mixerRecord" class="mixer-record" data-cat-record aria-labelledby="mixerRecordTitle">
+          <div>
+            <div class="mixer-record__summary" aria-live="polite">
+              <h2 id="mixerRecordTitle">전적 기록</h2>
+              <strong id="mixerScore">0승 0패</strong>
+              <button id="mixerStake" class="mixer-button mixer-button--secondary mixer-record__stake-trigger" type="button" aria-haspopup="dialog" aria-controls="mixerStakeDialog">판당 별풍선</button>
+            </div>
+            <div class="mixer-record__controls">
+              <div role="group" aria-label="승리 횟수">
+                <button class="mixer-button mixer-button--secondary" type="button" data-record="win" data-delta="-1" aria-label="승리 1회 줄이기">−1</button>
+                <button class="mixer-button mixer-button--win" type="button" data-record="win" data-delta="1">승리 +1</button>
+              </div>
+              <div role="group" aria-label="패배 횟수">
+                <button class="mixer-button mixer-button--secondary" type="button" data-record="loss" data-delta="-1" aria-label="패배 1회 줄이기">−1</button>
+                <button class="mixer-button mixer-button--loss" type="button" data-record="loss" data-delta="1">패배 +1</button>
+              </div>
+              <div class="mixer-record__settlement">
+                <span>최종 결산</span>
+                <strong id="mixerSettlement" aria-live="polite">0개</strong>
+              </div>
+            </div>
+            <dialog id="mixerStakeDialog" class="mixer-stake-dialog" aria-labelledby="mixerStakeTitle">
+              <h3 id="mixerStakeTitle">판당 별풍선</h3>
+              <strong id="mixerStakeValue" aria-live="polite"></strong>
+              <div class="mixer-stake-dialog__controls" role="group" aria-labelledby="mixerStakeTitle">
+                <button class="mixer-button mixer-button--secondary" type="button" data-stake-delta="-100" aria-label="판당 별풍선 100개 줄이기">−100</button>
+                <button class="mixer-button mixer-button--secondary" type="button" data-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+100</button>
+              </div>
+              <form method="dialog">
+                <button class="mixer-button mixer-button--primary" autofocus>닫기</button>
+              </form>
+            </dialog>
+            <p id="mixerRecordHint" class="mixer-record__hint" role="status"></p>
+            <div id="mixerUsedChampions" class="history-champions" aria-label="기록된 사용 챔피언" hidden></div>
           </div>
-          <div class="mixer-record__controls">
-            <div role="group" aria-label="승리 횟수">
-              <button class="mixer-button mixer-button--secondary" type="button" data-record="win" data-delta="-1" aria-label="승리 1회 줄이기">−1</button>
-              <button class="mixer-button mixer-button--win" type="button" data-record="win" data-delta="1">승리 +1</button>
-            </div>
-            <div role="group" aria-label="패배 횟수">
-              <button class="mixer-button mixer-button--secondary" type="button" data-record="loss" data-delta="-1" aria-label="패배 1회 줄이기">−1</button>
-              <button class="mixer-button mixer-button--loss" type="button" data-record="loss" data-delta="1">패배 +1</button>
-            </div>
-            <div class="mixer-record__settlement">
-              <span>최종 결산</span>
-              <strong id="mixerSettlement" aria-live="polite">0개</strong>
-            </div>
+          <div class="mixer-record__search">
+            <label for="mixerChampionSearch">사용 챔피언</label>
+            <input id="mixerChampionSearch" type="search" placeholder="챔피언 이름 검색" autocomplete="off" />
+            <div id="mixerChampionResults" class="mixer-record__results" hidden></div>
+            <button id="mixerChampionRetry" class="mixer-button mixer-button--secondary" type="button" hidden>챔피언 목록 다시 불러오기</button>
           </div>
-          <dialog id="mixerStakeDialog" class="mixer-stake-dialog" aria-labelledby="mixerStakeTitle">
-            <h3 id="mixerStakeTitle">판당 별풍선</h3>
-            <strong id="mixerStakeValue" aria-live="polite"></strong>
-            <div class="mixer-stake-dialog__controls" role="group" aria-labelledby="mixerStakeTitle">
-              <button class="mixer-button mixer-button--secondary" type="button" data-stake-delta="-100" aria-label="판당 별풍선 100개 줄이기">−100</button>
-              <button class="mixer-button mixer-button--secondary" type="button" data-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+100</button>
-            </div>
-            <form method="dialog">
-              <button class="mixer-button mixer-button--primary" autofocus>닫기</button>
-            </form>
-          </dialog>
-          <p id="mixerRecordHint" class="mixer-record__hint" role="status"></p>
-          <div id="mixerUsedChampions" class="history-champions" aria-label="기록된 사용 챔피언" hidden></div>
-        </div>
-        <div class="mixer-record__search">
-          <label for="mixerChampionSearch">사용 챔피언</label>
-          <input id="mixerChampionSearch" type="search" placeholder="챔피언 이름 검색" autocomplete="off" />
-          <div id="mixerChampionResults" class="mixer-record__results" hidden></div>
-          <button id="mixerChampionRetry" class="mixer-button mixer-button--secondary" type="button" hidden>챔피언 목록 다시 불러오기</button>
-        </div>
-      </section>
+        </section>
+      </header>
       <div class="mixer-layout">
       <section class="mixer-card mixer-entry" aria-labelledby="mixerEntryTitle">
         <div class="mixer-card__heading">

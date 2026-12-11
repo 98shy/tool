@@ -882,8 +882,22 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-page__notice { margin: 12px 2px 0; color: var(--muted); font-size: 10px; text-align: right; }
 
 /* Team mixer page */
-.mixer-page { position: relative; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: radial-gradient(circle at 12% 0%, rgba(48, 119, 146, .13), transparent 32rem), radial-gradient(circle at 88% 8%, rgba(200, 150, 55, .1), transparent 28rem), var(--paper); }
+.mixer-page { position: relative; display: flex; align-items: flex-start; justify-content: center; min-height: 100vh; background: radial-gradient(circle at 12% 0%, rgba(48, 119, 146, .13), transparent 32rem), radial-gradient(circle at 88% 8%, rgba(200, 150, 55, .1), transparent 28rem), var(--paper); }
 .mixer-page__shell { width: min(1480px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0; }
+.mixer-record-layout { margin-bottom: 16px; }
+.mixer-brand { width: min(100%, 420px); margin: 0 0 52px; }
+.mixer-brand img { display: block; width: 100%; height: auto; }
+.mixer-record-layout > .mixer-record { margin-bottom: 0; }
+@media (min-width: 1040px) {
+  .mixer-record-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, .34fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 20px;
+  }
+  .mixer-record-layout > .main-return { grid-column: 1 / -1; }
+  .mixer-brand { margin: 32px 0 0; }
+}
 .mixer-record { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 24px; margin-bottom: 16px; padding: 16px 22px; }
 .record-card, .mixer-record { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .mixer-record__summary, .mixer-record__controls, .mixer-record__results { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -964,17 +978,12 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .mixer-page__notice { margin: 12px 2px 0; color: var(--muted); font-size: 11px; text-align: right; }
 
 @media (max-width: 1100px) {
-  .mixer-page { align-items: flex-start; }
   .mixer-layout { grid-template-columns: 1fr; }
   .mixer-card { height: auto; }
 }
 
 @media (max-width: 680px) {
   .mixer-record { grid-template-columns: minmax(0, 1fr); padding: 14px; }
-}
-
-@media (max-height: 720px) {
-  .mixer-page { align-items: flex-start; }
 }
 
 @media (max-width: 760px) {

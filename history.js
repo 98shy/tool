@@ -2,6 +2,7 @@ const DDRAGON_ROOT = "https://ddragon.leagueoflegends.com";
 const FALLBACK_VERSION = "16.18.1";
 const RECORDS_ENDPOINT = "https://tool-land-records.lol-champion-tracker.workers.dev";
 const HISTORY_PAGE_SIZE = 10;
+const CHAMPION_STATS_ROW_STEP = 4;
 const MAX_STAKE = 10_000_000;
 const LAND_RECORDS_STORAGE_KEY = "lol-champion-tracker:land-records-v1";
 
@@ -23,7 +24,7 @@ const ui = {
 let ddragonVersion = FALLBACK_VERSION;
 let championData = new Map();
 let championDataLoaded = false;
-let championStatsExpanded = false;
+let championStatsRows = CHAMPION_STATS_ROW_STEP;
 let historyListLimit = HISTORY_PAGE_SIZE;
 let sharedRecords = null;
 let refreshSequence = 0;
@@ -135,18 +136,20 @@ function updateChampionStatsPreview() {
   const { children } = ui.championStats;
   // auto-fill keeps the column count stable when the remaining cards are hidden.
   const columns = getComputedStyle(ui.championStats).gridTemplateColumns.trim().split(/\s+/).length;
-  const previewCount = columns * 4;
-  const expanded = championStatsExpanded && children.length > previewCount;
+  const previewCount = columns * CHAMPION_STATS_ROW_STEP;
+  const visibleCount = columns * championStatsRows;
   for (let index = 0; index < children.length; index += 1) {
-    children[index].hidden = !expanded && index >= previewCount;
+    children[index].hidden = index >= visibleCount;
   }
   ui.championStatsToggle.hidden = children.length <= previewCount;
-  ui.championStatsToggle.textContent = expanded ? "접기" : "더보기";
-  ui.championStatsToggle.setAttribute("aria-expanded", String(expanded));
+  ui.championStatsToggle.textContent = visibleCount >= children.length ? "접기" : "더보기";
+  ui.championStatsToggle.setAttribute("aria-expanded", String(championStatsRows > CHAMPION_STATS_ROW_STEP));
 }
 
 ui.championStatsToggle.addEventListener("click", () => {
-  championStatsExpanded = !championStatsExpanded;
+  championStatsRows = ui.championStats.lastElementChild?.hidden
+    ? championStatsRows + CHAMPION_STATS_ROW_STEP
+    : CHAMPION_STATS_ROW_STEP;
   updateChampionStatsPreview();
 });
 new ResizeObserver(updateChampionStatsPreview).observe(ui.championStats);
