@@ -229,15 +229,12 @@ function renderBalanceSummary(records) {
     const lands = createTextValue(`${group.landWins}승 ${group.landDraws}무 ${group.landLosses}패`);
     const settlementClass = group.settlement > 0 ? "is-positive" : group.settlement < 0 ? "is-negative" : "";
     const settlement = createTextValue(formatSettlement(group.settlement), settlementClass);
-    const figures = document.createElement("div");
-    figures.className = "history-summary__figures";
     const payout = document.createElement("div");
     payout.className = "history-summary__payout";
     const payoutLabel = document.createElement("span");
     payoutLabel.textContent = "누적 결산";
     payout.append(payoutLabel, settlement);
-    figures.append(lands, payout);
-    row.append(balance, figures);
+    row.append(balance, lands, payout);
 
     const details = document.createElement("div");
     details.id = detailId;
