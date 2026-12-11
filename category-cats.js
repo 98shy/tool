@@ -4,6 +4,7 @@ const landToolbar = document.querySelector("[data-cat-toolbar]");
 const recordPlatform = document.querySelector("[data-cat-record]");
 const recordReturn = !landTitle && recordPlatform?.parentElement.querySelector(".main-return :is(a, button)");
 const roamingPlatform = landToolbar ?? recordPlatform;
+const isMixerRoute = recordPlatform?.hasAttribute("data-cat-mixer");
 const platforms = landTitle
   ? [landTitle, landToolbar, recordPlatform]
   : recordPlatform ? [recordPlatform] : [...document.querySelectorAll(".category-card, .tool-video")];
@@ -138,6 +139,11 @@ function roamAboveRecord(cat, now) {
   const ahead = waypoints.filter((x) => Math.sign(x - cat.x) === direction);
   const options = ahead.length ? ahead : waypoints;
   const x = options[Math.floor(Math.random() * options.length)] ?? (stop.left + stop.right) / 2;
+  if (isMixerRoute && Math.abs(x - cat.x) >= 80 && Math.random() < .65) {
+    const midpoint = cat.x + (x - cat.x) * (.2 + Math.random() * .3);
+    walk(cat, midpoint, Math.random() < .5 ? "pause" : "turn", now);
+    return;
+  }
   walk(cat, x, choice < .85 ? "pause" : "walk", now);
 }
 
@@ -229,6 +235,8 @@ function advance(now) {
     } else if (after === "pause") {
       if (cat.restSpot) cat.lastRest.set(cat.restSpot.platform, cat.restSpot.position);
       move(cat, "sit", x, y, 1500 + Math.random() * 2500, "walk", now);
+    } else if (after === "turn") {
+      walk(cat, fromX, "walk", now);
     } else if (after === "walk") {
       if (route[cat.stop].platform === roamingPlatform) roamAboveRecord(cat, now);
       else walkToEdge(cat, now);
