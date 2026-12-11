@@ -179,8 +179,6 @@ function renderBalanceSummary(records) {
       landWins: 0,
       landDraws: 0,
       landLosses: 0,
-      wins: 0,
-      losses: 0,
       settlement: 0,
       records: [],
     });
@@ -194,8 +192,6 @@ function renderBalanceSummary(records) {
     if (landResult === "win") group.landWins += 1;
     else if (landResult === "loss") group.landLosses += 1;
     else group.landDraws += 1;
-    group.wins += wins;
-    group.losses += losses;
     group.settlement += settlement;
     group.records.push({ date: record.date, createdAt: record.createdAt, wins, losses, settlement, landResult });
   });
@@ -223,10 +219,9 @@ function renderBalanceSummary(records) {
     const balanceName = createTextValue(group.balance);
     balance.append(arrow, balanceName);
     const lands = createTextValue(`${group.landWins}승 ${group.landDraws}무 ${group.landLosses}패`);
-    const record = createTextValue(`${group.wins}승 ${group.losses}패`);
     const settlementClass = group.settlement > 0 ? "is-positive" : group.settlement < 0 ? "is-negative" : "";
     const settlement = createTextValue(formatSettlement(group.settlement), settlementClass);
-    row.append(balance, lands, record, settlement);
+    row.append(balance, lands, settlement);
 
     const details = document.createElement("div");
     details.id = detailId;
@@ -243,7 +238,10 @@ function renderBalanceSummary(records) {
       result.textContent = item.landResult === "win" ? "승" : item.landResult === "loss" ? "패" : "무";
       const detailSettlementClass = item.settlement > 0 ? "is-positive" : item.settlement < 0 ? "is-negative" : "";
       const detailSettlement = createTextValue(formatSettlement(item.settlement), detailSettlementClass);
-      detail.append(date, score, result, detailSettlement);
+      const outcome = document.createElement("div");
+      outcome.className = "history-summary__detail-outcome";
+      outcome.append(score, result);
+      detail.append(date, outcome, detailSettlement);
       details.append(detail);
     });
     summaryGroup.append(row, details);
