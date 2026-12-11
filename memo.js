@@ -214,3 +214,31 @@ memoClearButton.addEventListener("click", () => {
 
 applyPreferences();
 loadMemo();
+
+function arrangeSleepingCats() {
+  const row = document.querySelector(".memo-sleeping-cats");
+  const cats = [...row.children];
+  const key = "rongbaram-land:memo-cat-positions";
+  const randomSlot = Math.floor(Math.random() * cats.length);
+  let offset = randomSlot;
+
+  try {
+    const previous = sessionStorage.getItem(key);
+    if (previous !== null) {
+      const shift = 1 + Math.floor(Math.random() * (cats.length - 1));
+      offset = (Number(previous) + shift) % cats.length;
+    }
+    sessionStorage.setItem(key, String(offset));
+  } catch {
+    // Choose an arrangement even when session storage is unavailable.
+  }
+
+  const alignments = ["start", "center", "end"];
+  for (let index = 0; index < cats.length; index += 1) {
+    const cat = cats[(index + offset) % cats.length];
+    cat.style.justifySelf = alignments[Math.floor(Math.random() * alignments.length)];
+    row.append(cat);
+  }
+}
+
+arrangeSleepingCats();

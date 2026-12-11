@@ -8,21 +8,22 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preload" as="image" href="assets/memo-forest-background-v2.jpg" />
-    <link rel="stylesheet" href="styles.css?v=99" />
-    <script src="memo.js?v=13" defer></script>
+    <link rel="stylesheet" href="styles.css?v=141" />
+    <script src="memo.js?v=14" defer></script>
   </head>
   <body class="memo-page">
     <main class="memo-page__shell">
-      <nav class="main-return" aria-label="사이트 이동">
-        <a href="./">메인으로</a>
-      </nav>
-      <header class="memo-page__header">
-        <div>
-          <span class="memo-page__eyebrow">SUWEET MEMO</span>
-          <h1>메모장</h1>
-          <p>미션 내용을 적어두세요.</p>
+      <h1 class="sr-only">메모장</h1>
+      <div class="memo-page__top">
+        <div class="memo-sleeping-cats" aria-hidden="true">
+          <img src="assets/cat-walk/cream-longhair-deep-sleep.png" width="192" height="171" alt="" />
+          <img src="assets/cat-walk/silver-tabby-deep-sleep.png" width="192" height="171" alt="" />
+          <img src="assets/cat-walk/smoky-tabby-deep-sleep.png" width="192" height="171" alt="" />
         </div>
-      </header>
+        <nav class="main-return" aria-label="사이트 이동">
+          <a href="./">메인으로</a>
+        </nav>
+      </div>
 
       <section class="memo-card" aria-labelledby="memoLabel">
         <div class="memo-card__top">
