@@ -233,6 +233,9 @@ function arrangeSleepingCats() {
     // Choose an arrangement even when session storage is unavailable.
   }
 
+  for (const cat of cats) {
+    cat.style.scale = Math.random() < 0.5 ? "-1 1" : "1 1";
+  }
   row.append(...cats.slice(offset), ...cats.slice(0, offset));
 }
 
