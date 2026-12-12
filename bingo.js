@@ -12,6 +12,9 @@ const lineLayer = document.createElement("div");
 lineLayer.className = "bingo-line-layer";
 lineLayer.setAttribute("aria-hidden", "true");
 const editor = $("cellEditor");
+const missionDialog = $("bingoMissionDialog");
+const missionFields = $("bingoMissionFields");
+const missionTitle = $("bingoMissionTitle");
 const setup = $("boardSetup");
 const setupForm = $("setupForm");
 const share = $("shareBoard");
@@ -224,6 +227,13 @@ function draw() {
           (document.activeElement !== input || (room && input.value.trim() !== value))) input.value = value;
     }
     const balloons = Number(cell.missionBalloons || 0);
+    const missionInfo = [
+      cell.missionName && `닉네임 ${cell.missionName}`,
+      balloons && `별풍선 ${balloons.toLocaleString("ko-KR")}개`,
+      cell.mission,
+    ].filter(Boolean).join("\n");
+    row.missionButton.title = missionInfo;
+    row.missionButton.setAttribute("aria-description", missionInfo);
     row.balloons.output.textContent = `${balloons.toLocaleString("ko-KR")}개`;
     row.balloons.minus.disabled = balloons === 0;
     row.balloons.plus.disabled = balloons > MAX_BALLOONS - 100;
@@ -245,6 +255,7 @@ function mount(next) {
   grid.style.setProperty("--bingo-rows", board.rows);
   grid.replaceChildren(lineLayer);
   editor.replaceChildren();
+  missionFields.replaceChildren();
   editorRows = [];
   tileElements = [];
 
@@ -275,11 +286,12 @@ function mount(next) {
     function addField(parent, field, title, maxLength) {
       const wrapper = document.createElement("label");
       wrapper.dataset.field = field;
-      wrapper.textContent = title;
+      if (field !== "label") wrapper.textContent = title;
       const input = document.createElement("input");
       input.type = "text";
       input.maxLength = maxLength;
       input.required = field === "label";
+      if (field === "label") input.placeholder = "숫자·글자";
       input.setAttribute("aria-label", `${index + 1}번 칸 ${title}`);
       bindTextInput(input, index, field);
       input.addEventListener("keydown", (event) => {
@@ -291,6 +303,15 @@ function mount(next) {
       return input;
     }
     const labelInput = addField(row, "label", "숫자·글자 (필수)", 20);
+    const missionButton = document.createElement("button");
+    missionButton.type = "button";
+    missionButton.className = "bingo-button";
+    missionButton.textContent = "미션";
+    missionButton.setAttribute("aria-label", `${index + 1}번 칸 미션 입력`);
+    missionButton.setAttribute("aria-haspopup", "dialog");
+    missionButton.setAttribute("aria-controls", missionDialog.id);
+    row.append(missionButton);
+
     function addSuccess(parent, field, title, relatedInputs) {
       const button = document.createElement("button");
       button.type = "button";
@@ -312,12 +333,9 @@ function mount(next) {
       parent.append(button);
       return button;
     }
-    const done = addSuccess(row, "done", "칸 성공", [labelInput]);
-    const missionGroup = document.createElement("fieldset");
+    const done = addSuccess(row, "done", "킬 성공", [labelInput]);
+    const missionGroup = document.createElement("div");
     missionGroup.className = "bingo-mission-group";
-    const legend = document.createElement("legend");
-    legend.textContent = "미션";
-    missionGroup.append(legend);
     const missionNameInput = addField(missionGroup, "missionName", "닉네임", 40);
 
     const balloonField = document.createElement("div");
@@ -344,10 +362,15 @@ function mount(next) {
     missionGroup.append(balloonField);
 
     const missionInput = addField(missionGroup, "mission", "내용", 180);
-    const missionDone = addSuccess(missionGroup, "missionDone", "미션 성공", [missionNameInput, missionInput]);
-    row.append(missionGroup);
+    const missionDone = addSuccess(row, "missionDone", "미션 성공", [missionNameInput, missionInput]);
+    missionButton.addEventListener("click", () => {
+      missionTitle.textContent = `${index + 1}번 칸 미션`;
+      missionFields.replaceChildren(missionGroup);
+      missionDialog.showModal();
+      missionNameInput.focus();
+    });
     editor.append(row);
-    editorRows.push({ inputs, done, missionDone, balloons: { output: balloonOutput, minus, plus } });
+    editorRows.push({ inputs, done, missionButton, missionDone, balloons: { output: balloonOutput, minus, plus } });
     tile.addEventListener("click", () => {
       if (!selectedChicken) {
         labelInput.focus();

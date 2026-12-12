@@ -14,25 +14,21 @@
 }
 .bingo-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: var(--bingo-header-inset) auto auto;
   align-items: center;
+  column-gap: 8px;
   margin-bottom: var(--main-return-gap);
 }
-.bingo-header > .main-return {
-  grid-area: 2 / 1;
-  justify-content: flex-start;
-  margin: 0 12px 0 0;
-}
+.bingo-header > .main-return { grid-area: 2 / 2; margin: 0; }
 @media (max-width: 550px) {
-  .bingo-header > .main-return { margin-right: 6px; }
-  .bingo-header > .main-return:not([hidden]) ~ .bingo-actions {
+  .bingo-header:has(> .main-return:not([hidden])) > .bingo-actions {
     gap: 4px;
     grid-template-columns: repeat(3, minmax(max-content, 1fr));
   }
-  .bingo-header > .main-return:not([hidden]) ~ .bingo-actions .bingo-button {
+  .bingo-header:has(> .main-return:not([hidden])) > .bingo-actions .bingo-button {
     padding-inline: 4px;
-    font-size: clamp(12px, 3vw, 15px);
+    font-size: clamp(11px, 3vw, 15px);
   }
 }
 .bingo-panel-heading, .bingo-actions { display: flex; align-items: center; gap: 10px; }
@@ -45,13 +41,12 @@
 .bingo-button--accent:hover:not(:disabled) { background: #f3d298; }
 .bingo-header .bingo-actions {
   display: grid;
-  grid-area: 2 / 2;
+  grid-area: 2 / 1;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  justify-self: end;
+  justify-self: start;
   width: min(100%, 434px);
 }
 .bingo-header .bingo-button { min-height: 44px; padding-inline: 6px; font-size: clamp(12px, 3.5vw, 16px); white-space: nowrap; }
-#newBoard { grid-column: 3; }
 .bingo-status { grid-row: 3; grid-column: 1 / -1; margin: 0; padding-block: 3px; color: var(--muted); font-size: 13px; }
 .bingo-status:empty { padding: 0; }
 .bingo-workspace { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.32fr); align-items: start; gap: 16px; }
@@ -210,33 +205,43 @@
 .bingo-cell--done .bingo-cell__label, .bingo-cell--line .bingo-cell__label { color: var(--bingo-success-ink); }
 .bingo-line-layer { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
 .bingo-line { position: absolute; height: 4px; border-radius: 5px; translate: 0 -50%; transform-origin: left center; background: #257445; box-shadow: 0 0 0 1px var(--bingo-success-bg); }
-.bingo-editor { container-type: inline-size; display: grid; gap: 7px; max-height: var(--bingo-available); overflow: auto; padding: 2px; }
-.bingo-editor-row { display: grid; grid-template-columns: 2ch minmax(0, 1fr) max-content; align-items: end; gap: 6px; padding: 8px; background: #f4f1ea; border: 1px solid var(--line); border-radius: 4px; }
-.bingo-editor-row > span { align-self: center; color: var(--muted); font-size: 13px; text-align: center; }
-.bingo-editor-row label, .bingo-balloon-field { display: grid; gap: 4px; min-width: 0; color: #515c63; font-size: 12px; font-weight: 650; }
-.bingo-editor-row input, .bingo-size { width: 100%; min-width: 0; height: 34px; padding: 4px 7px; color: var(--ink); background: var(--surface); border: 1px solid #bfb8ab; border-radius: 3px; font: inherit; }
-.bingo-editor-row .bingo-button { min-height: 34px; padding-inline: 7px; font-size: 12px; white-space: nowrap; }
-.bingo-mission-group {
-  grid-column: 2 / -1;
+.bingo-editor {
   display: grid;
-  --balloon-field-width: 132px;
-  grid-template-columns: minmax(0, .8fr) var(--balloon-field-width) minmax(0, 2.5fr) max-content;
-  align-items: end;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  padding: 5px 7px 7px;
-  border: 1px solid #d5c19d;
-  border-radius: 4px;
-  background: #fffaf0;
+  grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr));
+  gap: 7px;
+  max-height: var(--bingo-available);
+  overflow: auto;
+  padding: 2px;
 }
-.bingo-mission-group legend { padding-inline: 3px; color: #78531c; font-size: 12px; font-weight: 800; }
+.bingo-editor-row {
+  display: grid;
+  grid-template-columns: 2ch repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  background: #f4f1ea;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.bingo-editor-row > span { grid-row: 1 / span 2; color: var(--muted); font-size: 13px; text-align: center; }
+.bingo-editor-row label, .bingo-mission-group label, .bingo-balloon-field { display: grid; gap: 4px; min-width: 0; color: #515c63; font-size: 12px; font-weight: 650; }
+.bingo-editor-row input, .bingo-mission-group input, .bingo-size { width: 100%; min-width: 0; height: 34px; padding: 4px 7px; color: var(--ink); background: var(--surface); border: 1px solid #bfb8ab; border-radius: 3px; font: inherit; }
+.bingo-editor-row .bingo-button { min-height: 34px; padding-inline: 3px; font-size: 12px; white-space: nowrap; }
+.bingo-mission-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(132px, .8fr);
+  gap: 10px;
+  align-items: end;
+  margin: 14px 0;
+}
+.bingo-mission-group [data-field="mission"] { grid-column: 1 / -1; }
 .bingo-balloon-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px; }
 .bingo-balloon-controls .bingo-button { padding-inline: 3px; }
 .bingo-balloon-controls output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
 .bingo-button--done[aria-pressed="true"] { color: var(--bingo-success-ink); border-color: var(--bingo-success-border); background: var(--bingo-success-bg); }
 .bingo-button--missionDone[aria-pressed="true"] { color: #69470f; border-color: #b08037; background: #faeac5; }
 .bingo-dialog { width: min(390px, calc(100% - 32px)); padding: 22px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
+.bingo-mission-dialog { width: min(480px, calc(100% - 28px)); }
 .bingo-dialog::backdrop { background: rgb(0 0 0 / .72); }
 .bingo-size { margin-block: 14px; }
 .bingo-dialog .bingo-actions { justify-content: flex-end; }
@@ -246,11 +251,6 @@
 @media (max-width: 850px) {
   .bingo-workspace { grid-template-columns: minmax(0, 1fr); }
   .bingo-editor { max-height: none; }
-}
-@container (max-width: 460px) {
-  .bingo-editor-row { padding: 6px; }
-  .bingo-mission-group { grid-template-columns: minmax(0, 1fr) var(--balloon-field-width); }
-  .bingo-mission-group .bingo-button--missionDone { justify-self: end; }
 }
 @media (max-width: 430px) {
   .bingo-shell { --bingo-header-inset: 27px; width: calc(100% - 20px); padding-bottom: 14px; }
