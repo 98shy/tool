@@ -7,15 +7,12 @@
     <meta name="bingo-api" content="https://tool-bingo-rooms.lol-champion-tracker.workers.dev" />
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=101" />
-    <link rel="stylesheet" href="bingo.css?v=39" />
+    <link rel="stylesheet" href="bingo.css?v=40" />
     <script type="module" src="bingo.js?v=26"></script>
   </head>
   <body class="bingo-page">
     <main class="bingo-shell">
       <header class="bingo-header">
-        <nav id="bingoMainReturn" class="main-return" aria-label="사이트 이동" hidden>
-          <a href="./">메인으로</a>
-        </nav>
         <p id="bingoStatus" class="bingo-status" role="status"></p>
       </header>
       <div class="bingo-workspace">
@@ -46,10 +43,15 @@
           </section>
         </div>
         <div class="bingo-settings-column">
-          <div class="bingo-actions bingo-settings-actions" role="group" aria-label="빙고판 관리">
-            <button id="shareBoard" class="bingo-button" type="button" aria-haspopup="dialog" aria-controls="bingoShareDialog" hidden>공유 링크 복사</button>
-            <button id="resetBingoCells" class="bingo-button" type="button" title="칸 성공과 치킨 횟수 초기화" hidden disabled>전체 리셋</button>
-            <button id="newBoard" class="bingo-button bingo-button--accent" type="button">새 빙고판</button>
+          <div class="bingo-settings-toolbar">
+            <div class="bingo-actions bingo-settings-actions" role="group" aria-label="빙고판 관리">
+              <button id="shareBoard" class="bingo-button" type="button" aria-haspopup="dialog" aria-controls="bingoShareDialog" hidden>공유 링크 복사</button>
+              <button id="resetBingoCells" class="bingo-button" type="button" title="칸 성공과 치킨 횟수 초기화" hidden disabled>전체 리셋</button>
+              <button id="newBoard" class="bingo-button bingo-button--accent" type="button">새 빙고판</button>
+            </div>
+            <nav id="bingoMainReturn" class="main-return" aria-label="사이트 이동" hidden>
+              <a href="./">메인으로</a>
+            </nav>
           </div>
           <div id="bingoSettingsPanels" class="bingo-settings-panels" hidden>
             <section class="bingo-panel" aria-label="칸 설정">
