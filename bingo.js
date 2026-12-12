@@ -1,7 +1,7 @@
 import {
-  completedLines, hasDuplicateLabel, hasMission, isCellDone, isChickenGoalMet,
+  completedLines, hasDuplicateLabel, hasMission, isCellDone,
   makeBoard, MAX_BALLOONS, MAX_CHICKENS, updateCell, validBoard,
-} from "./bingo-model.js?v=8";
+} from "./bingo-model.js?v=9";
 
 const api = document.querySelector('meta[name="bingo-api"]')?.content.replace(/\/$/, "") ?? "";
 const storageKey = "tool:bingo-v1";
@@ -198,8 +198,7 @@ function draw() {
   board.cells.forEach((cell, index) => {
     const tile = tileElements[index];
     const row = editorRows[index];
-    const done = isCellDone(board, cell);
-    const chickenCompleted = cell.chickenNumber || isChickenGoalMet(board, cell);
+    const done = isCellDone(cell);
     tile.label.textContent = cell.label || "—";
     const labelLength = [...cell.label].length;
     tile.label.style.setProperty("--label-scale", String(Math.max(23, Math.min(56, 110 / Math.max(1, labelLength)))));
@@ -214,7 +213,6 @@ function draw() {
     const description = [
       `${index + 1}번 칸`, cell.label || "미입력", cell.missionName,
       cell.missionBalloons && `별풍선 ${Number(cell.missionBalloons).toLocaleString("ko-KR")}개`, cell.mission,
-      cell.chickenGoal && `치킨 목표 ${cell.chickenGoal}회`,
       cell.chickenNumber && `치킨 ${cell.chickenNumber}회 배정`,
       done && "칸 성공", cell.missionDone && "미션 성공", highlighted.has(index) && "빙고 완성",
     ].filter(Boolean).join(" · ");
@@ -229,7 +227,7 @@ function draw() {
     row.balloons.output.textContent = `${balloons.toLocaleString("ko-KR")}개`;
     row.balloons.minus.disabled = balloons === 0;
     row.balloons.plus.disabled = balloons > MAX_BALLOONS - 100;
-    row.done.disabled = !row.inputs.label.value.trim() || !!chickenCompleted;
+    row.done.disabled = !row.inputs.label.value.trim() || !!cell.chickenNumber;
     row.done.setAttribute("aria-pressed", String(done));
     row.missionDone.disabled = !balloons && !row.inputs.missionName.value.trim() && !row.inputs.mission.value.trim();
     row.missionDone.setAttribute("aria-pressed", String(!!cell.missionDone));
@@ -282,10 +280,6 @@ function mount(next) {
       input.type = "text";
       input.maxLength = maxLength;
       input.required = field === "label";
-      if (field === "chickenGoal") {
-        input.inputMode = "numeric";
-        input.addEventListener("input", () => { input.value = input.value.replace(/\D/g, ""); });
-      }
       input.setAttribute("aria-label", `${index + 1}번 칸 ${title}`);
       bindTextInput(input, index, field);
       input.addEventListener("keydown", (event) => {
@@ -297,7 +291,6 @@ function mount(next) {
       return input;
     }
     const labelInput = addField(row, "label", "숫자·글자 (필수)", 20);
-    addField(row, "chickenGoal", "치킨 목표", 4);
     function addSuccess(parent, field, title, relatedInputs) {
       const button = document.createElement("button");
       button.type = "button";
@@ -309,7 +302,7 @@ function mount(next) {
           button.disabled = !relatedInputs.some((item) => item.value.trim()) &&
             !(field === "missionDone" && Number(board.cells[index].missionBalloons));
           const cell = board.cells[index];
-          if (field === "done" && (cell.chickenNumber || isChickenGoalMet(board, cell))) button.disabled = true;
+          if (field === "done" && cell.chickenNumber) button.disabled = true;
         });
       }
       button.addEventListener("click", () => {
@@ -480,7 +473,7 @@ function openSetup() {
 
 $("newBoard").addEventListener("click", () => {
   if (connecting || pending) return;
-  if (board && !room && (board.chickenCount || board.cells.some((cell) => cell.label || cell.chickenGoal || hasMission(cell))) &&
+  if (board && !room && (board.chickenCount || board.cells.some((cell) => cell.label || hasMission(cell))) &&
       !confirm("현재 빙고판을 새 판으로 바꿀까요?")) return;
   openSetup();
 });

@@ -6,7 +6,7 @@ export function makeBoard(rows, columns) {
   return {
     rows, columns, revision: 0, chickenCount: 0,
     cells: Array.from({ length: rows * columns }, () => ({
-      label: "", chickenGoal: "", chickenNumber: 0, mission: "", missionName: "", missionBalloons: "", done: false, missionDone: false,
+      label: "", chickenNumber: 0, mission: "", missionName: "", missionBalloons: "", done: false, missionDone: false,
     })),
   };
 }
@@ -18,15 +18,9 @@ export function hasMission(cell) {
 const validBalloons = (value) => typeof value === "string" && /^\d{0,9}$/.test(value);
 export const MAX_BALLOONS = 999_999_999;
 export const MAX_CHICKENS = 9999;
-const validChickenGoal = (value) => typeof value === "string" && /^\d{0,4}$/.test(value);
 
-export function isChickenGoalMet(board, cell) {
-  const goal = Number(cell.chickenGoal || 0);
-  return !!cell.label.trim() && goal > 0 && (board.chickenCount ?? 0) >= goal;
-}
-
-export function isCellDone(board, cell) {
-  return cell.done || !!cell.chickenNumber || isChickenGoalMet(board, cell);
+export function isCellDone(cell) {
+  return cell.done || !!cell.chickenNumber;
 }
 
 function validChickenAssignments(board) {
@@ -58,7 +52,6 @@ export function validBoard(board) {
       board.chickenCount >= 0 && board.chickenCount <= MAX_CHICKENS)) &&
     Array.isArray(board.cells) && board.cells.length === board.rows * board.columns &&
     board.cells.every((cell) => cell && typeof cell.label === "string" && cell.label.length <= 20 &&
-      (cell.chickenGoal === undefined || validChickenGoal(cell.chickenGoal)) &&
       typeof cell.mission === "string" && cell.mission.length <= 180 &&
       (cell.missionName === undefined || (typeof cell.missionName === "string" && cell.missionName.length <= 40)) &&
       (cell.missionBalloons === undefined || validBalloons(cell.missionBalloons)) &&
@@ -110,8 +103,6 @@ export function updateCell(board, { index, field, value }) {
       cell.done = false;
       cell.chickenNumber = 0;
     }
-  } else if (field === "chickenGoal" && validChickenGoal(value)) {
-    cell.chickenGoal = Number(value) ? String(Number(value)) : "";
   } else if (field === "mission" && typeof value === "string" && value.length <= 180) {
     cell.mission = value.trim();
   } else if (field === "missionName" && typeof value === "string" && value.length <= 40) {
@@ -140,5 +131,5 @@ export function completedLines(board) {
     paths.push(numbers(rows).map((i) => i * columns + i));
     paths.push(numbers(rows).map((i) => i * columns + columns - 1 - i));
   }
-  return paths.filter((path) => path.every((index) => isCellDone(board, cells[index])));
+  return paths.filter((path) => path.every((index) => isCellDone(cells[index])));
 }
