@@ -111,13 +111,33 @@
 .bingo-board-summary #recordedChickens { color: #815418; }
 .bingo-panel-heading h2, .bingo-dialog h2 { margin: 0; font-size: 19px; }
 .bingo-panel-heading h2 { font-size: 21px; }
+.bingo-playfield {
+  --bingo-gap: clamp(3px, .5vw, 6px);
+  --bingo-line-reset-size: clamp(24px, 3vw, 30px);
+  display: grid;
+  grid-template-columns: var(--bingo-line-reset-size) minmax(0, 1fr);
+  grid-template-rows: var(--bingo-line-reset-size) auto;
+  width: min(100%, calc(510px + var(--bingo-line-reset-size) + var(--bingo-gap)), calc(var(--bingo-available) * var(--bingo-columns) / var(--bingo-rows) + var(--bingo-line-reset-size) + var(--bingo-gap)));
+  margin-inline: auto;
+  gap: var(--bingo-gap);
+}
+.bingo-line-resets { display: grid; gap: var(--bingo-gap); place-items: center; }
+.bingo-line-resets--columns { grid-area: 1 / 2; grid-template-columns: repeat(var(--bingo-columns), minmax(0, 1fr)); }
+.bingo-line-resets--rows { grid-area: 2 / 1; grid-template-rows: repeat(var(--bingo-rows), minmax(0, 1fr)); }
+.bingo-line-resets .bingo-line-reset {
+  width: var(--bingo-line-reset-size);
+  height: var(--bingo-line-reset-size);
+  min-height: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+}
 .bingo-grid {
   position: relative;
   display: grid;
+  grid-area: 2 / 2;
   grid-template-columns: repeat(var(--bingo-columns), minmax(0, 1fr));
-  width: min(100%, 510px, calc(var(--bingo-available) * var(--bingo-columns) / var(--bingo-rows)));
-  margin-inline: auto;
-  gap: clamp(3px, .5vw, 6px);
+  gap: var(--bingo-gap);
 }
 .bingo-cell {
   position: relative;
@@ -249,8 +269,8 @@
 .bingo-balloon-controls .bingo-button { min-width: 30px; padding-inline: 4px; font-size: 17px; }
 .bingo-balloon-value { position: relative; min-width: 0; }
 .bingo-balloon-value input {
-  padding-inline: 4px 21px;
-  text-align: right;
+  padding-inline: 18px;
+  text-align: center;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
@@ -285,4 +305,5 @@
 @media (max-width: 430px) {
   .bingo-shell { --bingo-header-inset: 27px; width: calc(100% - 20px); padding-bottom: 14px; }
   .bingo-panel { padding: 9px; }
+  .bingo-mission-group { grid-template-columns: 1fr; }
 }

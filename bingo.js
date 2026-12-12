@@ -1,13 +1,18 @@
 import {
-  completedLines, hasDuplicateLabel, hasMission, isCellDone,
+  bingoLineIndices, completedLines, hasDuplicateLabel, hasMission, isCellDone,
   makeBoard, MAX_BALLOONS, MAX_CHICKENS, updateCell, validBoard,
-} from "./bingo-model.js?v=9";
+} from "./bingo-model.js?v=10";
 
 const api = document.querySelector('meta[name="bingo-api"]')?.content.replace(/\/$/, "") ?? "";
 const storageKey = "tool:bingo-v1";
 const $ = (id) => document.getElementById(id);
 const workspace = $("bingoWorkspace");
 const grid = $("bingoGrid");
+const playfield = $("bingoPlayfield");
+const lineResetGroups = [
+  { element: $("bingoColumnResets"), dimension: "columns", direction: "column", label: "열" },
+  { element: $("bingoRowResets"), dimension: "rows", direction: "row", label: "행" },
+];
 const lineLayer = document.createElement("div");
 lineLayer.className = "bingo-line-layer";
 lineLayer.setAttribute("aria-hidden", "true");
@@ -215,6 +220,22 @@ function drawMissionList() {
   missionEmpty.hidden = !!items.length;
 }
 
+function mountLineResets() {
+  for (const { element, dimension, direction, label } of lineResetGroups) {
+    const buttons = Array.from({ length: board[dimension] }, (_, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "bingo-button bingo-line-reset";
+      button.textContent = "↺";
+      button.title = `${index + 1}${label} 리셋`;
+      button.setAttribute("aria-label", button.title);
+      button.addEventListener("click", () => applyEdit({ index, field: "resetLine", value: direction }));
+      return button;
+    });
+    element.replaceChildren(...buttons);
+  }
+}
+
 function draw() {
   const lines = completedLines(board);
   const highlighted = new Set(lines.flat());
@@ -227,6 +248,11 @@ function draw() {
   $("completedLines").textContent = `${lines.length}줄 빙고`;
   $("completedMissions").textContent = `미션 성공 ${board.cells.filter((cell) => cell.missionDone).length}/${board.cells.filter(hasMission).length}`;
   reset.disabled = !chickens && !board.cells.some((cell) => cell.done);
+  for (const { element, direction } of lineResetGroups) {
+    Array.from(element.children).forEach((button, index) => {
+      button.disabled = !bingoLineIndices(board, direction, index).some((cellIndex) => isCellDone(board.cells[cellIndex]));
+    });
+  }
   board.cells.forEach((cell, index) => {
     const tile = tileElements[index];
     const row = editorRows[index];
@@ -273,8 +299,9 @@ function mount(next) {
   workspace.hidden = false;
   share.hidden = !api;
   reset.hidden = false;
-  grid.style.setProperty("--bingo-columns", board.columns);
-  grid.style.setProperty("--bingo-rows", board.rows);
+  playfield.style.setProperty("--bingo-columns", board.columns);
+  playfield.style.setProperty("--bingo-rows", board.rows);
+  mountLineResets();
   grid.replaceChildren(lineLayer);
   editor.style.setProperty("--bingo-columns", board.columns);
   editor.replaceChildren();

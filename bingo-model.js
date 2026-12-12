@@ -60,6 +60,15 @@ export function validBoard(board) {
       (!cell.missionDone || hasMission(cell))) && validChickenAssignments(board));
 }
 
+export function bingoLineIndices(board, direction, index) {
+  if (direction !== "row" && direction !== "column") return [];
+  const isRow = direction === "row";
+  const lineCount = isRow ? board.rows : board.columns;
+  if (!Number.isInteger(index) || index < 0 || index >= lineCount) return [];
+  const length = isRow ? board.columns : board.rows;
+  return Array.from({ length }, (_, offset) => isRow ? index * board.columns + offset : offset * board.columns + index);
+}
+
 export function updateCell(board, { index, field, value }) {
   if (field === "chickenDelta" && (value === 1 || value === -1)) {
     const previous = board.chickenCount ?? 0;
@@ -82,6 +91,17 @@ export function updateCell(board, { index, field, value }) {
       }
       board.revision += 1;
     }
+    return true;
+  }
+  if (field === "resetLine") {
+    const indices = bingoLineIndices(board, value, index);
+    if (!indices.length) return false;
+    const successful = indices.map((cellIndex) => board.cells[cellIndex]).filter(isCellDone);
+    for (const cell of successful) {
+      cell.done = false;
+      cell.chickenNumber = 0;
+    }
+    if (successful.length) board.revision += 1;
     return true;
   }
   if (!Number.isInteger(index) || index < 0 || index >= board.cells.length) return false;
@@ -124,8 +144,8 @@ export function completedLines(board) {
   const { rows, columns, cells } = board;
   const numbers = (length) => Array.from({ length }, (_, index) => index);
   const paths = [
-    ...numbers(rows).map((r) => numbers(columns).map((c) => r * columns + c)),
-    ...numbers(columns).map((c) => numbers(rows).map((r) => r * columns + c)),
+    ...numbers(rows).map((r) => bingoLineIndices(board, "row", r)),
+    ...numbers(columns).map((c) => bingoLineIndices(board, "column", c)),
   ];
   if (rows === columns) {
     paths.push(numbers(rows).map((i) => i * columns + i));
