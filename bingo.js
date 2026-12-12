@@ -15,6 +15,8 @@ const editor = $("cellEditor");
 const missionDialog = $("bingoMissionDialog");
 const missionFields = $("bingoMissionFields");
 const missionTitle = $("bingoMissionTitle");
+const missionList = $("bingoMissionList");
+const missionEmpty = $("bingoMissionEmpty");
 const setup = $("boardSetup");
 const setupForm = $("setupForm");
 const share = $("shareBoard");
@@ -186,6 +188,33 @@ function drawChickenMarkers(count) {
     : count ? "치킨 네모를 선택한 뒤 빙고칸을 누르세요." : "";
 }
 
+function drawMissionList() {
+  const items = [];
+  for (const [index, cell] of board.cells.entries()) {
+    if (!hasMission(cell)) continue;
+    const item = document.createElement("li");
+    const heading = document.createElement("strong");
+    heading.textContent = `${index + 1}번 칸${cell.label ? ` · ${cell.label}` : ""}`;
+    item.append(heading);
+    const balloons = Number(cell.missionBalloons || 0);
+    const metadata = [cell.missionName, balloons && `별풍선 ${balloons.toLocaleString("ko-KR")}개`].filter(Boolean);
+    if (metadata.length) {
+      const summary = document.createElement("span");
+      summary.textContent = metadata.join(" · ");
+      item.append(summary);
+    }
+    if (cell.mission) {
+      const content = document.createElement("p");
+      content.textContent = cell.mission;
+      item.append(content);
+    }
+    items.push(item);
+  }
+  missionList.replaceChildren(...items);
+  missionList.hidden = !items.length;
+  missionEmpty.hidden = !!items.length;
+}
+
 function draw() {
   const lines = completedLines(board);
   const highlighted = new Set(lines.flat());
@@ -226,15 +255,7 @@ function draw() {
       if (!textDrafts.has(input) && !composingInputs.has(input) &&
           (document.activeElement !== input || (room && input.value.trim() !== value))) input.value = value;
     }
-    const balloons = Number(cell.missionBalloons || 0);
-    const missionInfo = [
-      cell.missionName && `닉네임 ${cell.missionName}`,
-      balloons && `별풍선 ${balloons.toLocaleString("ko-KR")}개`,
-      cell.mission,
-    ].filter(Boolean).join("\n");
-    row.missionButton.title = missionInfo;
-    row.missionButton.setAttribute("aria-description", missionInfo);
-    row.balloons.output.textContent = `${balloons.toLocaleString("ko-KR")}개`;
+    const balloons = Number(row.inputs.missionBalloons.value || 0);
     row.balloons.minus.disabled = balloons === 0;
     row.balloons.plus.disabled = balloons > MAX_BALLOONS - 100;
     row.done.disabled = !row.inputs.label.value.trim() || !!cell.chickenNumber;
@@ -242,6 +263,7 @@ function draw() {
     row.missionDone.disabled = !balloons && !row.inputs.missionName.value.trim() && !row.inputs.mission.value.trim();
     row.missionDone.setAttribute("aria-pressed", String(!!cell.missionDone));
   });
+  drawMissionList();
   drawLines(lines);
 }
 
@@ -254,6 +276,7 @@ function mount(next) {
   grid.style.setProperty("--bingo-columns", board.columns);
   grid.style.setProperty("--bingo-rows", board.rows);
   grid.replaceChildren(lineLayer);
+  editor.style.setProperty("--bingo-columns", board.columns);
   editor.replaceChildren();
   missionFields.replaceChildren();
   editorRows = [];
@@ -279,19 +302,17 @@ function mount(next) {
 
     const row = document.createElement("div");
     row.className = "bingo-editor-row";
-    const number = document.createElement("span");
-    number.textContent = String(index + 1);
-    row.append(number);
     const inputs = {};
     function addField(parent, field, title, maxLength) {
       const wrapper = document.createElement("label");
       wrapper.dataset.field = field;
-      if (field !== "label") wrapper.textContent = title;
+      const heading = document.createElement("span");
+      heading.textContent = field === "label" ? `${index + 1}. ${title}` : title;
+      wrapper.append(heading);
       const input = document.createElement("input");
       input.type = "text";
       input.maxLength = maxLength;
       input.required = field === "label";
-      if (field === "label") input.placeholder = "숫자·글자";
       input.setAttribute("aria-label", `${index + 1}번 칸 ${title}`);
       bindTextInput(input, index, field);
       input.addEventListener("keydown", (event) => {
@@ -302,11 +323,11 @@ function mount(next) {
       inputs[field] = input;
       return input;
     }
-    const labelInput = addField(row, "label", "숫자·글자 (필수)", 20);
+    const labelInput = addField(row, "label", "숫자 입력", 20);
     const missionButton = document.createElement("button");
     missionButton.type = "button";
     missionButton.className = "bingo-button";
-    missionButton.textContent = "미션";
+    missionButton.textContent = "미션 입력";
     missionButton.setAttribute("aria-label", `${index + 1}번 칸 미션 입력`);
     missionButton.setAttribute("aria-haspopup", "dialog");
     missionButton.setAttribute("aria-controls", missionDialog.id);
@@ -345,32 +366,56 @@ function mount(next) {
     balloonControls.className = "bingo-balloon-controls";
     balloonControls.setAttribute("role", "group");
     balloonControls.setAttribute("aria-label", `${index + 1}번 칸 미션 별풍선 개수`);
-    const balloonOutput = document.createElement("output");
+    const balloonValue = document.createElement("div");
+    balloonValue.className = "bingo-balloon-value";
+    const balloonInput = document.createElement("input");
+    balloonInput.type = "text";
+    balloonInput.inputMode = "numeric";
+    balloonInput.maxLength = 9;
+    balloonInput.placeholder = "0";
+    balloonInput.setAttribute("aria-label", "별풍선 개수 직접 입력");
+    const balloonUnit = document.createElement("span");
+    balloonUnit.textContent = "개";
+    balloonValue.append(balloonInput, balloonUnit);
+    inputs.missionBalloons = balloonInput;
     function balloonButton(delta) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "bingo-button";
-      button.textContent = delta > 0 ? "+100" : "−100";
+      button.textContent = delta > 0 ? "+" : "−";
       button.setAttribute("aria-label", `별풍선 100개 ${delta > 0 ? "올리기" : "내리기"}`);
-      button.addEventListener("click", () => applyEdit({ index, field: "missionBalloonsDelta", value: delta }));
+      button.addEventListener("click", () => {
+        flushTextDraft(balloonInput);
+        applyEdit({ index, field: "missionBalloonsDelta", value: delta });
+      });
       return button;
     }
     const minus = balloonButton(-100);
     const plus = balloonButton(100);
-    balloonControls.append(minus, balloonOutput, plus);
+    balloonInput.addEventListener("input", () => {
+      balloonInput.value = balloonInput.value.replace(/\D/g, "");
+      const count = Number(balloonInput.value || 0);
+      minus.disabled = count === 0;
+      plus.disabled = count > MAX_BALLOONS - 100;
+    });
+    bindTextInput(balloonInput, index, "missionBalloons");
+    balloonInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.isComposing) balloonInput.blur();
+    });
+    balloonControls.append(minus, balloonValue, plus);
     balloonField.append(balloonControls);
     missionGroup.append(balloonField);
 
     const missionInput = addField(missionGroup, "mission", "내용", 180);
     const missionDone = addSuccess(row, "missionDone", "미션 성공", [missionNameInput, missionInput]);
     missionButton.addEventListener("click", () => {
-      missionTitle.textContent = `${index + 1}번 칸 미션`;
+      missionTitle.textContent = `${index + 1}번 칸 미션 입력`;
       missionFields.replaceChildren(missionGroup);
       missionDialog.showModal();
       missionNameInput.focus();
     });
     editor.append(row);
-    editorRows.push({ inputs, done, missionButton, missionDone, balloons: { output: balloonOutput, minus, plus } });
+    editorRows.push({ inputs, done, missionDone, balloons: { minus, plus } });
     tile.addEventListener("click", () => {
       if (!selectedChicken) {
         labelInput.focus();
@@ -402,10 +447,16 @@ function flushTextDraft(input) {
 }
 
 function bindTextInput(input, index, field) {
+  function readValue() {
+    if (field !== "missionBalloons") return input.value;
+    const count = Number(input.value);
+    return count ? String(count) : "";
+  }
+
   function schedule() {
     const previous = textDrafts.get(input);
     clearTimeout(previous?.timer);
-    const value = input.value;
+    const value = readValue();
     const draft = { patch: { index, field, value }, sending: false };
     textDrafts.set(input, draft);
     if (document.activeElement !== input) flushTextDraft(input);
@@ -425,7 +476,7 @@ function bindTextInput(input, index, field) {
   });
   input.addEventListener("change", () => {
     if (room) flushTextDraft(input);
-    else applyEdit({ index, field, value: input.value });
+    else applyEdit({ index, field, value: readValue() });
   });
   input.addEventListener("blur", () => flushTextDraft(input));
 }
@@ -488,7 +539,7 @@ async function sync() {
 
 function openSetup() {
   $("cancelSetup").hidden = !board;
-  if (board && board.rows === board.columns && board.rows >= 4) {
+  if (board && board.rows === board.columns && board.rows >= 4 && board.rows <= 7) {
     $("boardSize").value = String(board.rows);
   }
   setup.showModal();
@@ -515,7 +566,7 @@ setup.addEventListener("cancel", (event) => { if (!board) event.preventDefault()
 setupForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const size = Number($("boardSize").value);
-  if (!Number.isInteger(size) || size < 4 || size > 8) return;
+  if (!Number.isInteger(size) || size < 4 || size > 7) return;
   setRoom("");
   mount(makeBoard(size, size));
   saveLocalBoard();
