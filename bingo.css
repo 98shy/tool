@@ -234,7 +234,7 @@
 .bingo-editor-row label span { grid-column: 1 / -1; color: #515c63; font-size: 12px; font-weight: 650; }
 .bingo-mission-group label, .bingo-balloon-field { display: grid; gap: 4px; min-width: 0; color: #515c63; font-size: 12px; font-weight: 650; }
 .bingo-editor-row input, .bingo-mission-group input, .bingo-size { width: 100%; min-width: 0; height: 34px; padding: 4px 7px; color: var(--ink); background: var(--surface); border: 1px solid #bfb8ab; border-radius: 3px; font: inherit; }
-.bingo-editor-row input { height: 32px; padding-inline: 2px; font-size: 12px; }
+.bingo-editor-row input { height: 32px; padding-inline: 2px; font-size: 12px; text-align: center; }
 .bingo-editor-row input::placeholder { font-size: 10px; }
 .bingo-editor-row .bingo-button { min-height: 32px; padding-inline: 0; font-size: 11px; letter-spacing: -.02em; white-space: nowrap; }
 .bingo-mission-group {
