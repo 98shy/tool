@@ -52,7 +52,6 @@
 .bingo-workspace { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.32fr); align-items: start; gap: 16px; }
 .bingo-panel { min-width: 0; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
 .bingo-board-column, .bingo-settings-column { display: grid; gap: 10px; min-width: 0; }
-.bingo-board { border-radius: 0; }
 .bingo-panel-heading { margin-bottom: 12px; }
 .bingo-chicken-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; }
 .bingo-chicken-controls { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 16px; font-weight: 700; }
@@ -94,13 +93,11 @@
 .bingo-chicken-hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 .bingo-chicken-hint:empty { margin: 0; }
 .bingo-board-summary {
+  grid-area: 3 / 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px 13px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 16px;
   font-weight: 700;
@@ -114,16 +111,27 @@
 .bingo-playfield {
   --bingo-gap: clamp(3px, .5vw, 6px);
   --bingo-line-reset-size: clamp(24px, 3vw, 30px);
+  --bingo-board-inset: 8px;
+  --bingo-control-gap: 12px;
+  --bingo-board-chrome: calc(var(--bingo-line-reset-size) + var(--bingo-control-gap) + 2 * (var(--bingo-board-inset) + 1px));
   display: grid;
   grid-template-columns: var(--bingo-line-reset-size) minmax(0, 1fr);
-  grid-template-rows: var(--bingo-line-reset-size) auto;
-  width: min(100%, calc(510px + var(--bingo-line-reset-size) + var(--bingo-gap)), calc(var(--bingo-available) * var(--bingo-columns) / var(--bingo-rows) + var(--bingo-line-reset-size) + var(--bingo-gap)));
+  grid-template-rows: var(--bingo-line-reset-size) auto auto;
+  width: min(100%, calc(510px + var(--bingo-board-chrome)), calc(var(--bingo-available) * var(--bingo-columns) / var(--bingo-rows) + var(--bingo-board-chrome)));
   margin-inline: auto;
-  gap: var(--bingo-gap);
+  gap: var(--bingo-control-gap);
 }
 .bingo-line-resets { display: grid; gap: var(--bingo-gap); place-items: center; }
-.bingo-line-resets--columns { grid-area: 1 / 2; grid-template-columns: repeat(var(--bingo-columns), minmax(0, 1fr)); }
-.bingo-line-resets--rows { grid-area: 2 / 1; grid-template-rows: repeat(var(--bingo-rows), minmax(0, 1fr)); }
+.bingo-line-resets--columns {
+  grid-area: 1 / 2;
+  grid-template-columns: repeat(var(--bingo-columns), minmax(0, 1fr));
+  padding-inline: calc(var(--bingo-board-inset) + 1px);
+}
+.bingo-line-resets--rows {
+  grid-area: 2 / 1;
+  grid-template-rows: repeat(var(--bingo-rows), minmax(0, 1fr));
+  padding-block: calc(var(--bingo-board-inset) + 1px);
+}
 .bingo-line-resets .bingo-line-reset {
   width: var(--bingo-line-reset-size);
   height: var(--bingo-line-reset-size);
@@ -132,10 +140,10 @@
   font-size: 17px;
   line-height: 1;
 }
+.bingo-playfield > .bingo-board { grid-area: 2 / 2; padding: var(--bingo-board-inset); border-radius: 0; }
 .bingo-grid {
   position: relative;
   display: grid;
-  grid-area: 2 / 2;
   grid-template-columns: repeat(var(--bingo-columns), minmax(0, 1fr));
   gap: var(--bingo-gap);
 }
