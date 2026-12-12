@@ -307,12 +307,13 @@ function mount(next) {
       const wrapper = document.createElement("label");
       wrapper.dataset.field = field;
       const heading = document.createElement("span");
-      heading.textContent = field === "label" ? `${index + 1}. ${title}` : title;
+      heading.textContent = field === "label" ? `${index + 1}번 칸` : title;
       wrapper.append(heading);
       const input = document.createElement("input");
       input.type = "text";
       input.maxLength = maxLength;
       input.required = field === "label";
+      if (field === "label") input.placeholder = title;
       input.setAttribute("aria-label", `${index + 1}번 칸 ${title}`);
       bindTextInput(input, index, field);
       input.addEventListener("keydown", (event) => {
