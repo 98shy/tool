@@ -6,7 +6,8 @@ import {
 const api = document.querySelector('meta[name="bingo-api"]')?.content.replace(/\/$/, "") ?? "";
 const storageKey = "tool:bingo-v1";
 const $ = (id) => document.getElementById(id);
-const workspace = $("bingoWorkspace");
+const boardColumn = $("bingoBoardColumn");
+const settingsPanels = $("bingoSettingsPanels");
 const grid = $("bingoGrid");
 const playfield = $("bingoPlayfield");
 const lineResetGroups = [
@@ -296,7 +297,8 @@ function draw() {
 function mount(next) {
   board = next;
   selectedChicken = 0;
-  workspace.hidden = false;
+  boardColumn.hidden = false;
+  settingsPanels.hidden = false;
   share.hidden = !api;
   reset.hidden = false;
   playfield.style.setProperty("--bingo-columns", board.columns);

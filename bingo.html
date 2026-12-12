@@ -7,24 +7,19 @@
     <meta name="bingo-api" content="https://tool-bingo-rooms.lol-champion-tracker.workers.dev" />
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=101" />
-    <link rel="stylesheet" href="bingo.css?v=38" />
-    <script type="module" src="bingo.js?v=25"></script>
+    <link rel="stylesheet" href="bingo.css?v=39" />
+    <script type="module" src="bingo.js?v=26"></script>
   </head>
   <body class="bingo-page">
     <main class="bingo-shell">
       <header class="bingo-header">
-        <div class="bingo-actions">
-          <button id="shareBoard" class="bingo-button" type="button" aria-haspopup="dialog" aria-controls="bingoShareDialog" hidden>공유 링크 복사</button>
-          <button id="resetBingoCells" class="bingo-button" type="button" title="칸 성공과 치킨 횟수 초기화" hidden disabled>전체 리셋</button>
-          <button id="newBoard" class="bingo-button bingo-button--accent" type="button">새 빙고판</button>
-        </div>
         <nav id="bingoMainReturn" class="main-return" aria-label="사이트 이동" hidden>
           <a href="./">메인으로</a>
         </nav>
         <p id="bingoStatus" class="bingo-status" role="status"></p>
       </header>
-      <div id="bingoWorkspace" class="bingo-workspace" hidden>
-        <div class="bingo-board-column">
+      <div class="bingo-workspace">
+        <div id="bingoBoardColumn" class="bingo-board-column" hidden>
           <section class="bingo-panel bingo-board" aria-label="빙고판">
             <div id="bingoPlayfield" class="bingo-playfield">
               <div id="bingoColumnResets" class="bingo-line-resets bingo-line-resets--columns" role="group" aria-label="열 리셋"></div>
@@ -51,18 +46,25 @@
           </section>
         </div>
         <div class="bingo-settings-column">
-          <section class="bingo-panel" aria-label="칸 설정">
-            <div class="bingo-editor-scroll" tabindex="0" aria-label="칸 설정 가로 스크롤">
-              <div id="cellEditor" class="bingo-editor" tabindex="0" aria-label="칸 설정"></div>
-            </div>
-          </section>
-          <section class="bingo-panel" aria-labelledby="missionListTitle">
-            <div class="bingo-panel-heading">
-              <h2 id="missionListTitle">추가 미션</h2>
-            </div>
-            <p id="bingoMissionEmpty" class="bingo-mission-empty">입력된 미션이 없습니다.</p>
-            <ul id="bingoMissionList" class="bingo-mission-list" hidden></ul>
-          </section>
+          <div class="bingo-actions bingo-settings-actions" role="group" aria-label="빙고판 관리">
+            <button id="shareBoard" class="bingo-button" type="button" aria-haspopup="dialog" aria-controls="bingoShareDialog" hidden>공유 링크 복사</button>
+            <button id="resetBingoCells" class="bingo-button" type="button" title="칸 성공과 치킨 횟수 초기화" hidden disabled>전체 리셋</button>
+            <button id="newBoard" class="bingo-button bingo-button--accent" type="button">새 빙고판</button>
+          </div>
+          <div id="bingoSettingsPanels" class="bingo-settings-panels" hidden>
+            <section class="bingo-panel" aria-label="칸 설정">
+              <div class="bingo-editor-scroll" tabindex="0" aria-label="칸 설정 가로 스크롤">
+                <div id="cellEditor" class="bingo-editor" tabindex="0" aria-label="칸 설정"></div>
+              </div>
+            </section>
+            <section class="bingo-panel" aria-labelledby="missionListTitle">
+              <div class="bingo-panel-heading">
+                <h2 id="missionListTitle">추가 미션</h2>
+              </div>
+              <p id="bingoMissionEmpty" class="bingo-mission-empty">입력된 미션이 없습니다.</p>
+              <ul id="bingoMissionList" class="bingo-mission-list" hidden></ul>
+            </section>
+          </div>
         </div>
       </div>
     </main>
