@@ -7,7 +7,7 @@ const roamingPlatform = landToolbar ?? recordPlatform;
 const isMixerRoute = recordPlatform?.hasAttribute("data-cat-mixer");
 const platforms = landTitle
   ? [landTitle, landToolbar, recordPlatform]
-  : recordPlatform ? [recordPlatform] : [...document.querySelectorAll(".category-card, .tool-video")];
+  : recordPlatform ? [recordPlatform] : [...document.querySelectorAll(".category-card")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const catWidth = Number.parseFloat(getComputedStyle(layer).getPropertyValue("--cat-width"));
 const restPositions = [0, .25, .5, .75, 1];
