@@ -166,6 +166,15 @@ function savePendingTeamEvents(events) {
   localStorage.setItem(TEAM_EVENTS_STORAGE_KEY, JSON.stringify(events));
 }
 
+function getCompletedTeamEvents(matchState = readStoredMatchState()) {
+  const completedIds = new Set(matchState.matches.map(({ id }) => id));
+  const completedCounts = { win: 0, loss: 0 };
+  for (const { result } of matchState.matches) completedCounts[result] += 1;
+  return readPendingTeamEvents().filter((event) => event?.linkedById
+    ? completedIds.has(event.id)
+    : event?.recordCount > 0 && event.recordCount <= completedCounts[event.result]);
+}
+
 function consumeMixerAssignment({ id, result }) {
   const mapping = readMixerMapping();
   const teams = validMixerTeams(mapping?.confirmedResult);
