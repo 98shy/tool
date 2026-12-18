@@ -199,13 +199,12 @@ function createPairInputs() {
   ui.pairs.replaceChildren(fragment);
 }
 
-function createPlayer(name, team, showStats) {
+function createPlayer(name, team, showSettlement) {
   const player = document.createElement("div");
   player.className = `mixer-player mixer-player--${team}`;
   const playerName = document.createElement("strong");
   playerName.textContent = name;
   player.append(playerName);
-  if (!showStats) return player;
 
   const stats = participantStats(name);
   const statsBox = document.createElement("span");
@@ -213,12 +212,15 @@ function createPlayer(name, team, showStats) {
   const record = document.createElement("span");
   record.className = "mixer-player__record";
   record.textContent = `${stats.wins}승 ${stats.losses}패`;
-  const settlement = document.createElement("span");
-  settlement.className = "mixer-player__settlement";
-  settlement.textContent = formatSettlement(stats.settlement);
-  if (stats.settlement > 0) settlement.classList.add("is-positive");
-  if (stats.settlement < 0) settlement.classList.add("is-negative");
-  statsBox.append(record, settlement);
+  statsBox.append(record);
+  if (showSettlement) {
+    const settlement = document.createElement("span");
+    settlement.className = "mixer-player__settlement";
+    settlement.textContent = formatSettlement(stats.settlement);
+    if (stats.settlement > 0) settlement.classList.add("is-positive");
+    if (stats.settlement < 0) settlement.classList.add("is-negative");
+    statsBox.append(settlement);
+  }
   player.append(statsBox);
   return player;
 }
@@ -233,7 +235,7 @@ function renderResult() {
   }
 
   const { wins, losses } = window.readStoredRecord();
-  const showStats = wins + losses > 0;
+  const showSettlement = wins + losses > 0;
   const fragment = document.createDocumentFragment();
   state.result.forEach(([left, right], index) => {
     const row = document.createElement("div");
@@ -247,9 +249,9 @@ function renderResult() {
     versus.className = "mixer-result__versus";
     versus.textContent = "VS";
     matchup.append(
-      createPlayer(left, "a", showStats),
+      createPlayer(left, "a", showSettlement),
       versus,
-      createPlayer(right, "b", showStats),
+      createPlayer(right, "b", showSettlement),
     );
     row.append(number, matchup);
     fragment.append(row);
