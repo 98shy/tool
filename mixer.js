@@ -1,6 +1,7 @@
 const MIXER_STORAGE_KEY = "rongbaram-land:team-mixer-v1";
 const LAND_RECORDS_STORAGE_KEY = "lol-champion-tracker:land-records-v1";
 const TEAM_EVENTS_STORAGE_KEY = "rongbaram-land:pending-team-events-v1";
+const RECORD_STORAGE_KEY = "lol-champion-tracker:record-v1";
 const MATCH_STORAGE_KEY = "lol-champion-tracker:matches-v1";
 const PAIR_COUNT = 5;
 const SUHIT_ALIASES = new Set(["수힛", "수히"]);
@@ -198,11 +199,14 @@ function createPairInputs() {
   ui.pairs.replaceChildren(fragment);
 }
 
-function createPlayer(name, team) {
+function createPlayer(name, team, showStats) {
   const player = document.createElement("div");
   player.className = `mixer-player mixer-player--${team}`;
   const playerName = document.createElement("strong");
   playerName.textContent = name;
+  player.append(playerName);
+  if (!showStats) return player;
+
   const stats = participantStats(name);
   const statsBox = document.createElement("span");
   statsBox.className = "mixer-player__stats";
@@ -215,7 +219,7 @@ function createPlayer(name, team) {
   if (stats.settlement > 0) settlement.classList.add("is-positive");
   if (stats.settlement < 0) settlement.classList.add("is-negative");
   statsBox.append(record, settlement);
-  player.append(playerName, statsBox);
+  player.append(statsBox);
   return player;
 }
 
@@ -228,6 +232,8 @@ function renderResult() {
     return;
   }
 
+  const { wins, losses } = window.readStoredRecord();
+  const showStats = wins + losses > 0;
   const fragment = document.createDocumentFragment();
   state.result.forEach(([left, right], index) => {
     const row = document.createElement("div");
@@ -241,9 +247,9 @@ function renderResult() {
     versus.className = "mixer-result__versus";
     versus.textContent = "VS";
     matchup.append(
-      createPlayer(left, "a"),
+      createPlayer(left, "a", showStats),
       versus,
-      createPlayer(right, "b"),
+      createPlayer(right, "b", showStats),
     );
     row.append(number, matchup);
     fragment.append(row);
@@ -351,6 +357,7 @@ window.addEventListener("storage", (event) => {
     event.key === LAND_RECORDS_STORAGE_KEY ||
     event.key === TEAM_EVENTS_STORAGE_KEY ||
     event.key === MIXER_STORAGE_KEY ||
+    event.key === RECORD_STORAGE_KEY ||
     event.key === MATCH_STORAGE_KEY
   ) renderResult();
 });
