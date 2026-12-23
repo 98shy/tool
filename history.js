@@ -14,6 +14,12 @@ const ui = {
   emptyTitle: document.querySelector("#historyEmptyTitle"),
   emptyGuide: document.querySelector("#historyEmptyGuide"),
   month: document.querySelector("#historyMonth"),
+  listTotals: document.querySelector("#historyListTotals"),
+  totalsTitle: document.querySelector("#historyTotalsTitle"),
+  totalScore: document.querySelector("#historyTotalScore"),
+  totalRateGroup: document.querySelector("#historyTotalRateGroup"),
+  totalRate: document.querySelector("#historyTotalRate"),
+  totalSettlement: document.querySelector("#historyTotalSettlement"),
   balanceSummary: document.querySelector("#historyBalanceSummary"),
   balanceMore: document.querySelector("#historyBalanceMore"),
   championStats: document.querySelector("#historyChampionStats"),
@@ -55,6 +61,15 @@ function displayDate(record) {
 
 function formatSettlement(value) {
   return `${value > 0 ? "+" : ""}${value.toLocaleString("ko-KR")}개`;
+}
+
+function recordTotals(record) {
+  const wins = Math.max(0, Number.parseInt(record.wins, 10) || 0);
+  const losses = Math.max(0, Number.parseInt(record.losses, 10) || 0);
+  const stake = Math.max(0, Number.parseInt(record.stake, 10) || 0);
+  const storedSettlement = Number(record.settlement);
+  const settlement = Number.isFinite(storedSettlement) ? storedSettlement : (wins - losses) * stake;
+  return { wins, losses, settlement };
 }
 
 function createCell(label, content, className = "") {
@@ -192,11 +207,7 @@ function renderBalanceSummary(records) {
       records: [],
     });
     const group = groups.get(balance);
-    const wins = Math.max(0, Number.parseInt(record.wins, 10) || 0);
-    const losses = Math.max(0, Number.parseInt(record.losses, 10) || 0);
-    const stake = Math.max(0, Number.parseInt(record.stake, 10) || 0);
-    const storedSettlement = Number(record.settlement);
-    const settlement = Number.isFinite(storedSettlement) ? storedSettlement : (wins - losses) * stake;
+    const { wins, losses, settlement } = recordTotals(record);
     const landResult = wins > losses ? "win" : wins < losses ? "loss" : "draw";
     if (landResult === "win") group.landWins += 1;
     else if (landResult === "loss") group.landLosses += 1;
@@ -328,17 +339,39 @@ function renderHistory() {
   renderChampionStats(records);
 }
 
+function renderHistoryListTotals(records, month) {
+  let wins = 0;
+  let losses = 0;
+  let settlement = 0;
+  for (const record of records) {
+    const totals = recordTotals(record);
+    wins += totals.wins;
+    losses += totals.losses;
+    settlement += totals.settlement;
+  }
+  const games = wins + losses;
+  ui.listTotals.hidden = sharedRecords === null;
+  ui.totalsTitle.textContent = month
+    ? `${ui.month.selectedOptions[0].textContent} 전체 전적 합계`
+    : `최근 ${HISTORY_PAGE_SIZE}개 전적 합계`;
+  ui.totalScore.textContent = `${wins.toLocaleString("ko-KR")}승 ${losses.toLocaleString("ko-KR")}패`;
+  ui.totalRateGroup.hidden = Boolean(month);
+  ui.totalRate.textContent = games ? `${Math.round(wins / games * 100)}%` : "—";
+  ui.totalSettlement.textContent = formatSettlement(settlement);
+  ui.totalSettlement.classList.toggle("is-positive", settlement > 0);
+  ui.totalSettlement.classList.toggle("is-negative", settlement < 0);
+}
+
 function renderHistoryList(records) {
   const month = ui.month.value;
   const visibleRecords = month ? records.filter((record) => recordMonth(record) === month) : records.slice();
   const fragment = document.createDocumentFragment();
 
-  visibleRecords.sort(compareRecordDates).slice(0, historyListLimit).forEach((record) => {
-    const wins = Math.max(0, Number.parseInt(record.wins, 10) || 0);
-    const losses = Math.max(0, Number.parseInt(record.losses, 10) || 0);
-    const stake = Math.max(0, Number.parseInt(record.stake, 10) || 0);
-    const storedSettlement = Number(record.settlement);
-    const settlement = Number.isFinite(storedSettlement) ? storedSettlement : (wins - losses) * stake;
+  visibleRecords.sort(compareRecordDates);
+  renderHistoryListTotals(month ? visibleRecords : visibleRecords.slice(0, HISTORY_PAGE_SIZE), month);
+
+  visibleRecords.slice(0, historyListLimit).forEach((record) => {
+    const { wins, losses, settlement } = recordTotals(record);
     const row = document.createElement("article");
     row.className = "history-row";
     row.dataset.recordId = record.id;
