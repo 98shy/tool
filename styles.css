@@ -1,4 +1,46 @@
-@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Dongle:wght@400;700&family=Gamja+Flower&family=Gaegu:wght@400;700&family=Gowun+Batang&family=Gowun+Dodum&family=Hi+Melody&family=Jua&family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&family=Noto+Color+Emoji&family=Noto+Sans+KR:wght@400;500;600;700;800&family=Oswald:wght@500;600&family=Poor+Story&family=Single+Day&family=Song+Myung&family=Stylish&family=Yeon+Sung&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gamja+Flower&family=Gowun+Batang&family=Gowun+Dodum&family=Jua&family=Nanum+Gothic:wght@400;700&family=Noto+Color+Emoji&family=Noto+Sans+KR:wght@400;500;600;700;800&family=Oswald:wght@500;600&family=Poor+Story&family=Single+Day&family=Song+Myung&family=Stylish&display=swap');
+
+@font-face {
+  font-family: "HEEJOY";
+  src: url("./assets/fonts/HEEJOY-Regular.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ownglyph Park Dahyun";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2411-3@1.0/Ownglyph_ParkDaHyun.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Hippie";
+  src: url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@hippie/hippie/hippie_%ED%9E%88%ED%94%BC%EC%B2%B4.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Hakgyoansim Dunggeunmiso";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2408-5@1.0/HakgyoansimDunggeunmisoTTF-R.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lee Seoyun";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2202-2@1.0/LeeSeoyun.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ownglyph Corncorn";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2412-1@1.0/Ownglyph_corncorn-Rg.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
 
 :root {
   --ink: #172027;
@@ -1046,7 +1088,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .memo-symbol-list button:hover,
 .memo-symbol-list button:focus-visible { background: #fff; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(200, 150, 55, .13); outline: none; transform: translateY(-1px); }
 .memo-editor {
-  --memo-font-family: "Noto Sans KR", sans-serif;
+  --memo-font-family: "Nanum Gothic", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
   --memo-font-size: 16px;
   --memo-line-height: 32px;
   display: block;

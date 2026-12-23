@@ -2,27 +2,27 @@ const MEMO_STORAGE_KEY = "rongbaram-land:memo-v1";
 const MEMO_PREFERENCES_KEY = "rongbaram-land:memo-preferences-v1";
 const MIN_FONT_SIZE = 12;
 const MAX_FONT_SIZE = 48;
+const DEFAULT_FONT_FAMILY = "nanum-gothic";
 const DEFAULT_FONT_SIZE = 16;
 const MEMO_INDENT = "    ";
 const FONT_FAMILIES = {
-  "noto-sans": '"Noto Sans KR", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "nanum-gothic": '"Nanum Gothic", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "nanum-myeongjo": '"Nanum Myeongjo", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", serif',
   "gowun-dodum": '"Gowun Dodum", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   jua: '"Jua", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "do-hyeon": '"Do Hyeon", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "gamja-flower": '"Gamja Flower", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
-  gaegu: '"Gaegu", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
-  "hi-melody": '"Hi Melody", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
-  "nanum-pen": '"Nanum Pen Script", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
   "poor-story": '"Poor Story", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
-  dongle: '"Dongle", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "single-day": '"Single Day", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
-  "yeon-sung": '"Yeon Sung", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
   stylish: '"Stylish", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
   "black-han-sans": '"Black Han Sans", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "song-myung": '"Song Myung", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", serif',
   "gowun-batang": '"Gowun Batang", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", serif',
+  "heejoy": '"HEEJOY", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "ownglyph-park-dahyun": '"Ownglyph Park Dahyun", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "hippie": '"Hippie", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "school-rounded-smile": '"Hakgyoansim Dunggeunmiso", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "lee-seoyun": '"Lee Seoyun", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "ownglyph-corncorn": '"Ownglyph Corncorn", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
 };
 
 const memoEditor = document.querySelector("#memoEditor");
@@ -43,14 +43,16 @@ let pendingIndent = false;
 function readPreferences() {
   try {
     const saved = JSON.parse(localStorage.getItem(MEMO_PREFERENCES_KEY));
-    const fontFamily = FONT_FAMILIES[saved?.fontFamily] ? saved.fontFamily : "noto-sans";
+    const fontFamily = Object.hasOwn(FONT_FAMILIES, saved?.fontFamily)
+      ? saved.fontFamily
+      : DEFAULT_FONT_FAMILY;
     const parsedSize = Number.parseInt(saved?.fontSize, 10);
     const fontSize = Number.isFinite(parsedSize)
       ? Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, parsedSize))
       : DEFAULT_FONT_SIZE;
     return { fontFamily, fontSize };
   } catch {
-    return { fontFamily: "noto-sans", fontSize: DEFAULT_FONT_SIZE };
+    return { fontFamily: DEFAULT_FONT_FAMILY, fontSize: DEFAULT_FONT_SIZE };
   }
 }
 
