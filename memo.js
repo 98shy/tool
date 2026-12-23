@@ -24,7 +24,6 @@ const FONT_FAMILIES = {
   "griun-gyuwon": '"Griun Gyuwon", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "people-first-ttobak": '"PeopleFirstTtobak", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "y-pairing": '"Y Pairing", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "keris-kedu-line": '"KERIS KEDU Line", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
 };
 
 const memoEditor = document.querySelector("#memoEditor");
@@ -181,10 +180,18 @@ memoFontSize.addEventListener("keydown", (event) => {
   if (event.key === "Enter") memoFontSize.blur();
 });
 
+function setEmojiPickerOpen(isOpen) {
+  memoSymbolPalette.hidden = !isOpen;
+  memoSymbolToggle.setAttribute("aria-expanded", String(isOpen));
+}
+
 memoSymbolToggle.addEventListener("click", () => {
-  const willOpen = memoSymbolPalette.hidden;
-  memoSymbolPalette.hidden = !willOpen;
-  memoSymbolToggle.setAttribute("aria-expanded", String(willOpen));
+  setEmojiPickerOpen(memoSymbolPalette.hidden);
+});
+
+document.addEventListener("click", (event) => {
+  if (memoSymbolPalette.hidden || memoSymbolToggle.contains(event.target) || memoSymbolPalette.contains(event.target)) return;
+  setEmojiPickerOpen(false);
 });
 
 memoSymbolPalette.addEventListener("click", (event) => {
@@ -199,8 +206,7 @@ memoSymbolPalette.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || memoSymbolPalette.hidden) return;
-  memoSymbolPalette.hidden = true;
-  memoSymbolToggle.setAttribute("aria-expanded", "false");
+  setEmojiPickerOpen(false);
   memoSymbolToggle.focus();
 });
 

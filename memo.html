@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preload" as="image" href="assets/memo-forest-background-v2.jpg" />
-    <link rel="stylesheet" href="styles.css?v=170" />
-    <script src="memo.js?v=21" defer></script>
+    <link rel="stylesheet" href="styles.css?v=171" />
+    <script src="memo.js?v=22" defer></script>
   </head>
   <body class="memo-page">
     <main class="memo-page__shell">
@@ -48,18 +48,65 @@
               <option value="griun-gyuwon">그리운 규원체</option>
               <option value="people-first-ttobak">피플퍼스트또박체</option>
               <option value="y-pairing">Y페어링체</option>
-              <option value="keris-kedu-line">케리스 케듀체 Line</option>
             </select>
           </label>
-          <button
-            id="memoSymbolToggle"
-            class="memo-symbol-toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="memoSymbolPalette"
-          >
-            문자표
-          </button>
+          <div class="memo-symbol-picker">
+            <button
+              id="memoSymbolToggle"
+              class="memo-symbol-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="memoSymbolPalette"
+            >
+              이모지
+            </button>
+            <div id="memoSymbolPalette" class="memo-symbol-palette" role="group" aria-label="이모지 선택" hidden>
+              <div class="memo-symbol-list">
+                <button type="button" data-symbol="❤️" aria-label="빨간색 하트">❤️</button>
+                <button type="button" data-symbol="🧡" aria-label="주황색 하트">🧡</button>
+                <button type="button" data-symbol="💛" aria-label="노란색 하트">💛</button>
+                <button type="button" data-symbol="💚" aria-label="초록색 하트">💚</button>
+                <button type="button" data-symbol="💙" aria-label="파란색 하트">💙</button>
+                <button type="button" data-symbol="💜" aria-label="보라색 하트">💜</button>
+                <button type="button" data-symbol="🤎" aria-label="갈색 하트">🤎</button>
+                <button type="button" data-symbol="🖤" aria-label="검은색 하트">🖤</button>
+                <button type="button" data-symbol="🩶" aria-label="회색 하트">🩶</button>
+                <button type="button" data-symbol="🤍" aria-label="흰색 하트">🤍</button>
+                <button type="button" data-symbol="🩷" aria-label="분홍색 하트">🩷</button>
+                <button type="button" data-symbol="🩵" aria-label="하늘색 하트">🩵</button>
+                <button type="button" data-symbol="💘" aria-label="화살이 꽂힌 하트">💘</button>
+                <button type="button" data-symbol="💝" aria-label="리본 하트">💝</button>
+                <button type="button" data-symbol="💖" aria-label="반짝이는 하트">💖</button>
+                <button type="button" data-symbol="💗" aria-label="커지는 하트">💗</button>
+                <button type="button" data-symbol="💓" aria-label="뛰는 하트">💓</button>
+                <button type="button" data-symbol="💞" aria-label="회전하는 하트">💞</button>
+                <button type="button" data-symbol="💕" aria-label="두 개의 하트">💕</button>
+                <button type="button" data-symbol="💟" aria-label="하트 장식">💟</button>
+                <button type="button" data-symbol="❣️" aria-label="하트 느낌표">❣️</button>
+                <button type="button" data-symbol="💔" aria-label="깨진 하트">💔</button>
+                <button type="button" data-symbol="❤️‍🔥" aria-label="불타는 하트">❤️‍🔥</button>
+                <button type="button" data-symbol="❤️‍🩹" aria-label="회복하는 하트">❤️‍🩹</button>
+                <button type="button" data-symbol="⭐" aria-label="노란 별">⭐</button>
+                <button type="button" data-symbol="🌟" aria-label="빛나는 별">🌟</button>
+                <button type="button" data-symbol="🍀" aria-label="네잎클로버">🍀</button>
+                <button type="button" data-symbol="😀" aria-label="활짝 웃는 얼굴">😀</button>
+                <button type="button" data-symbol="😊" aria-label="미소 짓는 얼굴">😊</button>
+                <button type="button" data-symbol="😂" aria-label="눈물 나게 웃는 얼굴">😂</button>
+                <button type="button" data-symbol="🤣" aria-label="구르며 웃는 얼굴">🤣</button>
+                <button type="button" data-symbol="😉" aria-label="윙크하는 얼굴">😉</button>
+                <button type="button" data-symbol="🥰" aria-label="하트에 둘러싸인 얼굴">🥰</button>
+                <button type="button" data-symbol="😍" aria-label="하트 눈 얼굴">😍</button>
+                <button type="button" data-symbol="😎" aria-label="선글라스를 쓴 얼굴">😎</button>
+                <button type="button" data-symbol="😮" aria-label="놀란 얼굴">😮</button>
+                <button type="button" data-symbol="🤔" aria-label="생각하는 얼굴">🤔</button>
+                <button type="button" data-symbol="🥺" aria-label="애원하는 얼굴">🥺</button>
+                <button type="button" data-symbol="😭" aria-label="우는 얼굴">😭</button>
+                <button type="button" data-symbol="😴" aria-label="자는 얼굴">😴</button>
+                <button type="button" data-symbol="😇" aria-label="천사 얼굴">😇</button>
+                <button type="button" data-symbol="😅" aria-label="땀 흘리며 웃는 얼굴">😅</button>
+              </div>
+            </div>
+          </div>
           <div class="memo-size-control" aria-label="메모 글씨 크기 조절">
             <span>글씨 크기</span>
             <div>
@@ -76,38 +123,6 @@
               />
               <button id="memoFontLarger" type="button" aria-label="글씨 크기 1픽셀 늘리기">+</button>
             </div>
-          </div>
-        </div>
-        <div id="memoSymbolPalette" class="memo-symbol-palette" hidden>
-          <div class="memo-symbol-list">
-            <button type="button" data-symbol="❤️" aria-label="빨간색 하트">❤️</button>
-            <button type="button" data-symbol="🧡" aria-label="주황색 하트">🧡</button>
-            <button type="button" data-symbol="💛" aria-label="노란색 하트">💛</button>
-            <button type="button" data-symbol="💚" aria-label="초록색 하트">💚</button>
-            <button type="button" data-symbol="💙" aria-label="파란색 하트">💙</button>
-            <button type="button" data-symbol="💜" aria-label="보라색 하트">💜</button>
-            <button type="button" data-symbol="🤎" aria-label="갈색 하트">🤎</button>
-            <button type="button" data-symbol="🖤" aria-label="검은색 하트">🖤</button>
-            <button type="button" data-symbol="🩶" aria-label="회색 하트">🩶</button>
-            <button type="button" data-symbol="🤍" aria-label="흰색 하트">🤍</button>
-            <button type="button" data-symbol="🩷" aria-label="분홍색 하트">🩷</button>
-            <button type="button" data-symbol="🩵" aria-label="하늘색 하트">🩵</button>
-            <button type="button" data-symbol="💘" aria-label="화살이 꽂힌 하트">💘</button>
-            <button type="button" data-symbol="💝" aria-label="리본 하트">💝</button>
-            <button type="button" data-symbol="💖" aria-label="반짝이는 하트">💖</button>
-            <button type="button" data-symbol="💗" aria-label="커지는 하트">💗</button>
-            <button type="button" data-symbol="💓" aria-label="뛰는 하트">💓</button>
-            <button type="button" data-symbol="💞" aria-label="회전하는 하트">💞</button>
-            <button type="button" data-symbol="💕" aria-label="두 개의 하트">💕</button>
-            <button type="button" data-symbol="💟" aria-label="하트 장식">💟</button>
-            <button type="button" data-symbol="❣️" aria-label="하트 느낌표">❣️</button>
-            <button type="button" data-symbol="💔" aria-label="깨진 하트">💔</button>
-            <button type="button" data-symbol="❤️‍🔥" aria-label="불타는 하트">❤️‍🔥</button>
-            <button type="button" data-symbol="❤️‍🩹" aria-label="회복하는 하트">❤️‍🩹</button>
-            <button type="button" data-symbol="⭐" aria-label="노란 별">⭐</button>
-            <button type="button" data-symbol="🌟" aria-label="빛나는 별">🌟</button>
-            <button type="button" data-symbol="★" aria-label="검은 별">★</button>
-            <button type="button" data-symbol="☆" aria-label="빈 별">☆</button>
           </div>
         </div>
         <textarea
