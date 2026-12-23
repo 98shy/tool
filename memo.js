@@ -2,20 +2,15 @@ const MEMO_STORAGE_KEY = "rongbaram-land:memo-v1";
 const MEMO_PREFERENCES_KEY = "rongbaram-land:memo-preferences-v1";
 const MIN_FONT_SIZE = 12;
 const MAX_FONT_SIZE = 48;
-const DEFAULT_FONT_FAMILY = "nanum-gothic";
+const DEFAULT_FONT_FAMILY = "heejoy";
 const DEFAULT_FONT_SIZE = 16;
 const MEMO_INDENT = "    ";
 const FONT_FAMILIES = {
-  "nanum-gothic": '"Nanum Gothic", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "gowun-dodum": '"Gowun Dodum", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   jua: '"Jua", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "do-hyeon": '"Do Hyeon", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "gamja-flower": '"Gamja Flower", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
   "poor-story": '"Poor Story", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
   "single-day": '"Single Day", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
-  stylish: '"Stylish", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
   "black-han-sans": '"Black Han Sans", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "song-myung": '"Song Myung", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", serif',
   "gowun-batang": '"Gowun Batang", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", serif',
   "heejoy": '"HEEJOY", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "ownglyph-park-dahyun": '"Ownglyph Park Dahyun", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
@@ -25,7 +20,11 @@ const FONT_FAMILIES = {
   "ownglyph-corncorn": '"Ownglyph Corncorn", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "mona12": '"Mona12", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "kyobo-handwriting-2019": '"KyoboHandwriting2019", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "pyeongchang-peace": '"PyeongChang Peace", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "school-dinosaur-egg": '"Hakgyoansim Gongryongal", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "yoon-childfund-manseh": '"Yoon Childfundkorea ManSeh", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "bagel-fat-one": '"Bagel Fat One", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "y-onepick": '"Y Onepick", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "y-clover": '"Y Clover", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
 };
 
 const memoEditor = document.querySelector("#memoEditor");
