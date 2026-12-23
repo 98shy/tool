@@ -10,6 +10,7 @@ const platforms = landTitle
   : recordPlatform ? [recordPlatform] : [...document.querySelectorAll(".category-card")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const catWidth = Number.parseFloat(getComputedStyle(layer).getPropertyValue("--cat-width"));
+const catBaseline = catWidth * (75.5 / 96);
 const restPositions = [0, .25, .5, .75, 1];
 const walkSpeed = roamingPlatform ? 23 : 32;
 const minNapTime = 7000;
@@ -74,7 +75,7 @@ function endPet(cat, now) {
 function place(cat, x, y) {
   cat.x = x;
   cat.y = y;
-  cat.node.style.transform = `translate3d(${x - catWidth / 2}px, ${y - catWidth * (75.5 / 96)}px, 0) scaleX(${cat.facing})`;
+  cat.node.style.transform = `translate3d(${x - catWidth / 2}px, ${y - catBaseline}px, 0) scaleX(${cat.facing})`;
 }
 
 function move(cat, action, x, y, duration, after, now) {
@@ -276,7 +277,8 @@ function updateRoute() {
     const availableWidth = rightEdge - rect.left;
     const padding = isMixerRoute ? 16 + Math.max(0, (availableWidth - 600) / 2) : 7;
     const inset = Math.min(availableWidth / 2, catWidth / 2 + padding);
-    const y = rect.top - origin.top - (isMixerRoute ? 3 : 0);
+    const rim = rect.top - origin.top;
+    const y = isMixerRoute ? Math.max(catBaseline, rim - 3) : rim;
     return [{ platform, left: rect.left - origin.left + inset, right: rightEdge - origin.left - inset, y }];
   }).sort((a, b) => a.y - b.y || a.left - b.left);
 
@@ -361,6 +363,7 @@ prepareSprites();
 const layoutObserver = new ResizeObserver(updateRoute);
 for (const platform of platforms) layoutObserver.observe(platform);
 if (recordReturn) layoutObserver.observe(recordReturn);
+if (isMixerRoute) layoutObserver.observe(recordPlatform.parentElement);
 layoutObserver.observe(layer.parentElement);
 window.addEventListener("resize", updateRoute);
 reducedMotion.addEventListener("change", prepareSprites);
