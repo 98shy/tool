@@ -2,6 +2,7 @@ const DDRAGON_ROOT = "https://ddragon.leagueoflegends.com";
 const FALLBACK_VERSION = "16.18.1";
 const RECORDS_ENDPOINT = "https://tool-land-records.lol-champion-tracker.workers.dev";
 const HISTORY_PAGE_SIZE = 10;
+const BALANCE_PAGE_SIZE = 6;
 const CHAMPION_STATS_ROW_STEP = 4;
 const MAX_STAKE = 10_000_000;
 const LAND_RECORDS_STORAGE_KEY = "lol-champion-tracker:land-records-v1";
@@ -14,6 +15,7 @@ const ui = {
   emptyGuide: document.querySelector("#historyEmptyGuide"),
   month: document.querySelector("#historyMonth"),
   balanceSummary: document.querySelector("#historyBalanceSummary"),
+  balanceMore: document.querySelector("#historyBalanceMore"),
   championStats: document.querySelector("#historyChampionStats"),
   championStatsToggle: document.querySelector("#historyChampionStatsToggle"),
   championStatsEmpty: document.querySelector("#historyChampionStatsEmpty"),
@@ -26,6 +28,7 @@ let championData = new Map();
 let championDataLoaded = false;
 let championStatsRows = CHAMPION_STATS_ROW_STEP;
 let historyListLimit = HISTORY_PAGE_SIZE;
+let balanceListLimit = BALANCE_PAGE_SIZE;
 let sharedRecords = null;
 let refreshSequence = 0;
 
@@ -209,7 +212,7 @@ function renderBalanceSummary(records) {
     if (a.balance === "미입력") return 1;
     if (b.balance === "미입력") return -1;
     return a.balance.localeCompare(b.balance, "ko");
-  }).forEach((group, groupIndex) => {
+  }).slice(0, balanceListLimit).forEach((group, groupIndex) => {
     const summaryGroup = document.createElement("div");
     summaryGroup.className = "history-summary__group";
     const row = document.createElement("div");
@@ -268,7 +271,15 @@ function renderBalanceSummary(records) {
     fragment.append(empty);
   }
   ui.balanceSummary.replaceChildren(fragment);
+  ui.balanceMore.hidden = groups.size <= balanceListLimit;
 }
+
+ui.balanceMore.addEventListener("click", () => {
+  const nextGroupIndex = balanceListLimit;
+  balanceListLimit += BALANCE_PAGE_SIZE;
+  renderBalanceSummary(sharedRecords ?? []);
+  ui.balanceSummary.children[nextGroupIndex]?.querySelector(".history-summary__balance").focus();
+});
 
 function setBalanceDetails(group, expanded) {
   group.classList.toggle("is-open", expanded);
