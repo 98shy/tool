@@ -273,8 +273,11 @@ function updateRoute() {
     const rightEdge = platform === recordPlatform && recordReturn
       ? Math.min(rect.right, recordReturn.getBoundingClientRect().left - 14)
       : rect.right;
-    const inset = Math.min((rightEdge - rect.left) / 2, catWidth / 2 + 7);
-    return [{ platform, left: rect.left - origin.left + inset, right: rightEdge - origin.left - inset, y: rect.top - origin.top }];
+    const availableWidth = rightEdge - rect.left;
+    const padding = isMixerRoute ? 16 + Math.max(0, (availableWidth - 600) / 2) : 7;
+    const inset = Math.min(availableWidth / 2, catWidth / 2 + padding);
+    const y = rect.top - origin.top - (isMixerRoute ? 3 : 0);
+    return [{ platform, left: rect.left - origin.left + inset, right: rightEdge - origin.left - inset, y }];
   }).sort((a, b) => a.y - b.y || a.left - b.left);
 
   if (nextRoute.length === route.length && nextRoute.every((stop, index) => {
@@ -331,7 +334,9 @@ function updateRoute() {
       place(cat, x, stop.y);
       move(cat, rest.action, x, stop.y, rest.duration, rest.after, rest.start);
     } else {
-      place(cat, cat.direction > 0 ? stop.left : stop.right, stop.y);
+      const edge = cat.direction > 0 ? stop.left : stop.right;
+      const start = isMixerRoute ? Math.max(stop.left, Math.min(stop.right, cat.x ?? center)) : edge;
+      place(cat, start, stop.y);
       arrive(cat, now);
     }
   }
