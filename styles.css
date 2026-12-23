@@ -91,6 +91,13 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Griun Gyuwon";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2510-1@1.0/Griun_Gyuwon-Rg.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   --ink: #172027;
   --muted: #68747b;

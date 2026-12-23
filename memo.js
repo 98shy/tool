@@ -25,6 +25,7 @@ const FONT_FAMILIES = {
   "bagel-fat-one": '"Bagel Fat One", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "y-onepick": '"Y Onepick", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "y-clover": '"Y Clover", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "griun-gyuwon": '"Griun Gyuwon", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
 };
 
 const memoEditor = document.querySelector("#memoEditor");
