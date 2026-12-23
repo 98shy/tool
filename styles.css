@@ -906,10 +906,6 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   font-size: 12px;
 }
 .history-list-totals {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
   margin-bottom: 14px;
   padding: 12px 14px;
   border: 1px solid var(--line);
@@ -917,7 +913,36 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   background: #f5f2eb;
 }
 .history-list-totals[hidden] { display: none; }
-.history-list-totals h3 { margin: 0; font-size: 13px; }
+.history-list-totals h3 { margin: 0 0 10px; font-size: 15px; }
+.history-list-totals__layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px 24px;
+}
+.history-recent-results {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.history-recent-results[hidden] { display: none; }
+.history-recent-results li { padding: 5px 0; border-radius: 4px; text-align: center; font-size: 11px; font-weight: 800; }
+.history-recent-results .is-win { background: #d6eee7; color: #24695f; }
+.history-recent-results .is-draw { background: #eee4ca; color: #765e2a; }
+.history-recent-results .is-loss { background: #f3dcd8; color: #923d36; }
+.history-recent-champions { padding-inline-start: 20px; border-inline-start: 1px solid var(--line); }
+.history-recent-champions h4 { margin: 0 0 8px; font-size: 12px; }
+.history-recent-champions ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.history-recent-champions ol[hidden] { display: none; }
+.history-recent-champions p { margin: 0; color: var(--muted); font-size: 11px; }
+.history-recent-champions .history-champion-stats__item { min-height: 0; padding: 4px 7px; }
+@media (max-width: 680px) {
+  .history-list-totals__layout { grid-template-columns: minmax(0, 1fr); }
+  .history-recent-champions { padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); }
+}
 .history-list-totals dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
 .history-list-totals dl > div { display: flex; align-items: baseline; gap: 7px; }
 .history-list-totals dl > div[hidden] { display: none; }

@@ -2,6 +2,7 @@ const DDRAGON_ROOT = "https://ddragon.leagueoflegends.com";
 const FALLBACK_VERSION = "16.18.1";
 const RECORDS_ENDPOINT = "https://tool-land-records.lol-champion-tracker.workers.dev";
 const HISTORY_PAGE_SIZE = 10;
+const LAND_RESULT_LABELS = { win: "승", draw: "무", loss: "패" };
 const BALANCE_PAGE_SIZE = 6;
 const CHAMPION_STATS_ROW_STEP = 4;
 const MAX_STAKE = 10_000_000;
@@ -20,6 +21,10 @@ const ui = {
   totalRateGroup: document.querySelector("#historyTotalRateGroup"),
   totalRate: document.querySelector("#historyTotalRate"),
   totalSettlement: document.querySelector("#historyTotalSettlement"),
+  recentResults: document.querySelector("#historyRecentResults"),
+  recentChampions: document.querySelector("#historyRecentChampions"),
+  recentChampionList: document.querySelector("#historyRecentChampionList"),
+  recentChampionsEmpty: document.querySelector("#historyRecentChampionsEmpty"),
   balanceSummary: document.querySelector("#historyBalanceSummary"),
   balanceMore: document.querySelector("#historyBalanceMore"),
   championStats: document.querySelector("#historyChampionStats"),
@@ -72,6 +77,10 @@ function recordTotals(record) {
   return { wins, losses, settlement };
 }
 
+function getLandResult(wins, losses) {
+  return wins > losses ? "win" : wins < losses ? "loss" : "draw";
+}
+
 function createCell(label, content, className = "") {
   const cell = document.createElement("div");
   cell.className = `history-cell ${className}`.trim();
@@ -110,7 +119,7 @@ function createChampionPortrait(id) {
   return image;
 }
 
-function renderChampionStats(records) {
+function rankedChampionStats(records) {
   const stats = new Map();
   for (const record of records) {
     for (const { id, result } of normalizedChampions(record)) {
@@ -122,28 +131,33 @@ function renderChampionStats(records) {
     }
   }
 
-  const ordered = [...stats.values()].sort((a, b) =>
+  return [...stats.values()].sort((a, b) =>
     b.games - a.games || b.wins - a.wins || (championData.get(a.id)?.name ?? String(a.id)).localeCompare(championData.get(b.id)?.name ?? String(b.id), "ko-KR"));
-  const items = ordered.map(({ id, games, wins, losses }) => {
-    const item = document.createElement("li");
-    item.className = "history-champion-stats__item";
-    const image = createChampionPortrait(id);
-    const details = document.createElement("div");
-    const name = createTextValue(image.alt, "history-champion-stats__name");
-    image.alt = "";
-    const summary = document.createElement("p");
-    const decided = wins + losses;
-    const unknown = games - decided;
-    summary.textContent = `${wins}승 ${losses}패${unknown ? ` · 결과 미기록 ${unknown}회` : ""}`;
-    details.append(name, summary);
-    const rate = document.createElement("div");
-    rate.className = "history-champion-stats__rate";
-    const rateLabel = document.createElement("span");
-    rateLabel.textContent = "승률";
-    rate.append(rateLabel, createTextValue(decided ? `${Math.round(wins / decided * 100)}%` : "—"));
-    item.append(image, details, rate);
-    return item;
-  });
+}
+
+function createChampionStatsItem({ id, games, wins, losses }) {
+  const item = document.createElement("li");
+  item.className = "history-champion-stats__item";
+  const image = createChampionPortrait(id);
+  const details = document.createElement("div");
+  const name = createTextValue(image.alt, "history-champion-stats__name");
+  image.alt = "";
+  const summary = document.createElement("p");
+  const decided = wins + losses;
+  const unknown = games - decided;
+  summary.textContent = `${wins}승 ${losses}패${unknown ? ` · 결과 미기록 ${unknown}회` : ""}`;
+  details.append(name, summary);
+  const rate = document.createElement("div");
+  rate.className = "history-champion-stats__rate";
+  const rateLabel = document.createElement("span");
+  rateLabel.textContent = "승률";
+  rate.append(rateLabel, createTextValue(decided ? `${Math.round(wins / decided * 100)}%` : "—"));
+  item.append(image, details, rate);
+  return item;
+}
+
+function renderChampionStats(records) {
+  const items = rankedChampionStats(records).map(createChampionStatsItem);
   ui.championStats.replaceChildren(...items);
   ui.championStats.hidden = !items.length;
   ui.championStatsEmpty.hidden = sharedRecords === null || !!items.length;
@@ -208,7 +222,7 @@ function renderBalanceSummary(records) {
     });
     const group = groups.get(balance);
     const { wins, losses, settlement } = recordTotals(record);
-    const landResult = wins > losses ? "win" : wins < losses ? "loss" : "draw";
+    const landResult = getLandResult(wins, losses);
     if (landResult === "win") group.landWins += 1;
     else if (landResult === "loss") group.landLosses += 1;
     else group.landDraws += 1;
@@ -265,7 +279,7 @@ function renderBalanceSummary(records) {
       const score = createTextValue(`${item.wins}승 ${item.losses}패`, "history-summary__detail-score");
       const result = document.createElement("strong");
       result.className = `history-summary__result history-summary__result--${item.landResult}`;
-      result.textContent = item.landResult === "win" ? "승" : item.landResult === "loss" ? "패" : "무";
+      result.textContent = LAND_RESULT_LABELS[item.landResult];
       const detailSettlementClass = item.settlement > 0 ? "is-positive" : item.settlement < 0 ? "is-negative" : "";
       const detailSettlement = createTextValue(formatSettlement(item.settlement), `history-summary__detail-settlement ${detailSettlementClass}`.trim());
       detail.append(date, score, result, detailSettlement);
@@ -343,20 +357,42 @@ function renderHistoryListTotals(records, month) {
   let wins = 0;
   let losses = 0;
   let settlement = 0;
+  const results = [];
+  const balanceTotals = { win: 0, draw: 0, loss: 0 };
   for (const record of records) {
     const totals = recordTotals(record);
     wins += totals.wins;
     losses += totals.losses;
     settlement += totals.settlement;
+    if (!month) {
+      const result = getLandResult(totals.wins, totals.losses);
+      balanceTotals[result] += 1;
+      const item = document.createElement("li");
+      item.className = `is-${result}`;
+      item.textContent = LAND_RESULT_LABELS[result];
+      item.title = `${displayDate(record)} · ${totals.wins}승 ${totals.losses}패`;
+      results.push(item);
+    }
   }
-  const games = wins + losses;
+  const decided = balanceTotals.win + balanceTotals.loss;
   ui.listTotals.hidden = sharedRecords === null;
   ui.totalsTitle.textContent = month
     ? `${ui.month.selectedOptions[0].textContent} 전체 전적 합계`
-    : `최근 ${HISTORY_PAGE_SIZE}개 전적 합계`;
-  ui.totalScore.textContent = `${wins.toLocaleString("ko-KR")}승 ${losses.toLocaleString("ko-KR")}패`;
+    : `최근 ${HISTORY_PAGE_SIZE}개 전적`;
+  ui.totalScore.textContent = month
+    ? `${wins.toLocaleString("ko-KR")}승 ${losses.toLocaleString("ko-KR")}패`
+    : `${balanceTotals.win}승 ${balanceTotals.draw}무 ${balanceTotals.loss}패`;
   ui.totalRateGroup.hidden = Boolean(month);
-  ui.totalRate.textContent = games ? `${Math.round(wins / games * 100)}%` : "—";
+  ui.totalRate.textContent = decided ? `${Math.round(balanceTotals.win / decided * 100)}%` : "—";
+  ui.recentResults.replaceChildren(...results);
+  ui.recentResults.hidden = !results.length;
+  ui.recentChampions.hidden = Boolean(month);
+  if (!month) {
+    const topChampions = rankedChampionStats(records).slice(0, 3).map(createChampionStatsItem);
+    ui.recentChampionList.replaceChildren(...topChampions);
+    ui.recentChampionList.hidden = !topChampions.length;
+    ui.recentChampionsEmpty.hidden = !!topChampions.length;
+  }
   ui.totalSettlement.textContent = formatSettlement(settlement);
   ui.totalSettlement.classList.toggle("is-positive", settlement > 0);
   ui.totalSettlement.classList.toggle("is-negative", settlement < 0);
