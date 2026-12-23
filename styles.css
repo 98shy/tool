@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Batang&family=Jua&family=Noto+Color+Emoji&family=Noto+Sans+KR:wght@400;500;600;700;800&family=Oswald:wght@500;600&family=Poor+Story&family=Single+Day&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Noto+Color+Emoji&family=Noto+Sans+KR:wght@400;500;600;700;800&family=Oswald:wght@500;600&family=Poor+Story&family=Single+Day&display=swap');
 
 @font-face {
   font-family: "HEEJOY";
@@ -50,29 +50,8 @@
 }
 
 @font-face {
-  font-family: "KyoboHandwriting2019";
-  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/KyoboHand.woff") format("woff");
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
   font-family: "Hakgyoansim Gongryongal";
   src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2510-1@1.0/HakgyoansimGongryongalR.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Yoon Childfundkorea ManSeh";
-  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2408@1.0/YoonChildfundkoreaManSeh.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Bagel Fat One";
-  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_JAMO@1.0/BagelFatOne-Regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
@@ -94,6 +73,27 @@
 @font-face {
   font-family: "Griun Gyuwon";
   src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2510-1@1.0/Griun_Gyuwon-Rg.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PeopleFirstTtobak";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2406-2@1.0/PeoplefirstNeatLoudTTF.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Y Pairing";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-4@1.1/YPairingFont.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "KERIS KEDU Line";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-3@1.0/KERISKEDU_Line.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
@@ -1089,7 +1089,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
     linear-gradient(rgba(12, 49, 31, .46), rgba(7, 30, 19, .68)),
     url("assets/memo-forest-background-v2.jpg") center / cover fixed no-repeat;
 }
-.memo-page__shell { width: min(1020px, calc(100% - 40px)); margin: 0 auto; padding: 30px 0; }
+.memo-page__shell { width: min(1020px, calc(100% - 40px)); margin: 0 auto; padding: 24px 0; }
 .memo-page__top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 80px;
@@ -1115,10 +1115,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   filter: drop-shadow(0 2px 3px #0008);
 }
 .memo-card { padding: 24px; background: rgba(255, 253, 248, .97); border: 1px solid rgba(227, 185, 93, .5); box-shadow: 0 18px 42px rgba(0, 0, 0, .24); }
-.memo-card__top { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 12px; }
-.memo-card__label { color: var(--ink); font-size: 13px; font-weight: 800; }
-.memo-save-status { color: var(--teal); font-size: 11px; font-weight: 700; }
-.memo-save-status.is-error { color: var(--danger); }
+.memo-save-status { color: var(--danger); font-size: 11px; font-weight: 700; }
 .memo-format-toolbar { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 12px; padding: 11px 12px; background: #eeeae1; border: 1px solid #d8d2c6; }
 .memo-font-control,
 .memo-size-control { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 10px; font-weight: 700; }
@@ -1166,11 +1163,13 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .memo-editor:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200, 150, 55, .13); }
 .memo-editor::placeholder { color: #9a9d9b; }
 .memo-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 14px; }
+.memo-card__status { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .memo-character-count { color: var(--muted); font-size: 11px; }
 .memo-clear { padding: 7px 10px; color: var(--danger); background: transparent; border: 1px solid rgba(167, 71, 63, .42); border-radius: 3px; cursor: pointer; font-size: 11px; font-weight: 700; }
 .memo-clear:hover,
 .memo-clear:focus-visible { color: #fff; background: var(--danger); outline: none; }
-.memo-page__notice { margin: 13px 2px 0; color: #aebbc0; font-size: 10px; text-align: right; }
+.memo-page__notice { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 13px 2px 0; color: #aebbc0; font-size: 10px; }
+.memo-page__notice a { color: inherit; }
 
 @media (min-width: 761px) {
   .memo-page__shell {
@@ -1233,7 +1232,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   .memo-size-control { justify-content: space-between; width: 100%; margin-left: 0; }
   .memo-font-control select { min-width: 0; width: 178px; }
   .memo-symbol-toggle { width: 100%; }
-  .memo-editor { min-height: max(568px, calc(100vh - 237px)); padding: 14px; }
+  .memo-editor { min-height: max(604px, calc(100vh - 201px)); padding: 14px; }
 }
 
 @media (max-width: 420px) {

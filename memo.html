@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preload" as="image" href="assets/memo-forest-background-v2.jpg" />
-    <link rel="stylesheet" href="styles.css?v=169" />
-    <script src="memo.js?v=20" defer></script>
+    <link rel="stylesheet" href="styles.css?v=170" />
+    <script src="memo.js?v=21" defer></script>
   </head>
   <body class="memo-page">
     <main class="memo-page__shell">
@@ -25,11 +25,7 @@
         </nav>
       </div>
 
-      <section class="memo-card" aria-labelledby="memoLabel">
-        <div class="memo-card__top">
-          <label id="memoLabel" class="memo-card__label" for="memoEditor">나의 메모</label>
-          <span id="memoSaveStatus" class="memo-save-status" role="status" aria-live="polite">자동 저장됨</span>
-        </div>
+      <section class="memo-card" aria-label="메모장">
         <div class="memo-format-toolbar" aria-label="메모 글자 모양 설정">
           <label class="memo-font-control" for="memoFontFamily">
             <span>글씨체</span>
@@ -39,7 +35,6 @@
               <option value="poor-story">푸어스토리</option>
               <option value="single-day">싱글데이</option>
               <option value="black-han-sans">검은고딕</option>
-              <option value="gowun-batang">고운바탕</option>
               <option value="heejoy">히조이</option>
               <option value="ownglyph-park-dahyun">온글잎 박다현체</option>
               <option value="hippie">히피체</option>
@@ -47,13 +42,13 @@
               <option value="lee-seoyun">이서윤체</option>
               <option value="ownglyph-corncorn">온글잎 콘콘체</option>
               <option value="mona12">Mona12</option>
-              <option value="kyobo-handwriting-2019">교보손글씨 2019</option>
               <option value="school-dinosaur-egg">학교안심 공룡알</option>
-              <option value="yoon-childfund-manseh">윤초록우산어린이 만세</option>
-              <option value="bagel-fat-one">베이글팻</option>
               <option value="y-onepick">Y최애체</option>
               <option value="y-clover">Y클로버체</option>
               <option value="griun-gyuwon">그리운 규원체</option>
+              <option value="people-first-ttobak">피플퍼스트또박체</option>
+              <option value="y-pairing">Y페어링체</option>
+              <option value="keris-kedu-line">케리스 케듀체 Line</option>
             </select>
           </label>
           <button
@@ -117,6 +112,7 @@
         </div>
         <textarea
           id="memoEditor"
+          aria-label="메모"
           class="memo-editor"
           placeholder="메모를 입력하세요."
           spellcheck="false"
@@ -124,12 +120,18 @@
           autocapitalize="off"
         ></textarea>
         <div class="memo-card__footer">
-          <span id="memoCharacterCount" class="memo-character-count">0자</span>
+          <div class="memo-card__status">
+            <span id="memoCharacterCount" class="memo-character-count">0자</span>
+            <span id="memoSaveStatus" class="memo-save-status" role="status"></span>
+          </div>
           <button id="memoClearButton" class="memo-clear" type="button">메모 전체 삭제</button>
         </div>
       </section>
 
-      <p class="memo-page__notice">메모는 현재 브라우저에만 자동 저장됩니다.</p>
+      <div class="memo-page__notice">
+        <span>메모는 현재 브라우저에만 자동 저장됩니다.</span>
+        <a href="https://www.pfsb.co.kr/fonts/fonts_sub01.html">피플퍼스트또박체 · 피플퍼스트성북센터</a>
+      </div>
     </main>
   </body>
 </html>

@@ -11,7 +11,6 @@ const FONT_FAMILIES = {
   "poor-story": '"Poor Story", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
   "single-day": '"Single Day", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", cursive',
   "black-han-sans": '"Black Han Sans", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "gowun-batang": '"Gowun Batang", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", serif',
   "heejoy": '"HEEJOY", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "ownglyph-park-dahyun": '"Ownglyph Park Dahyun", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "hippie": '"Hippie", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
@@ -19,13 +18,13 @@ const FONT_FAMILIES = {
   "lee-seoyun": '"Lee Seoyun", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "ownglyph-corncorn": '"Ownglyph Corncorn", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "mona12": '"Mona12", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "kyobo-handwriting-2019": '"KyoboHandwriting2019", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "school-dinosaur-egg": '"Hakgyoansim Gongryongal", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "yoon-childfund-manseh": '"Yoon Childfundkorea ManSeh", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
-  "bagel-fat-one": '"Bagel Fat One", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "y-onepick": '"Y Onepick", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "y-clover": '"Y Clover", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "griun-gyuwon": '"Griun Gyuwon", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "people-first-ttobak": '"PeopleFirstTtobak", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "y-pairing": '"Y Pairing", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "keris-kedu-line": '"KERIS KEDU Line", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
 };
 
 const memoEditor = document.querySelector("#memoEditor");
@@ -64,7 +63,6 @@ function savePreferences() {
     localStorage.setItem(MEMO_PREFERENCES_KEY, JSON.stringify(preferences));
   } catch {
     memoSaveStatus.textContent = "설정을 저장하지 못함";
-    memoSaveStatus.classList.add("is-error");
   }
 }
 
@@ -97,7 +95,6 @@ function loadMemo() {
     memoEditor.value = localStorage.getItem(MEMO_STORAGE_KEY) ?? "";
   } catch {
     memoSaveStatus.textContent = "저장소를 사용할 수 없음";
-    memoSaveStatus.classList.add("is-error");
   }
   updateCharacterCount();
 }
@@ -105,11 +102,9 @@ function loadMemo() {
 function saveMemo() {
   try {
     localStorage.setItem(MEMO_STORAGE_KEY, memoEditor.value);
-    memoSaveStatus.textContent = "자동 저장됨";
-    memoSaveStatus.classList.remove("is-error");
+    memoSaveStatus.textContent = "";
   } catch {
     memoSaveStatus.textContent = "저장하지 못함";
-    memoSaveStatus.classList.add("is-error");
   }
   updateCharacterCount();
 }
