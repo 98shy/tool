@@ -23,6 +23,9 @@ const FONT_FAMILIES = {
   "school-rounded-smile": '"Hakgyoansim Dunggeunmiso", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "lee-seoyun": '"Lee Seoyun", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
   "ownglyph-corncorn": '"Ownglyph Corncorn", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "mona12": '"Mona12", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "kyobo-handwriting-2019": '"KyoboHandwriting2019", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
+  "pyeongchang-peace": '"PyeongChang Peace", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif',
 };
 
 const memoEditor = document.querySelector("#memoEditor");
