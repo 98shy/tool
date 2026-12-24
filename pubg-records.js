@@ -26,10 +26,10 @@ const ownTeam = byId("pubgOwnTeam");
 const opponents = byId("pubgOpponents");
 const listMore = byId("pubgListMore");
 const balanceMore = byId("pubgBalanceMore");
-const streakMemberSearch = byId("pubgStreakMemberSearch");
+const teammateSearch = byId("pubgTeammateSearch");
 const expandMembersButton = byId("pubgExpandMembers");
 const recordsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("pubg-record-updates") : null;
-let streakMembers = [];
+let teammateNames = [];
 let extraMembersOpen = false;
 
 let records = null;
@@ -97,7 +97,6 @@ function render() {
   byId("pubgUpdatedAt").textContent = latestSavedAt
     ? `최근 저장 ${new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(new Date(latestSavedAt))}`
     : "최근 저장 기록 없음";
-  renderChemistry(records ?? [], month.value);
   renderTypeRecords(filtered);
 }
 
@@ -234,12 +233,12 @@ function renderBalances(filtered) {
   }));
 }
 
-function renderChemistry(allRecords, selectedMonth) {
+function renderChemistry(allRecords) {
   const teammates = new Map();
   const versusTeammates = new Map();
   const rivals = new Map();
   const reverse = { win: "loss", loss: "win", draw: "draw" };
-  for (const { date, type, landFormat, team, opponents, result } of allRecords) {
+  for (const { type, landFormat, team, opponents, result } of allRecords) {
     const hostOnOwnTeam = team.some(isHost);
     if (!hostOnOwnTeam && !opponents.some(isHost)) continue;
     const hostTeam = hostOnOwnTeam ? team : opponents;
@@ -247,7 +246,7 @@ function renderChemistry(allRecords, selectedMonth) {
     const hostResult = hostOnOwnTeam ? result : reverse[result];
     addChemistryResult(teammates, hostTeam, hostResult);
 
-    if (isPlacementType(type, landFormat) || (selectedMonth && !date.startsWith(selectedMonth))) continue;
+    if (isPlacementType(type, landFormat)) continue;
     addChemistryResult(versusTeammates, hostTeam, hostResult);
     addChemistryResult(rivals, opposingTeam, reverse[hostResult]);
   }
@@ -348,44 +347,51 @@ function renderLosingStreak() {
     : "";
 
   const byType = new Map();
-  const members = new Map();
-  for (const { team, type } of streak) {
-    byType.set(type, (byType.get(type) ?? 0) + 1);
-    for (const name of new Set(team)) {
-      if (!isHost(name)) members.set(name, (members.get(name) ?? 0) + 1);
-    }
-  }
+  for (const { type } of streak) byType.set(type, (byType.get(type) ?? 0) + 1);
   byId("pubgLosingStreakDetails").textContent = Object.entries(TYPES)
     .filter(([type]) => byType.has(type))
     .map(([type, name]) => `${name} ${byType.get(type)}전`)
     .join(" · ");
-  streakMembers = [...members].sort(([a, aCount], [b, bCount]) => bCount - aCount || a.localeCompare(b, "ko"));
-  streakMemberSearch.disabled = !streakMembers.length;
-  renderStreakMembers();
 }
 
-function renderStreakMembers() {
-  const query = normalizeSearchText(streakMemberSearch.value);
+function renderAllTeammates() {
+  const appearances = new Map();
+  for (const { team, opponents } of records) {
+    const teammates = !team.some(isHost) && opponents.some(isHost) ? opponents : team;
+    for (const name of new Set(teammates)) {
+      if (!isHost(name)) appearances.set(name, (appearances.get(name) ?? 0) + 1);
+    }
+  }
+  teammateNames = [...appearances].sort(([a, aCount], [b, bCount]) =>
+    bCount - aCount || a.localeCompare(b, "ko")).map(([name]) => name);
+  teammateSearch.disabled = !teammateNames.length;
+  renderTeammateSearchResults();
+}
+
+function renderTeammateSearchResults() {
+  const query = normalizeSearchText(teammateSearch.value);
   const initials = /^[ㄱ-ㅎ]+$/.test(query);
-  const matches = streakMembers.filter(([name]) => {
+  const matches = teammateNames.filter((name) => {
     const normalized = normalizeSearchText(name);
     return normalized.includes(query) || (initials && getKoreanInitials(normalized).includes(query));
   });
-  byId("pubgStreakMembers").replaceChildren(...matches.map(([name]) => {
+  byId("pubgTeammates").replaceChildren(...matches.map((name) => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
     item.append(member);
     return item;
   }));
-  const empty = byId("pubgStreakMembersEmpty");
+  const empty = byId("pubgTeammatesEmpty");
   empty.hidden = !!matches.length;
-  empty.textContent = streakMembers.length ? "검색 결과가 없습니다." : "함께한 멤버 기록이 없습니다.";
+  empty.textContent = teammateNames.length ? "검색 결과가 없습니다." : "함께한 멤버 기록이 없습니다.";
 }
 
 function renderSharedRecords() {
   renderBalances(records);
+  renderChemistry(records);
   renderLosingStreak();
+  renderAllTeammates();
   render();
 }
 
@@ -682,7 +688,7 @@ listMore.addEventListener("click", () => {
     firstNewRecord.focus();
   }
 });
-streakMemberSearch.addEventListener("input", renderStreakMembers);
+teammateSearch.addEventListener("input", renderTeammateSearchResults);
 balanceMore.addEventListener("click", () => {
   const collapse = balanceMore.dataset.action === "collapse";
   const nextGroupIndex = balanceLimit;

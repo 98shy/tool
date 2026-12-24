@@ -124,7 +124,7 @@
 .pubg-options input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pubg-members, .pubg-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pubg-members > div { display: grid; gap: 5px; }
-.pubg-expand-members { min-width: 34px; min-height: 32px; margin-top: 6px; padding: 0 8px; font-size: 16px; }
+.pubg-expand-members { width: 100%; min-height: 32px; margin-top: 6px; padding: 0 8px; font-size: 16px; }
 .pubg-members strong { color: var(--muted); font-size: 11px; }
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }
