@@ -74,13 +74,13 @@ function render() {
     ? "선택한 조건의 킬내기 전적이 없습니다."
     : "저장된 배틀그라운드 전적이 없습니다.";
   listMore.hidden = visible.length <= listLimit;
-  const latestSavedAt = visible.reduce((latest, record) => Math.max(latest, Number(record.updatedAt ?? record.createdAt) || 0), 0);
+  const latestSavedAt = filtered.reduce((latest, record) => Math.max(latest, Number(record.updatedAt ?? record.createdAt) || 0), 0);
   byId("pubgUpdatedAt").textContent = latestSavedAt
     ? `최근 저장 ${new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(new Date(latestSavedAt))}`
     : "최근 저장 기록 없음";
   renderBalances(filtered);
   renderChemistry(filtered);
-  renderTypeRecords(visible);
+  renderTypeRecords(filtered);
 }
 
 function recordRow(record) {
@@ -254,8 +254,7 @@ function winRate({ win, loss }) {
 function renderTypeRecords(filtered) {
   const list = byId("pubgTypeRecords");
   list.hidden = records === null;
-  const types = typeFilter.value ? [[typeFilter.value, TYPES[typeFilter.value]]] : Object.entries(TYPES);
-  list.replaceChildren(...types.map(([type, label]) => {
+  list.replaceChildren(...Object.entries(TYPES).map(([type, label]) => {
     const matches = filtered.filter((record) => record.type === type);
     const recent = matches.slice(0, PAGE_SIZE);
     const recentCounts = countResults(recent);
