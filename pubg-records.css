@@ -10,6 +10,7 @@
 .pubg-record-row:not(.pubg-record-head) { background: #f5f2eb; border: 1px solid var(--line); border-radius: 6px; }
 .pubg-record-head { color: var(--muted); font-size: 13px; font-weight: 800; }
 .pubg-record-row > div { min-width: 0; overflow-wrap: anywhere; }
+.pubg-record-row:not(.pubg-record-head) > :is(:nth-child(1), :nth-child(2)) { font-size: 12px; }
 .pubg-record-row .history-cell__label { color: var(--muted); font-size: 12px; font-weight: 800; }
 .pubg-record-team { display: block; line-height: 1.6; }
 .pubg-record-team + .pubg-record-team { margin-top: 3px; }
@@ -41,17 +42,28 @@
 .pubg-chemistry li span { color: var(--muted); font-size: 12px; }
 .pubg-chemistry > div:first-child li strong:last-child { color: var(--teal); }
 .pubg-chemistry > div:last-child li strong:last-child { color: var(--danger); }
+.pubg-chemistry p { margin: 6px 0; color: var(--muted); font-size: 12px; }
 .pubg-type-records {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 16px;
   margin: 0 0 10px;
   padding: 0 0 12px;
   border-bottom: 1px solid var(--line);
 }
-.pubg-type-records dt { font-size: 13px; font-weight: 800; }
-.pubg-type-records dd { margin: 4px 0 0; font-size: 12px; font-weight: 600; }
-.pubg-type-records strong { margin-inline-start: 5px; white-space: nowrap; }
+.pubg-type-records:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.pubg-type-record h3 { margin: 0 0 7px; font-size: 13px; }
+.pubg-type-record__overview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pubg-type-record .history-result-chart { width: 70px; }
+.pubg-type-record .history-result-chart__center { width: 53px; gap: 0; }
+.pubg-type-record .history-result-chart__center span { font-size: 9px; }
+.pubg-type-record .history-result-chart__center strong { font-size: 14px; }
+.pubg-type-record p { margin: 0; font-size: 12px; font-weight: 700; }
+.pubg-type-record p + strong { font-size: 11px; }
+.pubg-type-record__recent .is-win { color: #24695f; }
+.pubg-type-record__recent .is-draw { color: #765e2a; }
+.pubg-type-record__recent .is-loss { color: #923d36; }
+.pubg-type-record .pubg-type-record__total { margin-top: 6px; color: var(--muted); }
 #pubgDialog { max-height: calc(100dvh - 32px); overflow: auto; }
 .pubg-fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 .pubg-fieldset legend { margin-bottom: 6px; font-size: 12px; font-weight: 800; }
@@ -69,6 +81,7 @@
 #pubgEditor .pubg-surrender { display: flex; align-self: end; align-items: center; min-height: 34px; gap: 6px; }
 #pubgEditor .pubg-surrender input { width: 16px; min-height: 0; height: 16px; }
 @media (max-width: 1020px) {
+  .pubg-type-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pubg-record-head { display: none; }
   .pubg-record-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pubg-record-row .history-cell__label { display: block; }

@@ -1,5 +1,6 @@
 const API = "https://tool-land-records.lol-champion-tracker.workers.dev/pubg";
-const TYPES = { funding: "펀딩 킬내기", factory: "공장 킬내기", bingo: "빙고미션 킬내기" };
+const TYPES = { factory: "공장", funding: "펀딩", bingo: "빙고미션", land: "랜드" };
+const isPlacementType = (type) => type === "factory" || type === "land";
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
@@ -15,6 +16,7 @@ const fields = editor.elements;
 const status = byId("pubgDialogStatus");
 const loadStatus = byId("pubgLoadStatus");
 const month = byId("pubgMonth");
+const typeFilter = byId("pubgTypeFilter");
 const ownTeam = byId("pubgOwnTeam");
 const opponents = byId("pubgOpponents");
 const listMore = byId("pubgListMore");
@@ -65,19 +67,27 @@ function render() {
   month.value = months.includes(selectedMonth) ? selectedMonth : "";
   month.disabled = !months.length;
   const filtered = filteredRecords();
-  list.replaceChildren(...filtered.slice(0, listLimit).map(recordRow));
-  byId("pubgListEmpty").hidden = records === null || filtered.length > 0;
-  listMore.hidden = filtered.length <= listLimit;
+  const visible = typeFilter.value ? filtered.filter(({ type }) => type === typeFilter.value) : filtered;
+  list.replaceChildren(...visible.slice(0, listLimit).map(recordRow));
+  byId("pubgListEmpty").hidden = records === null || visible.length > 0;
+  byId("pubgListEmpty").textContent = month.value || typeFilter.value
+    ? "선택한 조건의 킬내기 전적이 없습니다."
+    : "저장된 배틀그라운드 전적이 없습니다.";
+  listMore.hidden = visible.length <= listLimit;
+  const latestSavedAt = visible.reduce((latest, record) => Math.max(latest, Number(record.updatedAt ?? record.createdAt) || 0), 0);
+  byId("pubgUpdatedAt").textContent = latestSavedAt
+    ? `최근 저장 ${new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(new Date(latestSavedAt))}`
+    : "최근 저장 기록 없음";
   renderBalances(filtered);
   renderChemistry(filtered);
-  renderTypeRecords(filtered);
+  renderTypeRecords(visible);
 }
 
 function recordRow(record) {
   const row = document.createElement("article");
   row.className = "pubg-record-row";
   row.dataset.recordId = record.id;
-  const isFactory = record.type === "factory";
+  const isPlacement = isPlacementType(record.type);
   const values = [
     ["날짜", displayDate(record.date)],
     ["구분", TYPES[record.type]],
@@ -97,8 +107,8 @@ function recordRow(record) {
     if (label === "멤버") {
       cell.className = "pubg-record-members";
       cell.append(teamLine("우리 팀", record.team));
-      if (!isFactory) cell.append(teamLine("상대 팀", record.opponents));
-    } else if (label === "점수" && !isFactory) {
+      if (!isPlacement) cell.append(teamLine("상대 팀", record.opponents));
+    } else if (label === "점수" && !isPlacement) {
       cell.append(labeledLine("우리 팀", record.score), labeledLine("상대 팀", record.opponentScore));
     } else {
       const text = document.createElement("span");
@@ -218,7 +228,7 @@ function renderChemistry(filtered) {
   const partners = [...groups.values()];
   for (const [id, direction] of [["pubgBestPartners", -1], ["pubgWorstPartners", 1]]) {
     const list = byId(id);
-    const ranked = partners.slice().sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
+    const ranked = partners.filter(({ wins }) => direction === 1 || wins > 0).sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
       b.games - a.games || direction * b.name.localeCompare(a.name, "ko"));
     list.replaceChildren(...ranked.slice(0, 3).map(({ name, games, wins }) => {
       const item = document.createElement("li");
@@ -233,15 +243,23 @@ function renderChemistry(filtered) {
     }));
   }
   byId("pubgInsightsTitle").closest("section").hidden = records === null;
+  byId("pubgBestPartnersEmpty").hidden = partners.some(({ wins }) => wins > 0);
   byId("pubgPartnersEmpty").hidden = !!partners.length;
+}
+
+function winRate({ win, loss }) {
+  return win + loss ? `${Math.round(win / (win + loss) * 100)}%` : "—";
 }
 
 function renderTypeRecords(filtered) {
   const list = byId("pubgTypeRecords");
-  list.hidden = records === null || !filtered.length;
-  list.replaceChildren(...Object.entries(TYPES).map(([type, label]) => {
+  list.hidden = records === null;
+  const types = typeFilter.value ? [[typeFilter.value, TYPES[typeFilter.value]]] : Object.entries(TYPES);
+  list.replaceChildren(...types.map(([type, label]) => {
     const matches = filtered.filter((record) => record.type === type);
     const recent = matches.slice(0, PAGE_SIZE);
+    const recentCounts = countResults(recent);
+    const allCounts = countResults(matches);
     const current = matches[0]?.result;
     let streak = 0;
     if (current && current !== "draw") {
@@ -250,32 +268,62 @@ function renderTypeRecords(filtered) {
         streak += 1;
       }
     }
+
     const group = document.createElement("div");
-    const title = document.createElement("dt");
+    group.className = "pubg-type-record";
+    const title = document.createElement("h3");
     title.textContent = label;
-    const score = document.createElement("dd");
-    score.textContent = recent.length ? `최근 ${recent.length}전 · ${resultText(countResults(recent))}` : "기록 없음";
-    if (recent.length) {
-      const badge = document.createElement("strong");
-      badge.className = `pubg-record-result is-${current}`;
-      badge.textContent = streak ? `${streak}연${RESULTS[current]}` : "연승·연패 없음";
-      score.append(" ", badge);
+
+    const chart = document.createElement("div");
+    chart.className = "history-result-chart";
+    chart.classList.toggle("is-empty", !recent.length);
+    chart.style.setProperty("--win-end", `${recent.length ? recentCounts.win / recent.length * 100 : 0}%`);
+    chart.style.setProperty("--draw-end", `${recent.length ? (recentCounts.win + recentCounts.draw) / recent.length * 100 : 0}%`);
+    const center = document.createElement("div");
+    center.className = "history-result-chart__center";
+    const caption = document.createElement("span");
+    caption.textContent = "최근 승률";
+    const rate = document.createElement("strong");
+    rate.textContent = winRate(recentCounts);
+    center.append(caption, rate);
+    chart.append(center);
+
+    const overview = document.createElement("div");
+    overview.className = "pubg-type-record__overview";
+    const details = document.createElement("div");
+    const score = document.createElement("p");
+    score.className = "pubg-type-record__recent";
+    score.append(`최근 ${recent.length}전`);
+    for (const [result, count] of Object.entries(recentCounts)) {
+      const value = document.createElement("span");
+      value.className = `is-${result}`;
+      value.textContent = ` ${count}${RESULTS[result]}`;
+      score.append(value);
     }
-    group.append(title, score);
+    const badge = document.createElement("strong");
+    badge.className = `pubg-record-result is-${current ?? "draw"}`;
+    badge.textContent = streak ? `${streak}연${RESULTS[current]}` : recent.length ? "연승·연패 없음" : "기록 없음";
+    details.append(score, badge);
+    overview.append(chart, details);
+
+    const total = document.createElement("p");
+    total.className = "pubg-type-record__total";
+    total.textContent = `전체 ${matches.length}전 · ${resultText(allCounts)} · 승률 ${winRate(allCounts)}`;
+    group.append(title, overview, total);
     return group;
   }));
 }
 
 function updateEditor() {
-  const isFactory = fields.type.value === "factory";
-  byId("pubgScoreLabel").textContent = isFactory ? "팀 점수" : "우리 팀 점수";
-  opponents.hidden = isFactory;
-  for (const input of opponents.querySelectorAll("input")) input.disabled = isFactory;
-  byId("pubgOpponentScore").hidden = isFactory;
-  fields.opponentScore.disabled = isFactory;
-  byId("pubgFactoryFields").hidden = !isFactory;
-  fields.surrendered.disabled = !isFactory;
-  fields.rank.disabled = !isFactory || fields.surrendered.checked;
+  const isPlacement = isPlacementType(fields.type.value);
+  byId("pubgScoreLabel").textContent = isPlacement ? "팀 점수" : "우리 팀 점수";
+  opponents.hidden = isPlacement;
+  for (const input of opponents.querySelectorAll("input")) input.disabled = isPlacement;
+  byId("pubgOpponentScore").hidden = isPlacement;
+  fields.opponentScore.disabled = isPlacement;
+  byId("pubgFactoryFields").hidden = !isPlacement;
+  fields.surrendered.disabled = !isPlacement;
+  fields.rank.disabled = !isPlacement || fields.surrendered.checked;
 }
 
 async function refresh() {
@@ -390,7 +438,7 @@ editor.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (busy) return;
   const data = new FormData(editor);
-  const isFactory = data.get("type") === "factory";
+  const isPlacement = isPlacementType(data.get("type"));
   const team = data.getAll("team").map((name) => name.trim());
   const otherTeam = data.getAll("opponents").map((name) => name.trim());
   if ([...team, ...otherTeam].some((name) => !name)) {
@@ -400,7 +448,7 @@ editor.addEventListener("submit", async (event) => {
   const targetScore = data.get("targetScore");
   const record = {
     date: data.get("date"), type: data.get("type"), team, opponents: otherTeam,
-    score: Number(data.get("score")), opponentScore: isFactory ? null : Number(data.get("opponentScore")),
+    score: Number(data.get("score")), opponentScore: isPlacement ? null : Number(data.get("opponentScore")),
     targetScore: targetScore === "" ? null : Number(targetScore),
     rank: data.has("rank") ? Number(data.get("rank")) : null,
     surrendered: data.has("surrendered"),
@@ -419,6 +467,7 @@ async function saveChange(record) {
   records = data;
   if (action === "add") {
     month.value = "";
+    typeFilter.value = "";
     listLimit = PAGE_SIZE;
   }
   loadStatus.hidden = true;
@@ -432,6 +481,10 @@ dialog.querySelectorAll("[data-close-pubg]").forEach((button) => button.addEvent
 month.addEventListener("change", () => {
   listLimit = PAGE_SIZE;
   balanceLimit = BALANCE_SIZE;
+  render();
+});
+typeFilter.addEventListener("change", () => {
+  listLimit = PAGE_SIZE;
   render();
 });
 listMore.addEventListener("click", () => { listLimit += PAGE_SIZE; render(); });

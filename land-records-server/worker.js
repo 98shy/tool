@@ -51,26 +51,26 @@ function normalizeRecord(value) {
   };
 }
 
-function factoryResult(rank, surrendered) {
+function placementResult(rank, surrendered) {
   return !surrendered && rank === 1 ? "win" : "loss";
 }
 
 function normalizePubgRecord(value) {
   if (!isRecordDate(value?.date)) return null;
   const { date, type, team, opponents, score, targetScore = null, opponentScore, rank, surrendered } = value;
-  const isFactory = type === "factory";
+  const isPlacement = type === "factory" || type === "land";
   const validTeam = (members) => Array.isArray(members) && members.length === 4 &&
     members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
   const validScore = (points) => Number.isSafeInteger(points) && points >= 0 && points <= 99999;
-  if (!["funding", "factory", "bingo"].includes(type) || !validTeam(team) || !validScore(score) ||
+  if (!["funding", "factory", "bingo", "land"].includes(type) || !validTeam(team) || !validScore(score) ||
       (targetScore !== null && !validScore(targetScore))) return null;
 
   const ownTeam = team.map((name) => name.trim());
-  if (isFactory) {
+  if (isPlacement) {
     if (typeof surrendered !== "boolean" ||
         (!surrendered && (!Number.isSafeInteger(rank) || rank < 1 || rank > 100))) return null;
     return { date, type, team: ownTeam, opponents: [], balance: "", score, targetScore, opponentScore: null,
-      rank: surrendered ? null : rank, surrendered, result: factoryResult(rank, surrendered) };
+      rank: surrendered ? null : rank, surrendered, result: placementResult(rank, surrendered) };
   }
 
   if (!validTeam(opponents) || !validScore(opponentScore)) return null;
@@ -174,7 +174,7 @@ export class LandRecords {
     return Response.json(this.sql.exec("SELECT id, created_at, updated_at, data FROM land_records ORDER BY date DESC, created_at DESC, id").toArray()
       .map(({ id, created_at, updated_at, data }) => {
         const record = JSON.parse(data);
-        if (record.type === "factory") record.result = factoryResult(record.rank, record.surrendered);
+        if (record.type === "factory" || record.type === "land") record.result = placementResult(record.rank, record.surrendered);
         return { ...record, id, createdAt: created_at, updatedAt: updated_at };
       }));
   }
