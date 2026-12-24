@@ -55,10 +55,16 @@ function placementResult(rank, surrendered) {
   return !surrendered && rank === 1 ? "win" : "loss";
 }
 
+function isPlacementType(type, landFormat) {
+  return type === "factory" || (type === "land" && landFormat !== "funding");
+}
+
 function normalizePubgRecord(value) {
   if (!isRecordDate(value?.date)) return null;
   const { date, type, team, opponents, score, targetScore = null, opponentScore, rank, surrendered } = value;
-  const isPlacement = type === "factory" || type === "land";
+  const landFormat = type === "land" ? value.landFormat ?? "factory" : null;
+  if (type === "land" && !["factory", "funding"].includes(landFormat)) return null;
+  const isPlacement = isPlacementType(type, landFormat);
   const validTeam = (members) => Array.isArray(members) && members.length === 4 &&
     members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
   const validScore = (points) => Number.isSafeInteger(points) && points >= 0 && points <= 99999;
@@ -69,16 +75,19 @@ function normalizePubgRecord(value) {
   if (isPlacement) {
     if (typeof surrendered !== "boolean" ||
         (!surrendered && (!Number.isSafeInteger(rank) || rank < 1 || rank > 100))) return null;
-    return { date, type, team: ownTeam, opponents: [], balance: "", score, targetScore, opponentScore: null,
+    return { date, type, landFormat, timeLimited: false, team: ownTeam, opponents: [], balance: "", score, targetScore, opponentScore: null,
       rank: surrendered ? null : rank, surrendered, result: placementResult(rank, surrendered) };
   }
 
   if (!validTeam(opponents) || !validScore(opponentScore)) return null;
+  const timeLimited = (type === "funding" || landFormat === "funding") && value.timeLimited === true;
+  if (timeLimited && !["win", "draw", "loss"].includes(value.result)) return null;
+  const result = timeLimited ? value.result : score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw";
   const opposingTeam = opponents.map((name) => name.trim());
   const hostIndex = ownTeam.findIndex((name) => ["수힛", "수히"].includes(name.replace(/\s/g, "")));
-  return { date, type, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",
+  return { date, type, landFormat, timeLimited, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",
     score, targetScore, opponentScore, rank: null, surrendered: false,
-    result: score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw" };
+    result };
 }
 
 export default {
@@ -174,7 +183,7 @@ export class LandRecords {
     return Response.json(this.sql.exec("SELECT id, created_at, updated_at, data FROM land_records ORDER BY date DESC, created_at DESC, id").toArray()
       .map(({ id, created_at, updated_at, data }) => {
         const record = JSON.parse(data);
-        if (record.type === "factory" || record.type === "land") record.result = placementResult(record.rank, record.surrendered);
+        if (isPlacementType(record.type, record.landFormat)) record.result = placementResult(record.rank, record.surrendered);
         return { ...record, id, createdAt: created_at, updatedAt: updated_at };
       }));
   }

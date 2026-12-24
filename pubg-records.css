@@ -66,6 +66,7 @@
 .pubg-type-record__recent .is-draw { color: #765e2a; }
 .pubg-type-record__recent .is-loss { color: #923d36; }
 .pubg-type-record .pubg-type-record__total { margin-top: 7px; color: var(--ink); font-size: 13px; font-weight: 800; }
+.pubg-type-record__all-score { color: var(--muted); }
 #pubgDialog { max-height: calc(100dvh - 32px); overflow: auto; }
 .pubg-fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 .pubg-fieldset legend { margin-bottom: 6px; font-size: 12px; font-weight: 800; }
@@ -80,8 +81,8 @@
 .pubg-members strong { color: var(--muted); font-size: 11px; }
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }
-#pubgEditor .pubg-surrender { display: flex; align-self: end; align-items: center; min-height: 34px; gap: 6px; }
-#pubgEditor .pubg-surrender input { width: 16px; min-height: 0; height: 16px; }
+#pubgEditor :is(.pubg-surrender, .pubg-checkbox) { display: flex; align-self: end; align-items: center; min-height: 34px; gap: 6px; }
+#pubgEditor :is(.pubg-surrender, .pubg-checkbox) input { width: 16px; min-height: 0; height: 16px; }
 @media (max-width: 1020px) {
   .pubg-type-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pubg-record-head { display: none; }

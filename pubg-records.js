@@ -1,6 +1,6 @@
 const API = "https://tool-land-records.lol-champion-tracker.workers.dev/pubg";
-const TYPES = { factory: "공장", funding: "펀딩", land: "랜드", bingo: "빙고미션" };
-const isPlacementType = (type) => type === "factory" || type === "land";
+const TYPES = { factory: "공장", funding: "펀딩", land: "랜드", bingo: "미션빙고" };
+const isPlacementType = (type, landFormat) => type === "factory" || (type === "land" && landFormat !== "funding");
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
@@ -87,7 +87,7 @@ function recordRow(record) {
   const row = document.createElement("article");
   row.className = "pubg-record-row";
   row.dataset.recordId = record.id;
-  const isPlacement = isPlacementType(record.type);
+  const isPlacement = isPlacementType(record.type, record.landFormat);
   const values = [
     ["날짜", displayDate(record.date)],
     ["구분", TYPES[record.type]],
@@ -307,14 +307,28 @@ function renderTypeRecords(filtered) {
 
     const total = document.createElement("p");
     total.className = "pubg-type-record__total";
-    total.textContent = `전체 ${matches.length}전 · ${resultText(allCounts)} · 승률 ${winRate(allCounts)}`;
+    const allScore = document.createElement("span");
+    allScore.className = "pubg-type-record__all-score";
+    allScore.textContent = resultText(allCounts);
+    total.append(`전체 ${matches.length}전 · `, allScore, ` · 승률 ${winRate(allCounts)}`);
     group.append(title, overview, total);
     return group;
   }));
 }
 
 function updateEditor() {
-  const isPlacement = isPlacementType(fields.type.value);
+  const type = fields.type.value;
+  const landFormat = fields.landFormat.value;
+  const isLand = type === "land";
+  const isPlacement = isPlacementType(type, landFormat);
+  const allowsTimeLimit = type === "funding" || (isLand && landFormat === "funding");
+  byId("pubgLandFormat").hidden = !isLand;
+  byId("pubgLandFormat").disabled = !isLand;
+  byId("pubgTimeLimit").hidden = !allowsTimeLimit;
+  fields.timeLimited.disabled = !allowsTimeLimit;
+  const manualOutcome = allowsTimeLimit && fields.timeLimited.checked;
+  byId("pubgManualOutcome").hidden = !manualOutcome;
+  byId("pubgManualOutcome").disabled = !manualOutcome;
   byId("pubgScoreLabel").textContent = isPlacement ? "팀 점수" : "우리 팀 점수";
   opponents.hidden = isPlacement;
   for (const input of opponents.querySelectorAll("input")) input.disabled = isPlacement;
@@ -390,6 +404,9 @@ function openManage(nextAction, record = null) {
     [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((value) => String(value).padStart(2, "0")).join("-");
   if (record && action === "edit") {
     fields.type.value = record.type;
+    fields.landFormat.value = record.landFormat ?? "factory";
+    fields.timeLimited.checked = record.timeLimited === true;
+    if (fields.timeLimited.checked) fields.result.value = record.result;
     for (const [name, members] of [["team", record.team], ["opponents", record.opponents]]) {
       [...fields[name]].forEach((input, index) => { input.value = members[index] ?? ""; });
     }
@@ -431,13 +448,15 @@ passwordForm.addEventListener("submit", async (event) => {
 });
 
 editor.addEventListener("change", (event) => {
-  if (event.target.name === "type" || event.target.name === "surrendered") updateEditor();
+  if (["type", "landFormat", "surrendered", "timeLimited"].includes(event.target.name)) updateEditor();
 });
 editor.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (busy) return;
   const data = new FormData(editor);
-  const isPlacement = isPlacementType(data.get("type"));
+  const type = data.get("type");
+  const landFormat = data.get("landFormat");
+  const isPlacement = isPlacementType(type, landFormat);
   const team = data.getAll("team").map((name) => name.trim());
   const otherTeam = data.getAll("opponents").map((name) => name.trim());
   if ([...team, ...otherTeam].some((name) => !name)) {
@@ -446,7 +465,8 @@ editor.addEventListener("submit", async (event) => {
   }
   const targetScore = data.get("targetScore");
   const record = {
-    date: data.get("date"), type: data.get("type"), team, opponents: otherTeam,
+    date: data.get("date"), type, landFormat, team, opponents: otherTeam,
+    timeLimited: data.has("timeLimited"), result: data.get("result"),
     score: Number(data.get("score")), opponentScore: isPlacement ? null : Number(data.get("opponentScore")),
     targetScore: targetScore === "" ? null : Number(targetScore),
     rank: data.has("rank") ? Number(data.get("rank")) : null,
