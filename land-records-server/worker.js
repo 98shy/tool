@@ -25,10 +25,14 @@ async function readBody(request) {
   }
 }
 
+function isRecordDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
 function normalizeRecord(value) {
-  if (!value || typeof value.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)) return null;
-  const date = new Date(value.date);
-  if (!Number.isFinite(date.valueOf()) || date.toISOString().slice(0, 10) !== value.date) return null;
+  if (!isRecordDate(value?.date)) return null;
   const { wins, losses, stake, champions, balance = "" } = value;
   if (!Number.isSafeInteger(wins) || wins < 0 || wins > 999 ||
       !Number.isSafeInteger(losses) || losses < 0 || losses > 999 ||
@@ -47,11 +51,40 @@ function normalizeRecord(value) {
   };
 }
 
+function normalizePubgRecord(value) {
+  if (!isRecordDate(value?.date)) return null;
+  const { date, type, team, opponents, score, opponentScore, rank, surrendered, result } = value;
+  const isFactory = type === "factory";
+  const validTeam = (members) => Array.isArray(members) && members.length === 4 &&
+    members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
+  const validScore = (points) => Number.isSafeInteger(points) && points >= 0 && points <= 99999;
+  if (!["funding", "factory", "bingo"].includes(type) || !validTeam(team) || !validScore(score)) return null;
+
+  const ownTeam = team.map((name) => name.trim());
+  if (isFactory) {
+    if (typeof surrendered !== "boolean" ||
+        (!surrendered && (!Number.isSafeInteger(rank) || rank < 1 || rank > 100)) ||
+        (!surrendered && !["win", "draw", "loss"].includes(result))) return null;
+    return { date, type, team: ownTeam, opponents: [], balance: "", score, opponentScore: null,
+      rank: surrendered ? null : rank, surrendered, result: surrendered ? "loss" : result };
+  }
+
+  if (!validTeam(opponents) || !validScore(opponentScore)) return null;
+  const opposingTeam = opponents.map((name) => name.trim());
+  const hostIndex = ownTeam.findIndex((name) => ["수힛", "수히"].includes(name.replace(/\s/g, "")));
+  return { date, type, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",
+    score, opponentScore, rank: null, surrendered: false,
+    result: score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw" };
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     const { method } = request;
-    const publicRead = method === "GET" && pathname === "/records";
+    const pubg = pathname === "/pubg/records" || pathname === "/pubg/authorize";
+    const route = pubg ? pathname.slice("/pubg".length) : pathname;
+    const databaseName = pubg ? "pubg-records" : "land-records";
+    const publicRead = method === "GET" && route === "/records";
     const origin = request.headers.get("Origin");
     const headers = {
       "Access-Control-Allow-Origin": publicRead ? "*" : env.SITE_ORIGIN,
@@ -63,12 +96,12 @@ export default {
     const empty = (status) => new Response(null, { status, headers });
 
     if (publicRead) {
-      const database = env.LAND_RECORDS.get(env.LAND_RECORDS.idFromName("land-records"));
+      const database = env.LAND_RECORDS.get(env.LAND_RECORDS.idFromName(databaseName));
       const reply = await database.fetch("https://records.internal/records");
       return new Response(reply.body, { status: reply.status, headers: { ...headers, "Content-Type": "application/json" } });
     }
     if (origin !== env.SITE_ORIGIN) return empty(403);
-    if (!["/authorize", "/records"].includes(pathname)) return empty(404);
+    if (!["/authorize", "/records"].includes(route)) return empty(404);
     if (method === "OPTIONS") return empty(204);
     if (method !== "POST") return empty(405);
     if (!env.LAND_RECORDS_PASSWORD) return empty(503);
@@ -81,11 +114,15 @@ export default {
     const password = typeof payload?.password === "string" ? encoder.encode(payload.password) : new Uint8Array();
     const expected = encoder.encode(env.LAND_RECORDS_PASSWORD);
     if (password.byteLength !== expected.byteLength || !crypto.subtle.timingSafeEqual(password, expected)) return empty(401);
-    if (pathname === "/authorize") return empty(204);
+    if (route === "/authorize") return empty(204);
 
     const { action, id, updatedAt } = payload;
     let body;
-    if (action === "import") {
+    if (pubg) {
+      const record = normalizePubgRecord(payload.record);
+      if (action !== "add" || !recordId(id) || !record) return empty(400);
+      body = { action, id, record };
+    } else if (action === "import") {
       const records = payload.records;
       if (!Array.isArray(records) || records.length < 1 || records.length > 100) return empty(400);
       const normalized = records.map((entry) => ({ id: entry?.id, record: normalizeRecord(entry?.record) }));
@@ -99,7 +136,7 @@ export default {
       body = { action, id, updatedAt, record };
     }
 
-    const database = env.LAND_RECORDS.get(env.LAND_RECORDS.idFromName("land-records"));
+    const database = env.LAND_RECORDS.get(env.LAND_RECORDS.idFromName(databaseName));
     const reply = await database.fetch("https://records.internal/records", {
       method: "POST",
       body: JSON.stringify(body),

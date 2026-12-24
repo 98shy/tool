@@ -1,0 +1,47 @@
+.pubg-records-page h1 { margin: 14px 0; font-size: clamp(19px, 3vw, 28px); }
+.pubg-record-row {
+  display: grid;
+  grid-template-columns: minmax(80px, .8fr) minmax(95px, .9fr) minmax(180px, 3fr) minmax(70px, .8fr) minmax(65px, .7fr) minmax(45px, .5fr) minmax(45px, .5fr);
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 14px;
+  font-size: 12px;
+}
+.pubg-record-row:not(.pubg-record-head) { background: #f5f2eb; border: 1px solid var(--line); border-radius: 6px; }
+.pubg-record-head { color: var(--muted); font-size: 11px; font-weight: 800; }
+.pubg-record-row > div { min-width: 0; overflow-wrap: anywhere; }
+.pubg-record-row .history-cell__label { color: var(--muted); }
+.pubg-record-team { display: block; line-height: 1.6; }
+.pubg-record-team + .pubg-record-team { margin-top: 3px; }
+.pubg-record-team span { margin-inline-end: 6px; color: var(--muted); font-size: 10px; }
+.pubg-record-result { font-weight: 800; }
+.pubg-record-result.is-win { color: var(--teal); }
+.pubg-record-result.is-loss { color: var(--danger); }
+.pubg-balance { border: 1px solid var(--line); border-radius: 6px; }
+.pubg-balance summary { cursor: pointer; padding: 10px 12px; overflow-wrap: anywhere; }
+.pubg-balance summary span { margin-inline-start: 10px; }
+.pubg-balance ul { margin: 0; padding: 0 12px 10px; list-style: none; }
+.pubg-balance li { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--line); font-size: 11px; }
+#pubgDialog { max-height: calc(100dvh - 32px); overflow: auto; }
+.pubg-fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.pubg-fieldset legend { margin-bottom: 6px; font-size: 12px; font-weight: 800; }
+.pubg-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.pubg-options label { position: relative; cursor: pointer; }
+.pubg-options input { position: absolute; opacity: 0; }
+.pubg-options span { display: block; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; }
+.pubg-options input:checked + span { color: #fff; background: var(--navy); border-color: var(--navy); }
+.pubg-options input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pubg-members, .pubg-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pubg-members > div { display: grid; gap: 5px; }
+.pubg-members strong, .pubg-hint { color: var(--muted); font-size: 11px; }
+.pubg-hint { margin: 6px 0 0; }
+.pubg-factory { display: grid; gap: 8px; }
+.pubg-factory[hidden], .pubg-members [hidden] { display: none; }
+#pubgEditor .pubg-surrender { display: flex; align-items: center; gap: 6px; }
+#pubgEditor .pubg-surrender input { width: 16px; min-height: 0; height: 16px; }
+@media (max-width: 780px) {
+  .pubg-record-head { display: none; }
+  .pubg-record-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pubg-record-row .history-cell__label { display: block; }
+  .pubg-record-members { grid-column: 1 / -1; }
+}

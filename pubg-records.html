@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="배틀그라운드 킬내기와 공장 전적" />
+    <title>배틀그라운드 전적</title>
+    <link rel="icon" href="assets/favicon.png?v=1" />
+    <link rel="stylesheet" href="styles.css?v=176" />
+    <link rel="stylesheet" href="pubg-records.css?v=1" />
+    <script src="pubg-records.js?v=1" defer></script>
+  </head>
+  <body class="history-page pubg-records-page">
+    <main class="history-page__shell">
+      <nav class="main-return" aria-label="사이트 이동">
+        <button id="pubgAdd" class="mixer-button mixer-button--primary" type="button">추가</button>
+        <a href="./">메인으로</a>
+      </nav>
+      <h1>배틀그라운드 전적</h1>
+      <p id="pubgLoadStatus" class="history-load-status" role="status">전적을 불러오는 중입니다.</p>
+
+      <section class="history-summary" aria-labelledby="pubgBalanceTitle">
+        <h2 id="pubgBalanceTitle" class="history-section-title">밸런스 전적</h2>
+        <div id="pubgBalances" class="history-summary__list"></div>
+        <p id="pubgBalancesEmpty" class="history-summary__empty" hidden>저장된 밸런스가 없습니다.</p>
+        <button id="pubgBalanceMore" class="history-summary__more mixer-button mixer-button--secondary"
+          type="button" aria-controls="pubgBalances" hidden>더보기</button>
+      </section>
+
+      <section class="history-card" aria-labelledby="pubgListTitle">
+        <div class="history-card__title">
+          <h2 id="pubgListTitle" class="history-section-title">최근 배틀그라운드 전적</h2>
+          <div class="history-card__filters">
+            <select id="pubgMonth" aria-label="조회 월" disabled><option value="">전체 기간</option></select>
+          </div>
+        </div>
+        <div class="pubg-record-row pubg-record-head" aria-hidden="true">
+          <span>날짜</span><span>구분</span><span>멤버</span><span>밸런스</span><span>점수</span><span>등수</span><span>승패</span>
+        </div>
+        <div id="pubgList" class="history-list"></div>
+        <p id="pubgListEmpty" class="history-empty" hidden>저장된 배틀그라운드 전적이 없습니다.</p>
+        <button id="pubgListMore" class="history-list__more mixer-button mixer-button--secondary"
+          type="button" aria-controls="pubgList" hidden>더보기</button>
+      </section>
+    </main>
+
+    <dialog id="pubgDialog" class="history-manage" aria-labelledby="pubgDialogTitle">
+      <h2 id="pubgDialogTitle">전적 추가</h2>
+      <form id="pubgPasswordForm" class="history-manage__form">
+        <label>관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
+        <div class="history-manage__actions">
+          <button type="button" class="mixer-button mixer-button--secondary" data-close-pubg>취소</button>
+          <button type="submit" class="mixer-button mixer-button--primary">확인</button>
+        </div>
+      </form>
+      <form id="pubgEditor" class="history-manage__form" hidden>
+        <label>날짜<input name="date" type="date" required /></label>
+        <fieldset class="pubg-fieldset">
+          <legend>구분</legend>
+          <div class="pubg-options">
+            <label><input type="radio" name="type" value="funding" checked /><span>펀딩 킬내기</span></label>
+            <label><input type="radio" name="type" value="factory" /><span>공장</span></label>
+            <label><input type="radio" name="type" value="bingo" /><span>빙고미션 킬내기</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="pubg-fieldset">
+          <legend>멤버</legend>
+          <div class="pubg-members">
+            <div id="pubgOwnTeam"><strong>우리 팀</strong></div>
+            <div id="pubgOpponents"><strong>상대 팀</strong></div>
+          </div>
+          <p id="pubgPairingHint" class="pubg-hint">수힛 또는 수히와 같은 줄의 상대가 밸런스로 기록됩니다.</p>
+        </fieldset>
+        <div class="pubg-scores">
+          <label>우리 팀 점수<input name="score" type="number" min="0" max="99999" inputmode="numeric" required /></label>
+          <label id="pubgOpponentScore">상대 팀 점수<input name="opponentScore" type="number" min="0" max="99999" inputmode="numeric" required /></label>
+        </div>
+        <div id="pubgFactoryFields" class="pubg-factory" hidden>
+          <div class="pubg-scores">
+            <label>등수<input name="rank" type="number" min="1" max="100" inputmode="numeric" disabled required /></label>
+            <label class="pubg-surrender"><input name="surrendered" type="checkbox" disabled />서렌</label>
+          </div>
+          <fieldset id="pubgFactoryResult" class="pubg-fieldset" hidden disabled>
+            <legend>승패</legend>
+            <div class="pubg-options">
+              <label><input type="radio" name="result" value="win" required /><span>승리</span></label>
+              <label><input type="radio" name="result" value="draw" /><span>무승부</span></label>
+              <label><input type="radio" name="result" value="loss" /><span>패배</span></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="history-manage__actions">
+          <button type="button" class="mixer-button mixer-button--secondary" data-close-pubg>취소</button>
+          <button type="submit" class="mixer-button mixer-button--primary">저장</button>
+        </div>
+      </form>
+      <p id="pubgDialogStatus" class="history-manage__status" role="status"></p>
+    </dialog>
+  </body>
+</html>
