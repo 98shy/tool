@@ -218,17 +218,21 @@ function renderBalances(filtered) {
 
 function renderChemistry(filtered) {
   const teammates = new Map();
+  const versusTeammates = new Map();
   const rivals = new Map();
   const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
   const reverse = { win: "loss", loss: "win", draw: "draw" };
-  for (const { team, opponents, result } of filtered) {
-    if (team.some(isHost)) {
-      addChemistryResult(teammates, team, result, isHost);
-      addChemistryResult(rivals, opponents, reverse[result], isHost);
-    } else if (opponents.some(isHost)) {
-      addChemistryResult(teammates, opponents, reverse[result], isHost);
-      addChemistryResult(rivals, team, result, isHost);
-    }
+  for (const { type, landFormat, team, opponents, result } of filtered) {
+    const hostOnOwnTeam = team.some(isHost);
+    if (!hostOnOwnTeam && !opponents.some(isHost)) continue;
+    const hostTeam = hostOnOwnTeam ? team : opponents;
+    const opposingTeam = hostOnOwnTeam ? opponents : team;
+    const hostResult = hostOnOwnTeam ? result : reverse[result];
+    addChemistryResult(teammates, hostTeam, hostResult, isHost);
+
+    if (isPlacementType(type, landFormat)) continue;
+    addChemistryResult(versusTeammates, hostTeam, hostResult, isHost);
+    addChemistryResult(rivals, opposingTeam, reverse[hostResult], isHost);
   }
 
   const partners = [...teammates].map(([name, counts]) => ({
@@ -253,7 +257,7 @@ function renderChemistry(filtered) {
   byId("pubgInsightsTitle").closest("section").hidden = records === null;
   byId("pubgBestPartnersEmpty").hidden = partners.some(({ wins }) => wins > 0);
   byId("pubgPartnersEmpty").hidden = !!partners.length;
-  renderChemistryCandidates(teammates, rivals);
+  renderChemistryCandidates(versusTeammates, rivals);
 }
 
 function addChemistryResult(groups, team, result, isHost) {
