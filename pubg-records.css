@@ -26,7 +26,7 @@
 .pubg-balance .history-summary__detail { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 30px auto; }
 .pubg-balance .history-summary__detail-score { text-align: right; }
 .pubg-insights { margin: 16px 0; }
-.pubg-chemistry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.pubg-chemistry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
 .pubg-chemistry h3 { margin: 0 0 6px; font-size: 13px; }
 .pubg-chemistry ol { margin: 0; padding: 0; list-style: none; }
 .pubg-chemistry li {
@@ -41,11 +41,16 @@
 }
 .pubg-chemistry li span { color: var(--muted); font-size: 12px; }
 .pubg-chemistry > div:first-child li strong:last-child { color: var(--teal); }
-.pubg-chemistry > div:last-child li strong:last-child { color: var(--danger); }
+.pubg-chemistry > div:nth-child(2) li strong:last-child { color: var(--danger); }
 .pubg-chemistry p { margin: 6px 0; color: var(--muted); font-size: 12px; }
-.pubg-chemistry__best { display: grid; grid-template-rows: auto 1fr; }
-.pubg-chemistry__best ol:empty { display: none; }
-.pubg-chemistry__best p { display: grid; place-items: center; min-height: 62px; margin: 0; text-align: center; }
+.pubg-chemistry__best, .pubg-chemistry__candidates { display: grid; grid-template-rows: auto 1fr; }
+.pubg-chemistry__best ol:empty, .pubg-chemistry__candidates ol:empty { display: none; }
+.pubg-chemistry__best p, .pubg-chemistry__candidates p { display: grid; place-items: center; min-height: 62px; margin: 0; text-align: center; }
+.pubg-chemistry__candidates li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.pubg-chemistry__candidates dl { display: grid; gap: 4px; margin: 0; font-size: 12px; }
+.pubg-chemistry__candidates dl > div { display: grid; grid-template-columns: minmax(3.5em, 1fr) auto; gap: 6px; }
+.pubg-chemistry__candidates dt { color: var(--muted); }
+.pubg-chemistry__candidates dd { margin: 0; text-align: right; }
 .pubg-type-records {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -213,19 +213,23 @@ function renderBalances(filtered) {
 }
 
 function renderChemistry(filtered) {
-  const groups = new Map();
-  for (const { team, result } of filtered) {
-    const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
-    if (!team.some(isHost) || result === "draw") continue;
-    for (const name of new Set(team.filter((name) => !isHost(name)))) {
-      if (!groups.has(name)) groups.set(name, { name, games: 0, wins: 0 });
-      const partner = groups.get(name);
-      partner.games += 1;
-      if (result === "win") partner.wins += 1;
+  const teammates = new Map();
+  const rivals = new Map();
+  const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
+  const reverse = { win: "loss", loss: "win", draw: "draw" };
+  for (const { team, opponents, result } of filtered) {
+    if (team.some(isHost)) {
+      addChemistryResult(teammates, team, result, isHost);
+      addChemistryResult(rivals, opponents, reverse[result], isHost);
+    } else if (opponents.some(isHost)) {
+      addChemistryResult(teammates, opponents, reverse[result], isHost);
+      addChemistryResult(rivals, team, result, isHost);
     }
   }
 
-  const partners = [...groups.values()];
+  const partners = [...teammates].map(([name, counts]) => ({
+    name, wins: counts.win, games: counts.win + counts.loss,
+  })).filter(({ games }) => games > 0);
   for (const [id, direction] of [["pubgBestPartners", -1], ["pubgWorstPartners", 1]]) {
     const list = byId(id);
     const ranked = partners.filter(({ wins }) => direction === 1 || wins > 0).sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
@@ -245,6 +249,51 @@ function renderChemistry(filtered) {
   byId("pubgInsightsTitle").closest("section").hidden = records === null;
   byId("pubgBestPartnersEmpty").hidden = partners.some(({ wins }) => wins > 0);
   byId("pubgPartnersEmpty").hidden = !!partners.length;
+  renderChemistryCandidates(teammates, rivals);
+}
+
+function addChemistryResult(groups, team, result, isHost) {
+  for (const name of new Set(team)) {
+    if (isHost(name)) continue;
+    if (!groups.has(name)) groups.set(name, { win: 0, draw: 0, loss: 0 });
+    groups.get(name)[result] += 1;
+  }
+}
+
+function renderChemistryCandidates(teammates, rivals) {
+  const ranked = [];
+  for (const [name, together] of teammates) {
+    const against = rivals.get(name);
+    if (!against || together.win >= together.loss || against.win <= against.loss) continue;
+    const teamGames = together.win + together.loss;
+    const rivalGames = against.win + against.loss;
+    ranked.push({
+      name, together, against,
+      gap: against.win / rivalGames - together.win / teamGames,
+      games: teamGames + rivalGames,
+    });
+  }
+  ranked.sort((a, b) => b.gap - a.gap || b.games - a.games || a.name.localeCompare(b.name, "ko"));
+  byId("pubgCandidatesEmpty").hidden = !!ranked.length;
+  byId("pubgCandidates").replaceChildren(...ranked.slice(0, 3).map(({ name, together, against }) => {
+    const item = document.createElement("li");
+    const member = document.createElement("strong");
+    member.textContent = name;
+    const records = document.createElement("dl");
+    for (const [label, counts] of [["같은 팀", together], ["상대 팀", against]]) {
+      const record = document.createElement("div");
+      const title = document.createElement("dt");
+      title.textContent = label;
+      const value = document.createElement("dd");
+      const rate = document.createElement("strong");
+      rate.textContent = winRate(counts);
+      value.append(`${resultText(counts)} · `, rate);
+      record.append(title, value);
+      records.append(record);
+    }
+    item.append(member, records);
+    return item;
+  }));
 }
 
 function winRate({ win, loss }) {
