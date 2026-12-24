@@ -57,18 +57,19 @@ function factoryResult(rank, surrendered) {
 
 function normalizePubgRecord(value) {
   if (!isRecordDate(value?.date)) return null;
-  const { date, type, team, opponents, score, opponentScore, rank, surrendered } = value;
+  const { date, type, team, opponents, score, targetScore = null, opponentScore, rank, surrendered } = value;
   const isFactory = type === "factory";
   const validTeam = (members) => Array.isArray(members) && members.length === 4 &&
     members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
   const validScore = (points) => Number.isSafeInteger(points) && points >= 0 && points <= 99999;
-  if (!["funding", "factory", "bingo"].includes(type) || !validTeam(team) || !validScore(score)) return null;
+  if (!["funding", "factory", "bingo"].includes(type) || !validTeam(team) || !validScore(score) ||
+      (targetScore !== null && !validScore(targetScore))) return null;
 
   const ownTeam = team.map((name) => name.trim());
   if (isFactory) {
     if (typeof surrendered !== "boolean" ||
         (!surrendered && (!Number.isSafeInteger(rank) || rank < 1 || rank > 100))) return null;
-    return { date, type, team: ownTeam, opponents: [], balance: "", score, opponentScore: null,
+    return { date, type, team: ownTeam, opponents: [], balance: "", score, targetScore, opponentScore: null,
       rank: surrendered ? null : rank, surrendered, result: factoryResult(rank, surrendered) };
   }
 
@@ -76,7 +77,7 @@ function normalizePubgRecord(value) {
   const opposingTeam = opponents.map((name) => name.trim());
   const hostIndex = ownTeam.findIndex((name) => ["수힛", "수히"].includes(name.replace(/\s/g, "")));
   return { date, type, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",
-    score, opponentScore, rank: null, surrendered: false,
+    score, targetScore, opponentScore, rank: null, surrendered: false,
     result: score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw" };
 }
 
@@ -121,11 +122,7 @@ export default {
 
     const { action, id, updatedAt } = payload;
     let body;
-    if (pubg) {
-      const record = normalizePubgRecord(payload.record);
-      if (action !== "add" || !recordId(id) || !record) return empty(400);
-      body = { action, id, record };
-    } else if (action === "import") {
+    if (action === "import" && !pubg) {
       const records = payload.records;
       if (!Array.isArray(records) || records.length < 1 || records.length > 100) return empty(400);
       const normalized = records.map((entry) => ({ id: entry?.id, record: normalizeRecord(entry?.record) }));
@@ -134,7 +131,8 @@ export default {
     } else {
       if (!["add", "edit", "delete"].includes(action) || !recordId(id)) return empty(400);
       if (action !== "add" && !Number.isSafeInteger(updatedAt)) return empty(400);
-      const record = action === "delete" ? null : normalizeRecord(payload.record);
+      const normalize = pubg ? normalizePubgRecord : normalizeRecord;
+      const record = action === "delete" ? null : normalize(payload.record);
       if (action !== "delete" && !record) return empty(400);
       body = { action, id, updatedAt, record };
     }

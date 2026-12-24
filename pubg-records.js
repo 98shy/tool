@@ -7,6 +7,8 @@ const byId = (id) => document.getElementById(id);
 
 const dialog = byId("pubgDialog");
 const passwordForm = byId("pubgPasswordForm");
+const deleteForm = byId("pubgDeleteForm");
+const list = byId("pubgList");
 const editor = byId("pubgEditor");
 const fields = editor.elements;
 const status = byId("pubgDialogStatus");
@@ -20,6 +22,8 @@ const balanceMore = byId("pubgBalanceMore");
 let records = null;
 let credential = "";
 let recordId = "";
+let action = "add";
+let editingRecord = null;
 let busy = false;
 let requestVersion = 0;
 let listLimit = PAGE_SIZE;
@@ -50,7 +54,7 @@ function render() {
   month.value = months.includes(selectedMonth) ? selectedMonth : "";
   month.disabled = !months.length;
   const filtered = (records ?? []).filter(({ date }) => !month.value || date.startsWith(month.value));
-  byId("pubgList").replaceChildren(...filtered.slice(0, listLimit).map(recordRow));
+  list.replaceChildren(...filtered.slice(0, listLimit).map(recordRow));
   byId("pubgListEmpty").hidden = records === null || filtered.length > 0;
   listMore.hidden = filtered.length <= listLimit;
   renderBalances(filtered);
@@ -59,6 +63,7 @@ function render() {
 function recordRow(record) {
   const row = document.createElement("article");
   row.className = "pubg-record-row";
+  row.dataset.recordId = record.id;
   const isFactory = record.type === "factory";
   const values = [
     ["날짜", record.date],
@@ -66,6 +71,7 @@ function recordRow(record) {
     ["멤버", ""],
     ["밸런스", record.balance || "—"],
     ["점수", isFactory ? String(record.score) : `${record.score} : ${record.opponentScore}`],
+    ["목표 점수", record.targetScore ?? "—"],
     ["등수", record.surrendered ? "서렌" : record.rank ? `${record.rank}위` : "—"],
     ["승패", RESULTS[record.result]],
   ];
@@ -87,6 +93,20 @@ function recordRow(record) {
     }
     row.append(cell);
   }
+  const actions = document.createElement("div");
+  actions.className = "history-actions pubg-record-actions";
+  for (const [action, label, className] of [
+    ["edit", "수정", "history-balance-action"],
+    ["delete", "삭제", "history-delete"],
+  ]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.dataset.action = action;
+    button.textContent = label;
+    actions.append(button);
+  }
+  row.append(actions);
   return row;
 }
 
@@ -137,6 +157,7 @@ function renderBalances(filtered) {
 
 function updateEditor() {
   const isFactory = fields.type.value === "factory";
+  byId("pubgScoreLabel").textContent = isFactory ? "팀 점수" : "우리 팀 점수";
   opponents.hidden = isFactory;
   for (const input of opponents.querySelectorAll("input")) input.disabled = isFactory;
   byId("pubgOpponentScore").hidden = isFactory;
@@ -178,12 +199,14 @@ async function request(path, payload) {
       body: JSON.stringify({ ...payload, password: credential }),
       signal: AbortSignal.timeout(10000),
     });
-    if (response.ok) return response;
+    if (response.ok) return path === "records" ? await response.json() : true;
     const messages = {
       400: "이름, 점수, 등수 입력을 확인해 주세요.",
       401: "관리자 비밀번호가 맞지 않습니다.",
+      409: "전적이 이미 변경됐습니다. 창을 닫은 뒤 다시 시도해 주세요.",
       429: "잠시 후 다시 시도해 주세요.",
     };
+    if (response.status === 409) void refresh();
     status.textContent = messages[response.status] ?? "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
   } catch {
     status.textContent = "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
@@ -193,18 +216,42 @@ async function request(path, payload) {
   return null;
 }
 
-byId("pubgAdd").addEventListener("click", () => {
+function openManage(nextAction, record = null) {
+  action = nextAction;
+  editingRecord = record;
+  recordId = record?.id ?? crypto.randomUUID();
+  byId("pubgDialogTitle").textContent = { add: "전적 추가", edit: "전적 수정", delete: "전적 삭제" }[action];
   passwordForm.reset();
   passwordForm.hidden = false;
   editor.reset();
   editor.hidden = true;
+  deleteForm.hidden = true;
   status.textContent = "";
   const now = new Date();
-  fields.date.value = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((value) => String(value).padStart(2, "0")).join("-");
-  recordId = crypto.randomUUID();
+  fields.date.value = record?.date ??
+    [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((value) => String(value).padStart(2, "0")).join("-");
+  if (record && action === "edit") {
+    fields.type.value = record.type;
+    for (const [name, members] of [["team", record.team], ["opponents", record.opponents]]) {
+      [...fields[name]].forEach((input, index) => { input.value = members[index] ?? ""; });
+    }
+    fields.score.value = record.score;
+    fields.opponentScore.value = record.opponentScore ?? "";
+    fields.targetScore.value = record.targetScore ?? "";
+    fields.rank.value = record.rank ?? "";
+    fields.surrendered.checked = record.surrendered;
+  }
   updateEditor();
   dialog.showModal();
   passwordForm.elements.password.focus();
+}
+
+byId("pubgAdd").addEventListener("click", () => openManage("add"));
+list.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  const record = records?.find(({ id }) => id === button.closest("article").dataset.recordId);
+  if (record) openManage(button.dataset.action, record);
 });
 
 passwordForm.addEventListener("submit", async (event) => {
@@ -214,8 +261,11 @@ passwordForm.addEventListener("submit", async (event) => {
   passwordForm.reset();
   if (await request("authorize", {})) {
     passwordForm.hidden = true;
-    editor.hidden = false;
-    fields.date.focus();
+    const isDelete = action === "delete";
+    deleteForm.hidden = !isDelete;
+    editor.hidden = isDelete;
+    if (isDelete) deleteForm.querySelector("[data-close-pubg]").focus();
+    else fields.date.focus();
   } else {
     credential = "";
     passwordForm.elements.password.focus();
@@ -236,27 +286,34 @@ editor.addEventListener("submit", async (event) => {
     status.textContent = "멤버 이름을 모두 입력해 주세요.";
     return;
   }
+  const targetScore = data.get("targetScore");
   const record = {
     date: data.get("date"), type: data.get("type"), team, opponents: otherTeam,
     score: Number(data.get("score")), opponentScore: isFactory ? null : Number(data.get("opponentScore")),
+    targetScore: targetScore === "" ? null : Number(targetScore),
     rank: data.has("rank") ? Number(data.get("rank")) : null,
     surrendered: data.has("surrendered"),
   };
-  const response = await request("records", { action: "add", id: recordId, record });
-  if (!response) return;
-  try {
-    const data = await response.json();
-    ++requestVersion;
-    records = data;
+  await saveChange(record);
+});
+deleteForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!busy) await saveChange();
+});
+
+async function saveChange(record) {
+  const data = await request("records", { action, id: recordId, updatedAt: editingRecord?.updatedAt, record });
+  if (!data) return;
+  ++requestVersion;
+  records = data;
+  if (action === "add") {
     month.value = "";
     listLimit = PAGE_SIZE;
-    loadStatus.hidden = true;
-    render();
-    dialog.close();
-  } catch {
-    status.textContent = "저장 결과를 확인하지 못했습니다. 다시 시도해 주세요.";
   }
-});
+  loadStatus.hidden = true;
+  render();
+  dialog.close();
+}
 
 dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
 dialog.addEventListener("close", () => { credential = ""; });
