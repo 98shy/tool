@@ -16,7 +16,7 @@
 .pubg-record-team + .pubg-record-team { margin-top: 3px; }
 .pubg-record-team.is-wrapped { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; }
 .pubg-record-team.is-wrapped > div { grid-column: 2; }
-.pubg-record-team.is-wrapped > span { grid-row: 1; }
+.pubg-record-team.is-wrapped > span { grid-row: 1 / span 2; align-self: center; }
 .pubg-record-team span { margin-inline-end: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .pubg-record-result { font-weight: 800; }
 .pubg-record-result.is-win { color: var(--teal); }
