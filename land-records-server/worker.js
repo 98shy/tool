@@ -65,7 +65,7 @@ function normalizePubgRecord(value) {
   const landFormat = type === "land" ? value.landFormat ?? "factory" : null;
   if (type === "land" && !["factory", "funding"].includes(landFormat)) return null;
   const isPlacement = isPlacementType(type, landFormat);
-  const maxTeamSize = type === "funding" ? 8 : 4;
+  const maxTeamSize = type === "funding" || landFormat === "funding" ? 8 : 4;
   const validTeam = (members) => Array.isArray(members) && members.length >= 4 && members.length <= maxTeamSize &&
     members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
   const validScore = (points) => Number.isSafeInteger(points) && points >= -99999 && points <= 99999;
