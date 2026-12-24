@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="배틀그라운드 킬내기와 공장 전적" />
+    <meta name="description" content="배틀그라운드 킬내기 전적" />
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=176" />
-    <link rel="stylesheet" href="pubg-records.css?v=4" />
-    <script src="pubg-records.js?v=4" defer></script>
+    <link rel="stylesheet" href="styles.css?v=178" />
+    <link rel="stylesheet" href="pubg-records.css?v=5" />
+    <script src="pubg-records.js?v=5" defer></script>
   </head>
   <body class="history-page pubg-records-page">
     <main class="history-page__shell">
@@ -26,6 +26,15 @@
           type="button" aria-controls="pubgBalances" hidden>더보기</button>
       </section>
 
+      <section class="history-card pubg-insights" aria-labelledby="pubgInsightsTitle" hidden>
+        <h2 id="pubgInsightsTitle" class="history-section-title">이모저모 정보</h2>
+        <div class="pubg-chemistry">
+          <div><h3>최고의 궁합</h3><ol id="pubgBestPartners"></ol></div>
+          <div><h3>최악의 궁합</h3><ol id="pubgWorstPartners"></ol></div>
+        </div>
+        <p id="pubgPartnersEmpty" class="history-summary__empty" hidden>함께 기록한 팀원 전적이 없습니다.</p>
+      </section>
+
       <section class="history-card" aria-labelledby="pubgListTitle">
         <div class="history-card__title">
           <h2 id="pubgListTitle" class="history-section-title">최근 전적</h2>
@@ -33,6 +42,7 @@
             <select id="pubgMonth" aria-label="조회 월" disabled><option value="">전체 기간</option></select>
           </div>
         </div>
+        <dl id="pubgTypeRecords" class="pubg-type-records" aria-label="구분별 최근 10전" hidden></dl>
         <div class="pubg-record-row pubg-record-head" aria-hidden="true">
           <span>날짜</span><span>구분</span><span>멤버</span><span>밸런스</span><span>점수</span><span>목표 점수</span><span>등수</span><span>승패</span><span></span>
         </div>
@@ -58,7 +68,7 @@
           <legend>구분</legend>
           <div class="pubg-options">
             <label><input type="radio" name="type" value="funding" checked /><span>펀딩 킬내기</span></label>
-            <label><input type="radio" name="type" value="factory" /><span>공장</span></label>
+            <label><input type="radio" name="type" value="factory" /><span>공장 킬내기</span></label>
             <label><input type="radio" name="type" value="bingo" /><span>빙고미션 킬내기</span></label>
           </div>
         </fieldset>

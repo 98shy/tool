@@ -1,8 +1,9 @@
 const API = "https://tool-land-records.lol-champion-tracker.workers.dev/pubg";
-const TYPES = { funding: "펀딩 킬내기", factory: "공장", bingo: "빙고미션 킬내기" };
+const TYPES = { funding: "펀딩 킬내기", factory: "공장 킬내기", bingo: "빙고미션 킬내기" };
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const byId = (id) => document.getElementById(id);
 
 const dialog = byId("pubgDialog");
@@ -47,17 +48,29 @@ function monthLabel(value) {
   return `${year}년 ${Number(number)}월`;
 }
 
+function displayDate(value) {
+  const date = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "날짜 미상";
+  return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 (${WEEKDAYS[date.getUTCDay()]})`;
+}
+
+function filteredRecords() {
+  return (records ?? []).filter(({ date }) => !month.value || date.startsWith(month.value));
+}
+
 function render() {
   const selectedMonth = month.value;
   const months = [...new Set((records ?? []).map(({ date }) => date.slice(0, 7)))].sort().reverse();
   month.replaceChildren(new Option("전체 기간", ""), ...months.map((value) => new Option(monthLabel(value), value)));
   month.value = months.includes(selectedMonth) ? selectedMonth : "";
   month.disabled = !months.length;
-  const filtered = (records ?? []).filter(({ date }) => !month.value || date.startsWith(month.value));
+  const filtered = filteredRecords();
   list.replaceChildren(...filtered.slice(0, listLimit).map(recordRow));
   byId("pubgListEmpty").hidden = records === null || filtered.length > 0;
   listMore.hidden = filtered.length <= listLimit;
   renderBalances(filtered);
+  renderChemistry(filtered);
+  renderTypeRecords(filtered);
 }
 
 function recordRow(record) {
@@ -66,11 +79,11 @@ function recordRow(record) {
   row.dataset.recordId = record.id;
   const isFactory = record.type === "factory";
   const values = [
-    ["날짜", record.date],
+    ["날짜", displayDate(record.date)],
     ["구분", TYPES[record.type]],
     ["멤버", ""],
     ["밸런스", record.balance || "—"],
-    ["점수", isFactory ? String(record.score) : `${record.score} : ${record.opponentScore}`],
+    ["점수", record.score],
     ["목표 점수", record.targetScore ?? "—"],
     ["등수", record.surrendered ? "서렌" : record.rank ? `${record.rank}위` : "—"],
     ["승패", RESULTS[record.result]],
@@ -85,6 +98,8 @@ function recordRow(record) {
       cell.className = "pubg-record-members";
       cell.append(teamLine("우리 팀", record.team));
       if (!isFactory) cell.append(teamLine("상대 팀", record.opponents));
+    } else if (label === "점수" && !isFactory) {
+      cell.append(labeledLine("우리 팀", record.score), labeledLine("상대 팀", record.opponentScore));
     } else {
       const text = document.createElement("span");
       text.textContent = value;
@@ -111,12 +126,26 @@ function recordRow(record) {
 }
 
 function teamLine(label, team) {
+  return labeledLine(label, team.join(" · "));
+}
+
+function labeledLine(label, value) {
   const line = document.createElement("span");
   line.className = "pubg-record-team";
   const tag = document.createElement("span");
   tag.textContent = label;
-  line.append(tag, team.join(" · "));
+  line.append(tag, String(value));
   return line;
+}
+
+function countResults(matches) {
+  const counts = { win: 0, draw: 0, loss: 0 };
+  for (const { result } of matches) counts[result] += 1;
+  return counts;
+}
+
+function resultText({ win, draw, loss }) {
+  return `${win}승 ${draw}무 ${loss}패`;
 }
 
 function renderBalances(filtered) {
@@ -130,28 +159,110 @@ function renderBalances(filtered) {
   byId("pubgBalancesEmpty").hidden = records === null || !!groups.length;
   balanceMore.hidden = groups.length <= balanceLimit;
   byId("pubgBalances").replaceChildren(...groups.slice(0, balanceLimit).map(([name, matches]) => {
-    const counts = { win: 0, draw: 0, loss: 0 };
-    const details = document.createElement("details");
-    details.className = "pubg-balance";
+    const group = document.createElement("details");
+    group.className = "history-summary__group pubg-balance";
+    group.name = "pubg-balance-records";
     const summary = document.createElement("summary");
-    const title = document.createElement("strong");
-    title.textContent = name;
-    const score = document.createElement("span");
-    const list = document.createElement("ul");
-    for (const match of matches) {
-      counts[match.result] += 1;
-      const item = document.createElement("li");
-      for (const value of [match.date, TYPES[match.type], `${match.score} : ${match.opponentScore}`, RESULTS[match.result]]) {
-        const text = document.createElement("span");
-        text.textContent = value;
-        item.append(text);
-      }
-      list.append(item);
-    }
-    score.textContent = `${matches.length}전 ${counts.win}승 ${counts.draw}무 ${counts.loss}패`;
+    summary.className = "history-summary__row";
+    const title = document.createElement("span");
+    title.className = "history-summary__balance";
+    const arrow = document.createElement("span");
+    arrow.className = "history-summary__arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    const nameLabel = document.createElement("strong");
+    nameLabel.textContent = name;
+    title.append(arrow, nameLabel);
+    const score = document.createElement("strong");
+    score.textContent = resultText(countResults(matches));
     summary.append(title, score);
-    details.append(summary, list);
-    return details;
+
+    const details = document.createElement("div");
+    details.className = "history-summary__details";
+    details.tabIndex = 0;
+    details.setAttribute("role", "region");
+    details.setAttribute("aria-label", `${name} 상세 전적`);
+    for (const match of matches) {
+      const item = document.createElement("div");
+      item.className = "history-summary__detail";
+      const date = document.createElement("span");
+      date.textContent = displayDate(match.date);
+      const type = document.createElement("span");
+      type.textContent = TYPES[match.type];
+      const result = document.createElement("strong");
+      result.className = `history-summary__result history-summary__result--${match.result}`;
+      result.textContent = RESULTS[match.result];
+      const score = document.createElement("strong");
+      score.className = "history-summary__detail-score";
+      score.textContent = `${match.score} : ${match.opponentScore}`;
+      item.append(date, type, result, score);
+      details.append(item);
+    }
+    group.append(summary, details);
+    return group;
+  }));
+}
+
+function renderChemistry(filtered) {
+  const groups = new Map();
+  for (const { team, result } of filtered) {
+    const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
+    if (!team.some(isHost) || result === "draw") continue;
+    for (const name of new Set(team.filter((name) => !isHost(name)))) {
+      if (!groups.has(name)) groups.set(name, { name, games: 0, wins: 0 });
+      const partner = groups.get(name);
+      partner.games += 1;
+      if (result === "win") partner.wins += 1;
+    }
+  }
+
+  const partners = [...groups.values()];
+  for (const [id, direction] of [["pubgBestPartners", -1], ["pubgWorstPartners", 1]]) {
+    const list = byId(id);
+    const ranked = partners.slice().sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
+      b.games - a.games || direction * b.name.localeCompare(a.name, "ko"));
+    list.replaceChildren(...ranked.slice(0, 3).map(({ name, games, wins }) => {
+      const item = document.createElement("li");
+      const member = document.createElement("strong");
+      member.textContent = name;
+      const score = document.createElement("span");
+      score.textContent = `${games}전 ${wins}승 ${games - wins}패`;
+      const rate = document.createElement("strong");
+      rate.textContent = `${Math.round(wins / games * 100)}%`;
+      item.append(member, score, rate);
+      return item;
+    }));
+  }
+  byId("pubgInsightsTitle").closest("section").hidden = records === null;
+  byId("pubgPartnersEmpty").hidden = !!partners.length;
+}
+
+function renderTypeRecords(filtered) {
+  const list = byId("pubgTypeRecords");
+  list.hidden = records === null || !filtered.length;
+  list.replaceChildren(...Object.entries(TYPES).map(([type, label]) => {
+    const matches = filtered.filter((record) => record.type === type);
+    const recent = matches.slice(0, PAGE_SIZE);
+    const current = matches[0]?.result;
+    let streak = 0;
+    if (current && current !== "draw") {
+      for (const { result } of matches) {
+        if (result !== current) break;
+        streak += 1;
+      }
+    }
+    const group = document.createElement("div");
+    const title = document.createElement("dt");
+    title.textContent = label;
+    const score = document.createElement("dd");
+    score.textContent = recent.length ? `최근 ${recent.length}전 · ${resultText(countResults(recent))}` : "기록 없음";
+    if (recent.length) {
+      const badge = document.createElement("strong");
+      badge.className = `pubg-record-result is-${current}`;
+      badge.textContent = streak ? `${streak}연${RESULTS[current]}` : "연승·연패 없음";
+      score.append(" ", badge);
+    }
+    group.append(title, score);
+    return group;
   }));
 }
 
@@ -324,6 +435,17 @@ month.addEventListener("change", () => {
   render();
 });
 listMore.addEventListener("click", () => { listLimit += PAGE_SIZE; render(); });
-balanceMore.addEventListener("click", () => { balanceLimit += BALANCE_SIZE; renderBalances(records.filter(({ date }) => !month.value || date.startsWith(month.value))); });
+balanceMore.addEventListener("click", () => { balanceLimit += BALANCE_SIZE; renderBalances(filteredRecords()); });
+document.addEventListener("click", (event) => {
+  const expanded = byId("pubgBalances").querySelector("details[open]");
+  if (expanded && !expanded.contains(event.target)) expanded.open = false;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || dialog.open) return;
+  const expanded = byId("pubgBalances").querySelector("details[open]");
+  if (!expanded) return;
+  if (expanded.contains(document.activeElement)) expanded.querySelector("summary").focus();
+  expanded.open = false;
+});
 window.addEventListener("focus", () => { if (!dialog.open) refresh(); });
 refresh();

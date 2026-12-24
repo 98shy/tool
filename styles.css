@@ -979,7 +979,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   padding: 4px 7px;
   border-bottom: 1px solid var(--line);
 }
-.history-top-balances li span,
+.history-top-balances li .history-balance__text { font-size: 14px; }
+.history-top-balances li span { color: var(--muted); font-size: 13px; }
 .history-top-balances p,
 .history-top-champions > p { color: var(--muted); font-size: 11px; }
 .history-top-balances p { margin: 5px 0 0; }
