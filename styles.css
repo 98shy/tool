@@ -927,10 +927,11 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-list-totals[hidden] { display: none; }
 .history-list-totals__overview {
   align-self: center;
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 22px;
 }
 .history-result-chart {
   display: grid;
@@ -955,7 +956,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-result-chart__center span,
 .history-list-totals dt { color: var(--muted); font-size: 11px; }
 .history-result-chart__center strong { font-size: 20px; }
-.history-list-totals dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px 18px; margin: 0; }
+.history-list-totals dl { display: grid; gap: 9px; margin: 0; }
 .history-list-totals dd { margin: 0; font-size: 16px; font-weight: 800; }
 .history-list-totals .is-win { color: #24695f; }
 .history-list-totals .is-draw { color: #765e2a; }
