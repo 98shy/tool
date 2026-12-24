@@ -155,8 +155,17 @@ function recordRow(record) {
   return row;
 }
 
+// 4명을 넘는 팀은 4명씩 줄을 나눈다.
 function teamLine(label, team) {
-  return labeledLine(label, team.join(" · "));
+  if (team.length <= BASE_TEAM_SIZE) return labeledLine(label, team.join(" · "));
+  const line = labeledLine(label, "");
+  line.classList.add("is-wrapped");
+  for (let start = 0; start < team.length; start += BASE_TEAM_SIZE) {
+    const names = document.createElement("div");
+    names.textContent = team.slice(start, start + BASE_TEAM_SIZE).join(" · ");
+    line.append(names);
+  }
+  return line;
 }
 
 function labeledLine(label, value) {
