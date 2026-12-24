@@ -20,6 +20,7 @@ const ui = {
   totalScore: document.querySelector("#historyTotalScore"),
   totalRate: document.querySelector("#historyTotalRate"),
   totalSettlement: document.querySelector("#historyTotalSettlement"),
+  overallRecord: document.querySelector("#historyOverallRecord"),
   topBalances: document.querySelector("#historyTopBalances"),
   topBalancesEmpty: document.querySelector("#historyTopBalancesEmpty"),
   topChampions: document.querySelector("#historyTopChampions"),
@@ -416,6 +417,14 @@ function renderHistoryList(records) {
 
   visibleRecords.sort(compareRecordDates);
   renderHistoryListTotals(month ? visibleRecords : visibleRecords.slice(0, HISTORY_PAGE_SIZE));
+  const overall = { win: 0, draw: 0, loss: 0 };
+  for (const record of visibleRecords) {
+    const { wins, losses } = recordTotals(record);
+    overall[getLandResult(wins, losses)] += 1;
+  }
+  const decided = overall.win + overall.loss;
+  const rate = decided ? `${Math.round(overall.win / decided * 100)}%` : "—";
+  ui.overallRecord.textContent = `전체 ${visibleRecords.length}전 · ${overall.win}승 ${overall.draw}무 ${overall.loss}패 · 승률 ${rate}`;
 
   visibleRecords.slice(0, historyListLimit).forEach((record) => {
     const { wins, losses, settlement } = recordTotals(record);
