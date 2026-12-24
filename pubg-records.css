@@ -145,8 +145,7 @@
 .pubg-members > div { display: grid; gap: 5px; }
 .pubg-expand-members { grid-column: 1 / -1; min-height: 32px; padding: 0 8px; font-size: 16px; }
 /* 우리 팀만 입력할 때: 접히면 + 버튼이 오른쪽 빈칸(상대 팀 입력란 자리)을 채우고,
-   펼치면 그 자리에 멤버 5~8을 놓고 - 버튼은 멤버 4 아래에 둔다. */
-.pubg-members:has(> #pubgOpponents[hidden]) > .pubg-expand-members { grid-column: 1; }
+   펼치면 그 자리에 멤버 5~8을 놓고 - 버튼은 두 칸 전체 너비로 아래에 둔다. */
 .pubg-members:has(> #pubgOpponents[hidden]) > .pubg-expand-members[aria-expanded="false"] { grid-area: 1 / 2; margin-top: 21px; font-size: 32px; }
 .pubg-members:has(> #pubgOpponents[hidden]):has(> [aria-expanded="true"]) > #pubgOwnTeam { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
 #pubgOwnTeam > strong { grid-column: 1; grid-row: 1; }
