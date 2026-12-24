@@ -428,7 +428,7 @@ function renderTypeRecords(filtered) {
     const allScore = document.createElement("span");
     allScore.className = "pubg-type-record__all-score";
     allScore.textContent = resultText(allCounts);
-    total.append(`전체 ${matches.length}전 · `, allScore, ` · 승률 ${winRate(allCounts)}`);
+    total.append(`${matches.length}전 · `, allScore, ` · 승률 ${winRate(allCounts)}`);
     group.append(title, overview, total);
     return group;
   }));

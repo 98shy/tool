@@ -424,7 +424,7 @@ function renderHistoryList(records) {
   }
   const decided = overall.win + overall.loss;
   const rate = decided ? `${Math.round(overall.win / decided * 100)}%` : "—";
-  ui.overallRecord.textContent = `전체 ${visibleRecords.length}전 · ${overall.win}승 ${overall.draw}무 ${overall.loss}패 · 승률 ${rate}`;
+  ui.overallRecord.textContent = `${visibleRecords.length}전 · ${overall.win}승 ${overall.draw}무 ${overall.loss}패 · 승률 ${rate}`;
 
   visibleRecords.slice(0, historyListLimit).forEach((record) => {
     const { wins, losses, settlement } = recordTotals(record);
