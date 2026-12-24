@@ -67,7 +67,7 @@ function normalizePubgRecord(value) {
   const isPlacement = isPlacementType(type, landFormat);
   const validTeam = (members) => Array.isArray(members) && members.length === 4 &&
     members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
-  const validScore = (points) => Number.isSafeInteger(points) && points >= 0 && points <= 99999;
+  const validScore = (points) => Number.isSafeInteger(points) && points >= -99999 && points <= 99999;
   if (!["funding", "factory", "bingo", "land"].includes(type) || !validTeam(team) || !validScore(score) ||
       (targetScore !== null && !validScore(targetScore))) return null;
 

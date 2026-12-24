@@ -734,7 +734,7 @@ function openEditor(record) {
   renderEditorTotals();
   importButton.hidden = !!record || !readLandRecords().length;
   editor.hidden = false;
-  editor.elements.date.focus();
+  editor.elements[record ? "date" : "balance"].focus();
 }
 
 async function saveManaged(payload) {

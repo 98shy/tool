@@ -38,7 +38,11 @@ for (const [container, name, label] of [[ownTeam, "team", "우리 팀"], [oppone
     input.name = name;
     input.required = true;
     input.maxLength = 40;
+    input.lang = "ko";
+    input.inputMode = "text";
     input.autocomplete = "off";
+    input.autocapitalize = "off";
+    input.spellcheck = false;
     input.placeholder = `멤버 ${index}`;
     input.setAttribute("aria-label", `${label} 멤버 ${index}`);
     container.append(input);
@@ -489,6 +493,7 @@ passwordForm.addEventListener("submit", async (event) => {
     deleteForm.hidden = !isDelete;
     editor.hidden = isDelete;
     if (isDelete) deleteForm.querySelector("[data-close-pubg]").focus();
+    else if (action === "add") ownTeam.querySelector("input").focus();
     else fields.date.focus();
   } else {
     credential = "";

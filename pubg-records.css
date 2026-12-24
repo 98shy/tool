@@ -70,7 +70,7 @@
 .pubg-type-record .history-result-chart__center span { font-size: 10px; }
 .pubg-type-record .history-result-chart__center strong { font-size: 17px; }
 .pubg-type-record p { margin: 0; font-size: 12px; font-weight: 700; }
-.pubg-type-record p + strong { font-size: 11px; }
+.pubg-type-record p + strong { font-size: 14px; }
 .pubg-type-record__recent .is-win { color: #24695f; }
 .pubg-type-record__recent .is-draw { color: #765e2a; }
 .pubg-type-record__recent .is-loss { color: #923d36; }
