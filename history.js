@@ -373,7 +373,7 @@ function renderHistory() {
   renderChampionStats(records);
 }
 
-function renderHistoryListTotals(records) {
+function renderHistoryListTotals(records, showRecent) {
   const groups = rankedBalanceGroups(records);
   let wins = 0;
   let draws = 0;
@@ -391,7 +391,7 @@ function renderHistoryListTotals(records) {
   ui.listTotals.hidden = sharedRecords === null;
   const breakdown = [["win", wins], ["draw", draws], ["loss", losses]].map(([result, count]) =>
     createTextValue(` ${count}${LAND_RESULT_LABELS[result]}`, `is-${result}`));
-  ui.totalScore.replaceChildren(`${matches}전`, ...breakdown);
+  ui.totalScore.replaceChildren(`${showRecent ? "최근 " : ""}${matches}전`, ...breakdown);
   ui.totalRate.textContent = decided ? `${Math.round(wins / decided * 100)}%` : "—";
   ui.resultChart.style.setProperty("--win-end", `${matches ? wins / matches * 100 : 0}%`);
   ui.resultChart.style.setProperty("--draw-end", `${matches ? (wins + draws) / matches * 100 : 0}%`);
@@ -421,7 +421,7 @@ function renderHistoryList(records) {
   const fragment = document.createDocumentFragment();
 
   visibleRecords.sort(compareRecordDates);
-  renderHistoryListTotals(month ? visibleRecords : visibleRecords.slice(0, HISTORY_PAGE_SIZE));
+  renderHistoryListTotals(month ? visibleRecords : visibleRecords.slice(0, HISTORY_PAGE_SIZE), !month);
   const overall = { win: 0, draw: 0, loss: 0 };
   for (const record of visibleRecords) {
     const { wins, losses } = recordTotals(record);

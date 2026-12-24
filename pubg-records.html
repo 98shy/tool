@@ -7,9 +7,9 @@
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=178" />
-    <link rel="stylesheet" href="pubg-records.css?v=23" />
+    <link rel="stylesheet" href="pubg-records.css?v=24" />
     <script src="champion-search.js?v=1" defer></script>
-    <script src="pubg-records.js?v=23" defer></script>
+    <script src="pubg-records.js?v=24" defer></script>
     <script type="module" src="category-cats.js?v=18"></script>
   </head>
   <body class="history-page pubg-records-page">
@@ -42,9 +42,13 @@
           <div>
             <div class="pubg-losing-streak__heading">
               <h3>같이 했던 사람들</h3>
-              <input id="pubgTeammateSearch" type="search" placeholder="멤버 이름 검색" aria-label="같이 했던 사람들 검색" aria-controls="pubgTeammates" />
+              <div class="pubg-teammate-controls">
+                <input id="pubgTeammateSearch" type="search" placeholder="멤버 이름 검색" aria-label="같이 했던 사람들 검색" aria-controls="pubgTeammates" />
+                <button id="pubgTeammateMore" class="mixer-button mixer-button--secondary" type="button"
+                  aria-haspopup="dialog" aria-controls="pubgTeammateDialog" hidden>더보기</button>
+              </div>
             </div>
-            <ul id="pubgTeammates"></ul>
+            <ul id="pubgTeammates" class="pubg-teammate-list pubg-teammate-list--preview"></ul>
             <p id="pubgTeammatesEmpty" hidden></p>
           </div>
         </div>
@@ -89,6 +93,14 @@
     <div class="category-cats" hidden>
       <button type="button" class="category-cat" data-cat="cream-longhair" aria-label="흰색 고양이 쓰다듬기"></button>
     </div>
+    <dialog id="pubgTeammateDialog" class="history-manage pubg-teammate-dialog" aria-labelledby="pubgTeammateDialogTitle">
+      <h2 id="pubgTeammateDialogTitle">같이 했던 사람들</h2>
+      <ul id="pubgTeammateDialogList" class="pubg-teammate-list"></ul>
+      <p id="pubgTeammateDialogEmpty" hidden>검색 결과가 없습니다.</p>
+      <form method="dialog" class="history-manage__actions">
+        <button class="mixer-button mixer-button--secondary" autofocus>닫기</button>
+      </form>
+    </dialog>
     <dialog id="pubgDialog" class="history-manage" aria-labelledby="pubgDialogTitle">
       <h2 id="pubgDialogTitle">전적 추가</h2>
       <form id="pubgPasswordForm" class="history-manage__form">

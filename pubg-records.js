@@ -27,6 +27,9 @@ const opponents = byId("pubgOpponents");
 const listMore = byId("pubgListMore");
 const balanceMore = byId("pubgBalanceMore");
 const teammateSearch = byId("pubgTeammateSearch");
+const teammatePreview = byId("pubgTeammates");
+const teammateMore = byId("pubgTeammateMore");
+const teammateDialog = byId("pubgTeammateDialog");
 const expandMembersButton = byId("pubgExpandMembers");
 const recordsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("pubg-record-updates") : null;
 let teammateNames = [];
@@ -178,7 +181,7 @@ function resultText({ win, draw, loss }) {
 function renderBalances(filtered) {
   const grouped = new Map();
   for (const record of filtered) {
-    if (!record.balance) continue;
+    if (record.type === "bingo" || !record.balance) continue;
     if (!grouped.has(record.balance)) grouped.set(record.balance, []);
     grouped.get(record.balance).push(record);
   }
@@ -322,12 +325,12 @@ function renderChemistryCandidates(teammates, rivals) {
   }));
 }
 
-function renderLosingStreak() {
+function renderLosingStreak(insightRecords) {
   let start = 0;
   let length = 0;
   let bestStart = 0;
   let bestLength = 0;
-  for (const [index, record] of records.entries()) {
+  for (const [index, record] of insightRecords.entries()) {
     if (record.result !== "loss") {
       length = 0;
       continue;
@@ -340,7 +343,7 @@ function renderLosingStreak() {
     }
   }
 
-  const streak = records.slice(bestStart, bestStart + bestLength);
+  const streak = insightRecords.slice(bestStart, bestStart + bestLength);
   byId("pubgLosingStreakCount").textContent = bestLength ? `${bestLength}연패` : "연패 기록 없음";
   byId("pubgLosingStreakPeriod").textContent = bestLength
     ? `${displayDate(streak.at(-1).date, { weekday: false })} ~ ${displayDate(streak[0].date, { weekday: false })}`
@@ -354,9 +357,9 @@ function renderLosingStreak() {
     .join(" · ");
 }
 
-function renderAllTeammates() {
+function renderAllTeammates(insightRecords) {
   const appearances = new Map();
-  for (const { team, opponents } of records) {
+  for (const { team, opponents } of insightRecords) {
     const teammates = !team.some(isHost) && opponents.some(isHost) ? opponents : team;
     for (const name of new Set(teammates)) {
       if (!isHost(name)) appearances.set(name, (appearances.get(name) ?? 0) + 1);
@@ -375,7 +378,7 @@ function renderTeammateSearchResults() {
     const normalized = normalizeSearchText(name);
     return normalized.includes(query) || (initials && getKoreanInitials(normalized).includes(query));
   });
-  byId("pubgTeammates").replaceChildren(...matches.map((name) => {
+  teammatePreview.replaceChildren(...matches.map((name) => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
@@ -385,13 +388,32 @@ function renderTeammateSearchResults() {
   const empty = byId("pubgTeammatesEmpty");
   empty.hidden = !!matches.length;
   empty.textContent = teammateNames.length ? "검색 결과가 없습니다." : "함께한 멤버 기록이 없습니다.";
+  updateTeammateMore();
+  if (teammateDialog.open) renderTeammatePopup();
 }
+
+function updateTeammateMore() {
+  teammateMore.hidden = teammatePreview.scrollHeight <= teammatePreview.clientHeight;
+}
+
+function renderTeammatePopup() {
+  const items = [...teammatePreview.children].map((item) => item.cloneNode(true));
+  byId("pubgTeammateDialogList").replaceChildren(...items);
+  byId("pubgTeammateDialogEmpty").hidden = !!items.length;
+}
+
+new ResizeObserver(updateTeammateMore).observe(teammatePreview);
+teammateMore.addEventListener("click", () => {
+  renderTeammatePopup();
+  teammateDialog.showModal();
+});
 
 function renderSharedRecords() {
   renderBalances(records);
-  renderChemistry(records);
-  renderLosingStreak();
-  renderAllTeammates();
+  const insightRecords = records.filter(({ type }) => type !== "bingo");
+  renderChemistry(insightRecords);
+  renderLosingStreak(insightRecords);
+  renderAllTeammates(insightRecords);
   render();
 }
 

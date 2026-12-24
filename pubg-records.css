@@ -79,8 +79,10 @@
 #pubgLosingStreakCount { color: var(--danger); font-size: 22px; }
 .pubg-losing-streak__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
 .pubg-losing-streak__heading h3 { margin: 0; }
+.pubg-teammate-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pubg-teammate-controls button { min-height: 32px; padding: 4px 8px; font-size: 11px; }
 .pubg-losing-streak input {
-  width: min(170px, 100%);
+  width: min(134px, 100%);
   min-height: 32px;
   padding: 4px 8px;
   color: var(--ink);
@@ -89,8 +91,11 @@
   border-radius: 4px;
   font: inherit;
 }
-.pubg-losing-streak ul { display: flex; flex-wrap: wrap; gap: 5px 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.pubg-losing-streak li { padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; }
+.pubg-teammate-list { display: flex; flex-wrap: wrap; align-content: start; gap: 5px 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.pubg-teammate-list li { min-width: 0; max-width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; font-size: 13px; }
+.pubg-teammate-list--preview { max-height: 61px; overflow: hidden; }
+.pubg-teammate-list--preview li { height: 28px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pubg-teammate-dialog .history-manage__actions { margin-top: 16px; }
 .pubg-type-records {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
