@@ -16,18 +16,16 @@ const ui = {
   emptyGuide: document.querySelector("#historyEmptyGuide"),
   month: document.querySelector("#historyMonth"),
   listTotals: document.querySelector("#historyListTotals"),
-  totalsTitle: document.querySelector("#historyTotalsTitle"),
+  resultChart: document.querySelector("#historyResultChart"),
   totalScore: document.querySelector("#historyTotalScore"),
-  totalRateGroup: document.querySelector("#historyTotalRateGroup"),
   totalRate: document.querySelector("#historyTotalRate"),
   totalSettlement: document.querySelector("#historyTotalSettlement"),
-  recentResults: document.querySelector("#historyRecentResults"),
-  recentChampions: document.querySelector("#historyRecentChampions"),
-  recentChampionList: document.querySelector("#historyRecentChampionList"),
-  recentChampionsEmpty: document.querySelector("#historyRecentChampionsEmpty"),
+  topBalances: document.querySelector("#historyTopBalances"),
+  topBalancesEmpty: document.querySelector("#historyTopBalancesEmpty"),
   balanceSummary: document.querySelector("#historyBalanceSummary"),
   balanceMore: document.querySelector("#historyBalanceMore"),
   championStats: document.querySelector("#historyChampionStats"),
+  championStatsSearch: document.querySelector("#historyChampionStatsSearch"),
   championStatsToggle: document.querySelector("#historyChampionStatsToggle"),
   championStatsEmpty: document.querySelector("#historyChampionStatsEmpty"),
   updatedAt: document.querySelector("#historyUpdatedAt"),
@@ -157,10 +155,14 @@ function createChampionStatsItem({ id, games, wins, losses }) {
 }
 
 function renderChampionStats(records) {
-  const items = rankedChampionStats(records).map(createChampionStatsItem);
+  const query = normalizeSearchText(ui.championStatsSearch.value);
+  const items = rankedChampionStats(records)
+    .filter(({ id }) => matchesChampionSearch(championData.get(id) ?? { id, name: id }, query))
+    .map(createChampionStatsItem);
   ui.championStats.replaceChildren(...items);
   ui.championStats.hidden = !items.length;
   ui.championStatsEmpty.hidden = sharedRecords === null || !!items.length;
+  ui.championStatsEmpty.textContent = query ? "검색 조건에 맞는 챔피언 기록이 없습니다." : "저장된 챔피언 기록이 없습니다.";
   updateChampionStatsPreview();
 }
 
@@ -177,6 +179,11 @@ function updateChampionStatsPreview() {
   ui.championStatsToggle.textContent = visibleCount >= children.length ? "접기" : "더보기";
   ui.championStatsToggle.setAttribute("aria-expanded", String(championStatsRows > CHAMPION_STATS_ROW_STEP));
 }
+
+ui.championStatsSearch.addEventListener("input", () => {
+  championStatsRows = CHAMPION_STATS_ROW_STEP;
+  renderChampionStats(sharedRecords ?? []);
+});
 
 ui.championStatsToggle.addEventListener("click", () => {
   championStatsRows = ui.championStats.lastElementChild?.hidden
@@ -208,7 +215,7 @@ function renderLatestSavedAt(records) {
     : "최근 저장 기록 없음";
 }
 
-function renderBalanceSummary(records) {
+function rankedBalanceGroups(records) {
   const groups = new Map();
   records.forEach((record) => {
     const balance = getBalance(record).trim() || "미입력";
@@ -230,14 +237,19 @@ function renderBalanceSummary(records) {
     group.records.push({ date: record.date, createdAt: record.createdAt, wins, losses, settlement, landResult });
   });
 
-  const fragment = document.createDocumentFragment();
-  [...groups.values()].sort((a, b) => {
+  return [...groups.values()].sort((a, b) => {
     const countDifference = b.records.length - a.records.length;
     if (countDifference) return countDifference;
     if (a.balance === "미입력") return 1;
     if (b.balance === "미입력") return -1;
     return a.balance.localeCompare(b.balance, "ko");
-  }).slice(0, balanceListLimit).forEach((group, groupIndex) => {
+  });
+}
+
+function renderBalanceSummary(records) {
+  const groups = rankedBalanceGroups(records);
+  const fragment = document.createDocumentFragment();
+  groups.slice(0, balanceListLimit).forEach((group, groupIndex) => {
     const summaryGroup = document.createElement("div");
     summaryGroup.className = "history-summary__group";
     const row = document.createElement("div");
@@ -289,14 +301,14 @@ function renderBalanceSummary(records) {
     fragment.append(summaryGroup);
   });
 
-  if (!groups.size) {
+  if (!groups.length) {
     const empty = document.createElement("p");
     empty.className = "history-summary__empty";
     empty.textContent = "저장된 밸런스 전적이 없습니다.";
     fragment.append(empty);
   }
   ui.balanceSummary.replaceChildren(fragment);
-  ui.balanceMore.hidden = groups.size <= balanceListLimit;
+  ui.balanceMore.hidden = groups.length <= balanceListLimit;
 }
 
 ui.balanceMore.addEventListener("click", () => {
@@ -353,49 +365,42 @@ function renderHistory() {
   renderChampionStats(records);
 }
 
-function renderHistoryListTotals(records, month) {
+function renderHistoryListTotals(records) {
+  const groups = rankedBalanceGroups(records);
   let wins = 0;
+  let draws = 0;
   let losses = 0;
   let settlement = 0;
-  const results = [];
-  const balanceTotals = { win: 0, draw: 0, loss: 0 };
-  for (const record of records) {
-    const totals = recordTotals(record);
-    wins += totals.wins;
-    losses += totals.losses;
-    settlement += totals.settlement;
-    if (!month) {
-      const result = getLandResult(totals.wins, totals.losses);
-      balanceTotals[result] += 1;
-      const item = document.createElement("li");
-      item.className = `is-${result}`;
-      item.textContent = LAND_RESULT_LABELS[result];
-      item.title = `${displayDate(record)} · ${totals.wins}승 ${totals.losses}패`;
-      results.push(item);
-    }
+  for (const group of groups) {
+    wins += group.landWins;
+    draws += group.landDraws;
+    losses += group.landLosses;
+    settlement += group.settlement;
   }
-  const decided = balanceTotals.win + balanceTotals.loss;
+
+  const matches = records.length;
+  const decided = wins + losses;
   ui.listTotals.hidden = sharedRecords === null;
-  ui.totalsTitle.textContent = month
-    ? `${ui.month.selectedOptions[0].textContent} 전체 전적 합계`
-    : `최근 ${HISTORY_PAGE_SIZE}개 전적`;
-  ui.totalScore.textContent = month
-    ? `${wins.toLocaleString("ko-KR")}승 ${losses.toLocaleString("ko-KR")}패`
-    : `${balanceTotals.win}승 ${balanceTotals.draw}무 ${balanceTotals.loss}패`;
-  ui.totalRateGroup.hidden = Boolean(month);
-  ui.totalRate.textContent = decided ? `${Math.round(balanceTotals.win / decided * 100)}%` : "—";
-  ui.recentResults.replaceChildren(...results);
-  ui.recentResults.hidden = !results.length;
-  ui.recentChampions.hidden = Boolean(month);
-  if (!month) {
-    const topChampions = rankedChampionStats(records).slice(0, 3).map(createChampionStatsItem);
-    ui.recentChampionList.replaceChildren(...topChampions);
-    ui.recentChampionList.hidden = !topChampions.length;
-    ui.recentChampionsEmpty.hidden = !!topChampions.length;
-  }
+  const breakdown = [["win", wins], ["draw", draws], ["loss", losses]].map(([result, count]) =>
+    createTextValue(` ${count}${LAND_RESULT_LABELS[result]}`, `is-${result}`));
+  ui.totalScore.replaceChildren(`${matches}전`, ...breakdown);
+  ui.totalRate.textContent = decided ? `${Math.round(wins / decided * 100)}%` : "—";
+  ui.resultChart.style.setProperty("--win-end", `${matches ? wins / matches * 100 : 0}%`);
+  ui.resultChart.style.setProperty("--draw-end", `${matches ? (wins + draws) / matches * 100 : 0}%`);
+  ui.resultChart.classList.toggle("is-empty", !matches);
   ui.totalSettlement.textContent = formatSettlement(settlement);
   ui.totalSettlement.classList.toggle("is-positive", settlement > 0);
   ui.totalSettlement.classList.toggle("is-negative", settlement < 0);
+
+  const items = groups.filter(({ balance }) => balance !== "미입력").slice(0, 3).map((group) => {
+    const item = document.createElement("li");
+    const score = document.createElement("span");
+    score.textContent = `${group.records.length}전 ${group.landWins}승 ${group.landDraws}무 ${group.landLosses}패`;
+    item.append(createBalanceText(group.balance), score);
+    return item;
+  });
+  ui.topBalances.replaceChildren(...items);
+  ui.topBalancesEmpty.hidden = !!items.length;
 }
 
 function renderHistoryList(records) {
@@ -404,7 +409,7 @@ function renderHistoryList(records) {
   const fragment = document.createDocumentFragment();
 
   visibleRecords.sort(compareRecordDates);
-  renderHistoryListTotals(month ? visibleRecords : visibleRecords.slice(0, HISTORY_PAGE_SIZE), month);
+  renderHistoryListTotals(month ? visibleRecords : visibleRecords.slice(0, HISTORY_PAGE_SIZE));
 
   visibleRecords.slice(0, historyListLimit).forEach((record) => {
     const { wins, losses, settlement } = recordTotals(record);
