@@ -6,6 +6,7 @@ const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const byId = (id) => document.getElementById(id);
+const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
 
 const dialog = byId("pubgDialog");
 const passwordForm = byId("pubgPasswordForm");
@@ -21,6 +22,8 @@ const ownTeam = byId("pubgOwnTeam");
 const opponents = byId("pubgOpponents");
 const listMore = byId("pubgListMore");
 const balanceMore = byId("pubgBalanceMore");
+const streakMemberSearch = byId("pubgStreakMemberSearch");
+let streakMembers = [];
 
 let records = null;
 let credential = "";
@@ -61,7 +64,7 @@ function displayDate(value) {
 }
 
 function filteredRecords() {
-  return (records ?? []).filter(({ date }) => !month.value || date.startsWith(month.value));
+  return (records ?? []).filter(({ date }) => !month.value || date.slice(0, 7) === month.value);
 }
 
 function render() {
@@ -78,11 +81,13 @@ function render() {
     ? "선택한 조건의 킬내기 전적이 없습니다."
     : "저장된 배틀그라운드 전적이 없습니다.";
   listMore.hidden = visible.length <= listLimit;
+  const count = byId("pubgListCount");
+  count.hidden = !visible.length;
+  count.textContent = `전체 ${visible.length.toLocaleString("ko-KR")}개 중 ${list.childElementCount.toLocaleString("ko-KR")}개 표시`;
   const latestSavedAt = filtered.reduce((latest, record) => Math.max(latest, Number(record.updatedAt ?? record.createdAt) || 0), 0);
   byId("pubgUpdatedAt").textContent = latestSavedAt
     ? `최근 저장 ${new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(new Date(latestSavedAt))}`
     : "최근 저장 기록 없음";
-  renderBalances(filtered);
   renderChemistry(records ?? [], month.value);
   renderTypeRecords(filtered);
 }
@@ -220,7 +225,6 @@ function renderChemistry(allRecords, selectedMonth) {
   const teammates = new Map();
   const versusTeammates = new Map();
   const rivals = new Map();
-  const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
   const reverse = { win: "loss", loss: "win", draw: "draw" };
   for (const { date, type, landFormat, team, opponents, result } of allRecords) {
     const hostOnOwnTeam = team.some(isHost);
@@ -228,11 +232,11 @@ function renderChemistry(allRecords, selectedMonth) {
     const hostTeam = hostOnOwnTeam ? team : opponents;
     const opposingTeam = hostOnOwnTeam ? opponents : team;
     const hostResult = hostOnOwnTeam ? result : reverse[result];
-    addChemistryResult(teammates, hostTeam, hostResult, isHost);
+    addChemistryResult(teammates, hostTeam, hostResult);
 
     if (isPlacementType(type, landFormat) || (selectedMonth && !date.startsWith(selectedMonth))) continue;
-    addChemistryResult(versusTeammates, hostTeam, hostResult, isHost);
-    addChemistryResult(rivals, opposingTeam, reverse[hostResult], isHost);
+    addChemistryResult(versusTeammates, hostTeam, hostResult);
+    addChemistryResult(rivals, opposingTeam, reverse[hostResult]);
   }
 
   const partners = [...teammates].map(([name, counts]) => ({
@@ -260,7 +264,7 @@ function renderChemistry(allRecords, selectedMonth) {
   renderChemistryCandidates(versusTeammates, rivals);
 }
 
-function addChemistryResult(groups, team, result, isHost) {
+function addChemistryResult(groups, team, result) {
   for (const name of new Set(team)) {
     if (isHost(name)) continue;
     if (!groups.has(name)) groups.set(name, { win: 0, draw: 0, loss: 0 });
@@ -302,6 +306,65 @@ function renderChemistryCandidates(teammates, rivals) {
     item.append(member, records);
     return item;
   }));
+}
+
+function renderLosingStreak() {
+  let start = 0;
+  let length = 0;
+  let bestStart = 0;
+  let bestLength = 0;
+  for (const [index, record] of records.entries()) {
+    if (record.result !== "loss") {
+      length = 0;
+      continue;
+    }
+    if (!length) start = index;
+    length += 1;
+    if (length > bestLength) {
+      bestStart = start;
+      bestLength = length;
+    }
+  }
+
+  const streak = records.slice(bestStart, bestStart + bestLength);
+  byId("pubgLosingStreakCount").textContent = bestLength ? `${bestLength}연패` : "연패 기록 없음";
+  byId("pubgLosingStreakPeriod").textContent = bestLength
+    ? `${displayDate(streak.at(-1).date)} ~ ${displayDate(streak[0].date)}`
+    : "";
+
+  const members = new Map();
+  for (const { team } of streak) {
+    for (const name of new Set(team)) {
+      if (!isHost(name)) members.set(name, (members.get(name) ?? 0) + 1);
+    }
+  }
+  streakMembers = [...members].sort(([a, aCount], [b, bCount]) => bCount - aCount || a.localeCompare(b, "ko"));
+  streakMemberSearch.disabled = !streakMembers.length;
+  renderStreakMembers();
+}
+
+function renderStreakMembers() {
+  const normalize = (value) => value.toLocaleLowerCase("ko-KR").replace(/\s/g, "");
+  const query = normalize(streakMemberSearch.value);
+  const matches = streakMembers.filter(([name]) => normalize(name).includes(query));
+  byId("pubgStreakMembers").replaceChildren(...matches.map(([name, count]) => {
+    const item = document.createElement("li");
+    const member = document.createElement("strong");
+    member.textContent = name;
+    const appearances = document.createElement("span");
+    appearances.textContent = `${count}경기`;
+    item.append(member, appearances);
+    return item;
+  }));
+  const empty = byId("pubgStreakMembersEmpty");
+  empty.hidden = !!matches.length;
+  empty.textContent = streakMembers.length ? "검색 결과가 없습니다." : "함께한 멤버 기록이 없습니다.";
+}
+
+function renderSharedRecords() {
+  renderBalances(records);
+  renderLosingStreak();
+  render();
 }
 
 function winRate({ win, loss }) {
@@ -402,7 +465,7 @@ async function refresh() {
     if (version !== requestVersion) return;
     records = data;
     loadStatus.hidden = true;
-    render();
+    renderSharedRecords();
   } catch {
     if (version !== requestVersion) return;
     loadStatus.hidden = false;
@@ -544,7 +607,7 @@ async function saveChange(record) {
     listLimit = PAGE_SIZE;
   }
   loadStatus.hidden = true;
-  render();
+  renderSharedRecords();
   dialog.close();
 }
 
@@ -553,15 +616,24 @@ dialog.addEventListener("close", () => { credential = ""; });
 dialog.querySelectorAll("[data-close-pubg]").forEach((button) => button.addEventListener("click", () => dialog.close()));
 month.addEventListener("change", () => {
   listLimit = PAGE_SIZE;
-  balanceLimit = BALANCE_SIZE;
   render();
 });
 typeFilter.addEventListener("change", () => {
   listLimit = PAGE_SIZE;
   render();
 });
-listMore.addEventListener("click", () => { listLimit += PAGE_SIZE; render(); });
-balanceMore.addEventListener("click", () => { balanceLimit += BALANCE_SIZE; renderBalances(filteredRecords()); });
+listMore.addEventListener("click", () => {
+  const previousCount = list.childElementCount;
+  listLimit += PAGE_SIZE;
+  render();
+  const firstNewRecord = list.children[previousCount];
+  if (firstNewRecord) {
+    firstNewRecord.tabIndex = -1;
+    firstNewRecord.focus();
+  }
+});
+streakMemberSearch.addEventListener("input", renderStreakMembers);
+balanceMore.addEventListener("click", () => { balanceLimit += BALANCE_SIZE; renderBalances(records ?? []); });
 document.addEventListener("click", (event) => {
   const expanded = byId("pubgBalances").querySelector("details[open]");
   if (expanded && !expanded.contains(event.target)) expanded.open = false;
