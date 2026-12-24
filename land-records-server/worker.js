@@ -81,8 +81,7 @@ function normalizePubgRecord(value) {
 
   if (!validTeam(opponents) || !validScore(opponentScore)) return null;
   const timeLimited = (type === "funding" || landFormat === "funding") && value.timeLimited === true;
-  if (timeLimited && !["win", "draw", "loss"].includes(value.result)) return null;
-  const result = timeLimited ? value.result : score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw";
+  const result = score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw";
   const opposingTeam = opponents.map((name) => name.trim());
   const hostIndex = ownTeam.findIndex((name) => ["수힛", "수히"].includes(name.replace(/\s/g, "")));
   return { date, type, landFormat, timeLimited, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",

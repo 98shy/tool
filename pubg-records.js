@@ -379,9 +379,6 @@ function updateEditor() {
   byId("pubgLandFormat").disabled = !isLand;
   byId("pubgTimeLimit").hidden = !allowsTimeLimit;
   fields.timeLimited.disabled = !allowsTimeLimit;
-  const manualOutcome = allowsTimeLimit && fields.timeLimited.checked;
-  byId("pubgManualOutcome").hidden = !manualOutcome;
-  byId("pubgManualOutcome").disabled = !manualOutcome;
   byId("pubgScoreLabel").textContent = isPlacement ? "팀 점수" : "우리 팀 점수";
   opponents.hidden = isPlacement;
   for (const input of opponents.querySelectorAll("input")) input.disabled = isPlacement;
@@ -459,7 +456,6 @@ function openManage(nextAction, record = null) {
     fields.type.value = record.type;
     fields.landFormat.value = record.landFormat ?? "factory";
     fields.timeLimited.checked = record.timeLimited === true;
-    if (fields.timeLimited.checked) fields.result.value = record.result;
     for (const [name, members] of [["team", record.team], ["opponents", record.opponents]]) {
       [...fields[name]].forEach((input, index) => { input.value = members[index] ?? ""; });
     }
@@ -502,7 +498,7 @@ passwordForm.addEventListener("submit", async (event) => {
 });
 
 editor.addEventListener("change", (event) => {
-  if (["type", "landFormat", "surrendered", "timeLimited"].includes(event.target.name)) updateEditor();
+  if (["type", "landFormat", "surrendered"].includes(event.target.name)) updateEditor();
 });
 editor.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -520,7 +516,7 @@ editor.addEventListener("submit", async (event) => {
   const targetScore = data.get("targetScore");
   const record = {
     date: data.get("date"), type, landFormat, team, opponents: otherTeam,
-    timeLimited: data.has("timeLimited"), result: data.get("result"),
+    timeLimited: data.has("timeLimited"),
     score: Number(data.get("score")), opponentScore: isPlacement ? null : Number(data.get("opponentScore")),
     targetScore: targetScore === "" ? null : Number(targetScore),
     rank: data.has("rank") ? Number(data.get("rank")) : null,
