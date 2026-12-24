@@ -8,7 +8,6 @@ const BASE_TEAM_SIZE = 4;
 const MAX_TEAM_SIZE = 8;
 const RECORDS_REFRESH_INTERVAL = 15000;
 const MIN_CANDIDATE_GAMES = 3;
-const TEAMMATE_PREVIEW_HEIGHT = 66; // 멤버 두 줄(줄마다 28px + 아래 여백 5px)
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const byId = (id) => document.getElementById(id);
 const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
@@ -392,22 +391,35 @@ function renderTeammateSearchResults() {
   updateTeammateMore();
 }
 
+// 접힌 상태에서는 더보기 버튼이 둘째 줄의 마지막 멤버 바로 뒤에 오도록 나머지를 숨긴다.
 function updateTeammateMore() {
+  const items = [...teammateList.children];
+  for (const item of items) item.hidden = false;
   teammateMore.hidden = true;
-  teammateMore.hidden = teammateList.offsetHeight <= TEAMMATE_PREVIEW_HEIGHT;
-  if (teammateMore.hidden) setTeammatesExpanded(false);
+  const rowTops = [...new Set(items.map((item) => item.offsetTop))];
+  if (rowTops.length <= 2) {
+    setTeammatesExpanded(false);
+    return;
+  }
+  teammateMore.hidden = false;
+  if (teammatesExpanded()) return;
+  let visible = items.findIndex((item) => item.offsetTop === rowTops[2]);
+  for (const item of items.slice(visible)) item.hidden = true;
+  while (visible > 1 && teammateMore.offsetTop > rowTops[1]) items[--visible].hidden = true;
 }
 
 function setTeammatesExpanded(expanded) {
+  const changed = teammatesExpanded() !== expanded;
   teammateSlot.classList.toggle("is-expanded", expanded);
   teammateMore.textContent = expanded ? "접기" : "더보기";
   teammateMore.setAttribute("aria-expanded", String(expanded));
-  if (!expanded) byId("pubgTeammatePanel").scrollTop = 0;
+  if (changed) updateTeammateMore();
 }
 
 const teammatesExpanded = () => teammateSlot.classList.contains("is-expanded");
 
 new ResizeObserver(updateTeammateMore).observe(teammateSlot);
+document.fonts.addEventListener("loadingdone", updateTeammateMore);
 teammateMore.addEventListener("click", () => setTeammatesExpanded(!teammatesExpanded()));
 document.addEventListener("click", (event) => {
   if (teammatesExpanded() && event.target !== teammateSearch && !teammateSlot.contains(event.target)) setTeammatesExpanded(false);
