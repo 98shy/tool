@@ -7,8 +7,8 @@
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=178" />
-    <link rel="stylesheet" href="pubg-records.css?v=18" />
-    <script src="pubg-records.js?v=15" defer></script>
+    <link rel="stylesheet" href="pubg-records.css?v=19" />
+    <script src="pubg-records.js?v=16" defer></script>
   </head>
   <body class="history-page pubg-records-page">
     <main class="history-page__shell">
@@ -39,14 +39,14 @@
         </div>
         <p id="pubgPartnersEmpty" class="history-summary__empty" hidden>함께 기록한 팀원 전적이 없습니다.</p>
         <div class="pubg-losing-streak">
-          <div>
+          <div class="pubg-losing-streak__summary">
             <h3>최다 연패 기록</h3>
             <strong id="pubgLosingStreakCount"></strong>
             <p id="pubgLosingStreakPeriod"></p>
           </div>
           <div>
             <div class="pubg-losing-streak__heading">
-              <h3>말 놓은 사람들</h3>
+              <h3>같이 했던 사람들</h3>
               <input id="pubgStreakMemberSearch" type="search" placeholder="멤버 이름 검색" aria-label="최다 연패 멤버 검색" aria-controls="pubgStreakMembers" />
             </div>
             <ul id="pubgStreakMembers"></ul>

@@ -347,13 +347,11 @@ function renderStreakMembers() {
   const normalize = (value) => value.toLocaleLowerCase("ko-KR").replace(/\s/g, "");
   const query = normalize(streakMemberSearch.value);
   const matches = streakMembers.filter(([name]) => normalize(name).includes(query));
-  byId("pubgStreakMembers").replaceChildren(...matches.map(([name, count]) => {
+  byId("pubgStreakMembers").replaceChildren(...matches.map(([name]) => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
-    const appearances = document.createElement("span");
-    appearances.textContent = `${count}경기`;
-    item.append(member, appearances);
+    item.append(member);
     return item;
   }));
   const empty = byId("pubgStreakMembersEmpty");
