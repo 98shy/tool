@@ -49,9 +49,9 @@
 .pubg-chemistry__best, .pubg-chemistry__candidates { display: grid; grid-template-rows: auto 1fr; }
 .pubg-chemistry__best ol:empty, .pubg-chemistry__candidates ol:empty { display: none; }
 .pubg-chemistry__best p, .pubg-chemistry__candidates p { display: grid; place-items: center; min-height: 62px; margin: 0; text-align: center; }
-.pubg-chemistry__candidates li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.pubg-chemistry__candidates li { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); align-items: center; gap: 12px; }
 .pubg-chemistry__candidates dl { display: grid; gap: 4px; margin: 0; font-size: 12px; }
-.pubg-chemistry__candidates dl > div { display: grid; grid-template-columns: minmax(3.5em, 1fr) auto; gap: 6px; }
+.pubg-chemistry__candidates dl > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px; }
 .pubg-chemistry__candidates dt { color: var(--muted); }
 .pubg-chemistry__candidates dd { margin: 0; text-align: right; }
 .pubg-type-records {
