@@ -59,8 +59,9 @@
   padding: 0 0 12px;
   border-bottom: 1px solid var(--line);
 }
+.pubg-type-record { text-align: center; }
 .pubg-type-record h3 { margin: 0 0 7px; font-size: 13px; }
-.pubg-type-record__overview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pubg-type-record__overview { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; }
 .pubg-type-record .history-result-chart { width: 86px; }
 .pubg-type-record .history-result-chart__center { width: 64px; gap: 0; }
 .pubg-type-record .history-result-chart__center span { font-size: 10px; }
