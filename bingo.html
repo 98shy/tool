@@ -7,8 +7,8 @@
     <meta name="bingo-api" content="https://tool-bingo-rooms.lol-champion-tracker.workers.dev" />
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=101" />
-    <link rel="stylesheet" href="bingo.css?v=43" />
-    <script type="module" src="bingo.js?v=28"></script>
+    <link rel="stylesheet" href="bingo.css?v=44" />
+    <script type="module" src="bingo.js?v=29"></script>
   </head>
   <body class="bingo-page">
     <main class="bingo-shell">
@@ -17,6 +17,10 @@
       </header>
       <div class="bingo-workspace">
         <div id="bingoBoardColumn" class="bingo-board-column" hidden>
+          <div id="bingoTeams" class="bingo-teams" role="group" aria-label="팀 빙고판 선택" hidden>
+            <button class="bingo-button" type="button" data-team="ours" aria-pressed="true">우리팀</button>
+            <button class="bingo-button" type="button" data-team="theirs" aria-pressed="false">상대팀</button>
+          </div>
           <section class="bingo-panel bingo-board" aria-label="빙고판">
             <div id="bingoPlayfield" class="bingo-playfield">
               <div id="bingoColumnResets" class="bingo-line-resets bingo-line-resets--columns" role="group" aria-label="열 리셋"></div>

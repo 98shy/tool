@@ -46,7 +46,12 @@ const recordedChickens = $("recordedChickens");
 const mainReturn = $("bingoMainReturn");
 const status = $("bingoStatus");
 const roomPattern = /^[a-f0-9]{48}$/;
-const requestedRoom = new URLSearchParams(location.hash.slice(1)).get("room");
+const linkParams = new URLSearchParams(location.hash.slice(1));
+const requestedRoom = linkParams.get("room");
+const requestedRival = linkParams.get("rival");
+const teamGroup = $("bingoTeams");
+// 공유 링크 하나에 두 팀의 방을 담는다. 공유 전이나 예전 링크는 null이다.
+let teams = null;
 mainReturn.hidden = Boolean(requestedRoom);
 const textDrafts = new Map();
 const composingInputs = new WeakSet();
@@ -111,18 +116,61 @@ function setRoom(token) {
   for (const draft of textDrafts.values()) clearTimeout(draft.timer);
   textDrafts.clear();
   room = token;
+  if (!token) teams = null;
   mainReturn.hidden = Boolean(room);
   const url = new URL(location.href);
-  url.hash = token ? new URLSearchParams({ room: token }).toString() : "";
+  url.hash = token ? roomHash(token) : "";
   history.replaceState(null, "", url);
+  drawTeams();
 }
 
-async function request(path, method = "GET", payload) {
+function teamHash(pair, viewing) {
+  const params = new URLSearchParams({ room: pair.ours, rival: pair.theirs });
+  if (viewing === pair.theirs) params.set("view", "rival");
+  return params.toString();
+}
+
+function roomHash(token) {
+  return teams ? teamHash(teams, token) : new URLSearchParams({ room: token }).toString();
+}
+
+function drawTeams() {
+  teamGroup.hidden = !teams;
+  document.body.classList.toggle("bingo-has-teams", Boolean(teams));
+  for (const button of teamGroup.children) {
+    button.setAttribute("aria-pressed", String(teams?.[button.dataset.team] === room));
+  }
+}
+
+async function showTeam(side) {
+  if (!teams || connecting || teams[side] === room) return;
+  const token = teams[side];
+  connecting = true;
+  boardColumn.inert = settingsPanels.inert = true;
+  // 입력하던 내용을 지금 팀의 방에 먼저 저장한 뒤에 옮긴다.
+  for (const input of [...textDrafts.keys()]) flushTextDraft(input);
+  try {
+    await queue;
+    const next = await request("/room", "GET", undefined, token);
+    if (!validBoard(next)) throw new Error("Invalid board");
+    setRoom(token);
+    mount(next);
+    status.textContent = "공유 중 · 이 링크를 가진 사람이 함께 편집할 수 있습니다.";
+    connectLive();
+  } catch {
+    status.textContent = "빙고판을 불러오지 못했습니다. 다시 눌러 주세요.";
+  } finally {
+    connecting = false;
+    boardColumn.inert = settingsPanels.inert = false;
+  }
+}
+
+async function request(path, method = "GET", payload, token = room) {
   const response = await fetch(api + path, {
     method,
     cache: "no-store",
     headers: {
-      ...(room ? { Authorization: `Bearer ${room}` } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(payload ? { "Content-Type": "application/json" } : {}),
     },
     body: payload ? JSON.stringify(payload) : undefined,
@@ -252,7 +300,10 @@ function draw() {
   recordedChickens.textContent = `치킨 ${chickens.toLocaleString("ko-KR")}회`;
   drawChickenMarkers(chickens);
   $("completedLines").textContent = `${lines.length}줄 빙고`;
-  $("completedMissions").textContent = `미션 성공 ${board.cells.filter((cell) => cell.missionDone).length}/${board.cells.filter(hasMission).length}`;
+  // 미션 빙고판의 "미션 성공" 버튼은 칸 성공이므로, 현황에는 칸 성공 수를 보여 준다.
+  completedMissions.textContent = isMission()
+    ? `칸 성공 ${board.cells.filter(isCellDone).length}/${board.cells.filter((cell) => cell.label).length}`
+    : `미션 성공 ${board.cells.filter((cell) => cell.missionDone).length}/${board.cells.filter(hasMission).length}`;
   reset.disabled = !chickens && !board.cells.some((cell) => cell.done);
   for (const { element, direction } of lineResetGroups) {
     Array.from(element.children).forEach((button, index) => {
@@ -311,7 +362,7 @@ function mount(next) {
   share.hidden = !api;
   const missionBoard = isMission();
   document.body.classList.toggle("bingo-mission-board", missionBoard);
-  for (const element of [reset, chickenPanel, extraMissionPanel, completedMissions, recordedChickens]) {
+  for (const element of [reset, chickenPanel, extraMissionPanel, recordedChickens]) {
     element.hidden = missionBoard;
   }
   playfield.style.setProperty("--bingo-columns", board.columns);
@@ -608,6 +659,10 @@ $("newBoard").addEventListener("click", () => {
       !confirm("현재 빙고판을 새 판으로 바꿀까요?")) return;
   openSetup();
 });
+teamGroup.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-team]");
+  if (button) showTeam(button.dataset.team);
+});
 reset.addEventListener("click", () => applyEdit({ field: "resetDone", value: true }));
 chickenMinus.addEventListener("click", () => applyEdit({ field: "chickenDelta", value: -1 }));
 chickenPlus.addEventListener("click", () => applyEdit({ field: "chickenDelta", value: 1 }));
@@ -663,14 +718,28 @@ shareForm.addEventListener("submit", async (event) => {
     const invite = new URL(location.pathname, location.origin);
     const password = sharePassword.value;
     const link = (async () => {
-      let token = room;
-      if (token) {
+      let pair = teams;
+      if (pair) {
         await request("/room/share", "POST", { password });
       } else {
-        ({ token } = await request("/rooms", "POST", { password, board }));
-        if (!roomPattern.test(token)) throw new Error("Invalid room token");
+        const createRoom = async (next) => {
+          const { token } = await request("/rooms", "POST", { password, board: next });
+          if (!roomPattern.test(token)) throw new Error("Invalid room token");
+          return token;
+        };
+        const shared = room;
+        const ours = shared || await createRoom(board);
+        // 상대팀 판은 같은 종류와 크기의 빈 판으로 시작한다.
+        const theirs = await createRoom(makeBoard(board.rows, board.columns, board.mode));
+        pair = { ours, theirs };
+        // 이미 공유 중이던 판은 이 탭에도 팀 버튼을 붙인다.
+        if (shared) {
+          teams = pair;
+          setRoom(shared);
+          connectLive();
+        }
       }
-      invite.hash = new URLSearchParams({ room: token }).toString();
+      invite.hash = teamHash(pair);
       return invite.href;
     })();
 
@@ -749,14 +818,17 @@ if (requestedRoom) {
   status.textContent = "공유 빙고판을 여는 중…";
   try {
     if (!api || !roomPattern.test(requestedRoom)) throw new Error("Invalid room");
-    room = requestedRoom;
+    if (roomPattern.test(requestedRival ?? "")) teams = { ours: requestedRoom, theirs: requestedRival };
+    room = teams && linkParams.get("view") === "rival" ? teams.theirs : requestedRoom;
     const next = await request("/room");
     if (!validBoard(next)) throw new Error("Invalid board");
     mount(next);
+    drawTeams();
     status.textContent = notice || "공유 중 · 이 링크를 가진 사람이 함께 편집할 수 있습니다.";
     connectLive(notice || undefined);
   } catch {
     room = "";
+    teams = null;
     status.textContent = "공유 빙고판을 열 수 없습니다. 링크를 확인하거나 새 판을 만들어 주세요.";
   } finally {
     connecting = false;
