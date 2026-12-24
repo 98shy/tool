@@ -312,44 +312,49 @@
 #bingoShareForm .bingo-size { margin-block: 6px; }
 #bingoShareError { min-height: 1.5em; margin: 2px 0 12px; color: #983b35; }
 .bingo-page [hidden] { display: none !important; }
-/* 처음에는 두 선택지만 담은 좁은 창이고, 일반 빙고판을 고르면 창이 넓어지며 크기가 나온다. */
-#boardSetup { width: min(250px, calc(100% - 32px)); transition: width .22s ease; }
-#boardSetup:has(#setupSizes:not([hidden])) { width: min(460px, calc(100% - 32px)); }
-.bingo-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-block: 14px; }
-.bingo-setup:has(> #setupSizes:not([hidden])) { grid-template-columns: 112px minmax(0, 1fr); }
-.bingo-setup__sizes { overflow: hidden; animation: bingo-sizes-in .22s ease; }
+/* 창 크기는 그대로 두고, 일반 빙고판을 고르면 같은 줄에서 버튼이 줄며 크기가 나온다. */
+#boardSetup { width: min(250px, calc(100% - 32px)); }
+.bingo-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 6px; margin-block: 14px; }
+.bingo-setup:has(> #setupSizes:not([hidden])) { grid-template-columns: 76px minmax(0, 1fr); }
+.bingo-setup:has(> #setupSizes:not([hidden])) .bingo-setup__normal span { padding-inline: 0; }
+.bingo-setup__mission { grid-column: 1 / -1; }
+.bingo-setup__sizes { gap: 4px; animation: bingo-sizes-in .22s ease; }
+.bingo-setup__sizes label { flex: 1; display: flex; min-width: 0; }
+.bingo-setup .bingo-setup__sizes span { padding-inline: 0; }
 @keyframes bingo-sizes-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  #boardSetup { transition: none; }
-  .bingo-setup__sizes { animation: none; }
-}
-.bingo-setup__mission { grid-column: 1; }
+@media (prefers-reduced-motion: reduce) { .bingo-setup__sizes { animation: none; } }
 .bingo-choice { display: flex; min-width: 0; }
-.bingo-setup__sizes { gap: 4px; }
-.bingo-setup__sizes label { flex: 1; display: flex; }
 .bingo-choice input { position: absolute; opacity: 0; pointer-events: none; }
 .bingo-choice span { display: grid; flex: 1; place-items: center; min-height: 38px; padding: 4px 8px; border: 1px solid #bfb8ab; border-radius: 4px; font-size: 13px; font-weight: 750; white-space: nowrap; cursor: pointer; }
 .bingo-choice input:checked + span { background: #e5b56a; border-color: #e5b56a; color: #24190f; }
 .bingo-choice input:focus-visible + span { outline: 2px solid var(--bingo-success-ink); outline-offset: 2px; }
 
-/* 미션 빙고판: 칸에 문장이 들어가므로 판을 넓히고 칸 전체를 글자에 쓴다. */
-.bingo-mission-board .bingo-workspace { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+/* 미션 빙고판: 왼쪽은 3×3 판, 오른쪽은 판 높이에 맞춘 1~9번 입력 목록(넘치면 목록만 스크롤). */
+.bingo-mission-board .bingo-workspace { grid-template-columns: minmax(0, 480px) minmax(0, 560px); justify-content: center; align-items: stretch; }
 .bingo-mission-board .bingo-board { margin-inline-start: 0; }
-.bingo-mission-board .bingo-playfield { --bingo-grid-width: min(100%, 720px, max(480px, var(--bingo-available))); }
+.bingo-mission-board .bingo-playfield { --bingo-grid-width: min(100%, 420px, max(280px, calc(var(--bingo-available) - 40px))); }
 .bingo-mission-board .bingo-cell { grid-template-rows: minmax(0, 1fr); padding: 5px; }
-.bingo-mission-board .bingo-cell__label { grid-row: 1; font-size: clamp(9px, calc(var(--label-scale, 12) * 1cqw), 34px); line-height: 1.25; word-break: keep-all; }
-.bingo-mission-board .bingo-editor { --card-width: 130px; }
+.bingo-mission-board .bingo-cell__label { grid-row: 1; font-size: clamp(7px, calc(var(--label-scale, 12) * 1cqw), 26px); line-height: 1.2; word-break: keep-all; }
 .bingo-mission-board .bingo-line { opacity: .35; }
-.bingo-mission-board .bingo-editor-row input,
-.bingo-mission-board .bingo-editor-row .bingo-button { grid-column: 1 / -1; }
+.bingo-mission-board .bingo-board-summary #completedLines { font-size: 32px; line-height: 1.2; }
+.bingo-mission-board .bingo-settings-column { display: flex; flex-direction: column; }
+.bingo-mission-board .bingo-settings-panels { flex: 1; grid-template-rows: minmax(0, 1fr); }
+.bingo-mission-board .bingo-settings-panels > :first-child { position: relative; }
+.bingo-mission-board .bingo-editor-scroll { position: absolute; inset: 14px; overflow: hidden; }
+.bingo-mission-board .bingo-editor { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(44px, 1fr); min-width: 0; height: 100%; max-height: none; }
+.bingo-mission-board .bingo-editor-row { grid-template-columns: 44px minmax(0, 1fr) 84px; grid-template-rows: minmax(0, 1fr); gap: 8px; padding: 4px 8px; }
+.bingo-mission-board .bingo-editor-row label span { grid-column: auto; white-space: nowrap; }
+.bingo-mission-board .bingo-editor-row input { padding-inline: 8px; text-align: start; }
 
 @media (max-width: 850px) {
   .bingo-workspace { grid-template-columns: minmax(0, 1fr); }
   .bingo-board { margin-block-start: var(--bingo-reset-space); }
   .bingo-mission-board .bingo-workspace { grid-template-columns: minmax(0, 1fr); }
   .bingo-mission-board .bingo-board { margin-block-start: 0; }
-  .bingo-mission-board .bingo-playfield { --bingo-grid-width: min(100%, 720px); }
-  .bingo-mission-board .bingo-editor { --card-width: 92px; }
+  .bingo-mission-board .bingo-playfield { --bingo-grid-width: min(100%, 420px); }
+  .bingo-mission-board .bingo-settings-panels > :first-child { position: static; }
+  .bingo-mission-board .bingo-editor-scroll { position: static; }
+  .bingo-mission-board .bingo-editor { height: min(440px, 60svh); }
 }
 @media (max-width: 550px) {
   .bingo-settings-toolbar:has(> .main-return:not([hidden])) .bingo-settings-actions {
@@ -364,6 +369,7 @@
 @media (max-width: 430px) {
   .bingo-shell { --bingo-header-inset: 27px; --bingo-page-gutter: 10px; width: calc(100% - 20px); padding-bottom: 14px; }
   .bingo-panel { padding: 9px; }
+  .bingo-mission-board .bingo-editor-row { grid-template-columns: 40px minmax(0, 1fr) 72px; gap: 5px; padding-inline: 5px; }
   .bingo-board { --bingo-board-padding: 9px; }
   .bingo-mission-group { grid-template-columns: 1fr; }
 }
