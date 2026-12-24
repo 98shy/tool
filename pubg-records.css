@@ -89,8 +89,6 @@
 }
 .pubg-losing-streak ul { display: flex; flex-wrap: wrap; gap: 5px 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .pubg-losing-streak li { padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; }
-.pubg-list-count { color: var(--muted); font-size: 11px; }
-.pubg-list-count { margin: 12px 0 0; text-align: center; }
 .pubg-type-records {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

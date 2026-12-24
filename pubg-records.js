@@ -81,9 +81,6 @@ function render() {
     ? "선택한 조건의 킬내기 전적이 없습니다."
     : "저장된 배틀그라운드 전적이 없습니다.";
   listMore.hidden = visible.length <= listLimit;
-  const count = byId("pubgListCount");
-  count.hidden = !visible.length;
-  count.textContent = `전체 ${visible.length.toLocaleString("ko-KR")}개 중 ${list.childElementCount.toLocaleString("ko-KR")}개 표시`;
   const latestSavedAt = filtered.reduce((latest, record) => Math.max(latest, Number(record.updatedAt ?? record.createdAt) || 0), 0);
   byId("pubgUpdatedAt").textContent = latestSavedAt
     ? `최근 저장 ${new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(new Date(latestSavedAt))}`
