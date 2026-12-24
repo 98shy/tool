@@ -43,6 +43,9 @@
 .pubg-chemistry > div:first-child li strong:last-child { color: var(--teal); }
 .pubg-chemistry > div:last-child li strong:last-child { color: var(--danger); }
 .pubg-chemistry p { margin: 6px 0; color: var(--muted); font-size: 12px; }
+.pubg-chemistry__best { display: grid; grid-template-rows: auto 1fr; }
+.pubg-chemistry__best ol:empty { display: none; }
+.pubg-chemistry__best p { display: grid; place-items: center; min-height: 62px; margin: 0; text-align: center; }
 .pubg-type-records {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
