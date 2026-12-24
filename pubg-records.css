@@ -80,7 +80,7 @@
 .pubg-losing-streak__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
 .pubg-losing-streak__heading h3 { margin: 0; }
 .pubg-losing-streak input {
-  width: 134px;
+  width: 180px;
   max-width: 100%;
   margin-inline-start: auto;
   min-height: 32px;
@@ -90,6 +90,7 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   font: inherit;
+  font-size: 12px;
 }
 .pubg-teammate-slot { position: relative; margin-top: 8px; }
 .pubg-teammate-slot.is-expanded { height: 61px; }
