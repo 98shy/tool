@@ -79,7 +79,7 @@
 #pubgLosingStreakCount { color: var(--danger); font-size: 22px; }
 .pubg-losing-streak__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
 .pubg-losing-streak__heading h3 { margin: 0; }
-.pubg-teammate-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pubg-teammate-controls { position: relative; display: flex; align-items: center; gap: 6px; margin-inline-start: auto; max-width: 100%; }
 .pubg-teammate-controls button { min-height: 32px; padding: 4px 8px; font-size: 11px; }
 .pubg-losing-streak input {
   width: min(134px, 100%);
@@ -95,7 +95,30 @@
 .pubg-teammate-list li { min-width: 0; max-width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; font-size: 13px; }
 .pubg-teammate-list--preview { max-height: 61px; overflow: hidden; }
 .pubg-teammate-list--preview li { height: 28px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pubg-teammate-dialog .history-manage__actions { margin-top: 16px; }
+.pubg-teammate-popup {
+  position: absolute;
+  z-index: 4;
+  inset: calc(100% + 9px) 0 auto auto;
+  width: min(360px, calc(100vw - 64px));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 6px 18px #101b2524;
+}
+.pubg-teammate-popup::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 17px;
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+.pubg-teammate-popup .pubg-teammate-list { max-height: min(156px, 40dvh); margin: 0; overflow: auto; }
 .pubg-type-records {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

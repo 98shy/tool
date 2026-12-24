@@ -29,7 +29,7 @@ const balanceMore = byId("pubgBalanceMore");
 const teammateSearch = byId("pubgTeammateSearch");
 const teammatePreview = byId("pubgTeammates");
 const teammateMore = byId("pubgTeammateMore");
-const teammateDialog = byId("pubgTeammateDialog");
+const teammatePopup = byId("pubgTeammatePopup");
 const expandMembersButton = byId("pubgExpandMembers");
 const recordsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("pubg-record-updates") : null;
 let teammateNames = [];
@@ -389,23 +389,35 @@ function renderTeammateSearchResults() {
   empty.hidden = !!matches.length;
   empty.textContent = teammateNames.length ? "검색 결과가 없습니다." : "함께한 멤버 기록이 없습니다.";
   updateTeammateMore();
-  if (teammateDialog.open) renderTeammatePopup();
+  if (!teammatePopup.hidden) renderTeammatePopup();
 }
 
 function updateTeammateMore() {
   teammateMore.hidden = teammatePreview.scrollHeight <= teammatePreview.clientHeight;
+  if (teammateMore.hidden && !teammatePopup.hidden) setTeammatePopup(false);
 }
 
 function renderTeammatePopup() {
   const items = [...teammatePreview.children].map((item) => item.cloneNode(true));
-  byId("pubgTeammateDialogList").replaceChildren(...items);
-  byId("pubgTeammateDialogEmpty").hidden = !!items.length;
+  byId("pubgTeammatePopupList").replaceChildren(...items);
+}
+
+function setTeammatePopup(open) {
+  if (open) renderTeammatePopup();
+  teammatePopup.hidden = !open;
+  teammateMore.setAttribute("aria-expanded", String(open));
 }
 
 new ResizeObserver(updateTeammateMore).observe(teammatePreview);
-teammateMore.addEventListener("click", () => {
-  renderTeammatePopup();
-  teammateDialog.showModal();
+teammateMore.addEventListener("click", () => setTeammatePopup(teammatePopup.hidden));
+document.addEventListener("click", (event) => {
+  if (!teammatePopup.hidden && !teammateMore.parentElement.contains(event.target)) setTeammatePopup(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || event.defaultPrevented || teammatePopup.hidden) return;
+  event.preventDefault();
+  setTeammatePopup(false);
+  teammateMore.focus();
 });
 
 function renderSharedRecords() {
