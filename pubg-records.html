@@ -7,7 +7,7 @@
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=178" />
-    <link rel="stylesheet" href="pubg-records.css?v=10" />
+    <link rel="stylesheet" href="pubg-records.css?v=11" />
     <script src="pubg-records.js?v=9" defer></script>
   </head>
   <body class="history-page pubg-records-page">
@@ -82,10 +82,10 @@
           </div>
         </fieldset>
         <fieldset id="pubgLandFormat" class="pubg-fieldset" hidden disabled>
-          <legend>랜드 킬내기 형태</legend>
+          <legend>형태</legend>
           <div class="pubg-options">
-            <label><input type="radio" name="landFormat" value="funding" /><span>펀딩 킬내기 형태</span></label>
-            <label><input type="radio" name="landFormat" value="factory" checked /><span>공장 킬내기 형태</span></label>
+            <label><input type="radio" name="landFormat" value="funding" /><span>펀딩</span></label>
+            <label><input type="radio" name="landFormat" value="factory" checked /><span>공장</span></label>
           </div>
         </fieldset>
         <fieldset class="pubg-fieldset">
@@ -99,10 +99,10 @@
           <label><span id="pubgScoreLabel">우리 팀 점수</span><input name="score" type="number" min="0" max="99999" inputmode="numeric" required /></label>
           <label id="pubgOpponentScore">상대 팀 점수<input name="opponentScore" type="number" min="0" max="99999" inputmode="numeric" required /></label>
           <label>목표 점수<input name="targetScore" type="number" min="0" max="99999" inputmode="numeric" /></label>
+          <label id="pubgTimeLimit" class="pubg-checkbox" hidden>
+            <input name="timeLimited" type="checkbox" disabled />시간 제한
+          </label>
         </div>
-        <label id="pubgTimeLimit" class="pubg-checkbox" hidden>
-          <input name="timeLimited" type="checkbox" disabled />시간 제한
-        </label>
         <fieldset id="pubgManualOutcome" class="pubg-fieldset" hidden disabled>
           <legend>승패</legend>
           <div class="pubg-options">

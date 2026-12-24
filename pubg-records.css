@@ -82,6 +82,7 @@
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }
 #pubgEditor :is(.pubg-surrender, .pubg-checkbox) { display: flex; align-self: end; align-items: center; min-height: 34px; gap: 6px; }
+#pubgEditor .pubg-checkbox { margin-inline-start: 16px; }
 #pubgEditor :is(.pubg-surrender, .pubg-checkbox) input { width: 16px; min-height: 0; height: 16px; }
 @media (max-width: 1020px) {
   .pubg-type-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
