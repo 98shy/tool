@@ -139,7 +139,6 @@ function updateEditor() {
   const isFactory = fields.type.value === "factory";
   opponents.hidden = isFactory;
   for (const input of opponents.querySelectorAll("input")) input.disabled = isFactory;
-  byId("pubgPairingHint").hidden = isFactory;
   byId("pubgOpponentScore").hidden = isFactory;
   fields.opponentScore.disabled = isFactory;
   byId("pubgFactoryFields").hidden = !isFactory;

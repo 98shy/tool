@@ -1,4 +1,3 @@
-.pubg-balance-actions { gap: 6px; margin: 0 0 0 auto; }
 .pubg-record-row {
   display: grid;
   grid-template-columns: minmax(80px, .8fr) minmax(95px, .9fr) minmax(180px, 3fr) minmax(70px, .8fr) minmax(65px, .7fr) minmax(45px, .5fr) minmax(45px, .5fr);
@@ -33,8 +32,7 @@
 .pubg-options input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pubg-members, .pubg-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pubg-members > div { display: grid; gap: 5px; }
-.pubg-members strong, .pubg-hint { color: var(--muted); font-size: 11px; }
-.pubg-hint { margin: 6px 0 0; }
+.pubg-members strong { color: var(--muted); font-size: 11px; }
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }
 #pubgEditor .pubg-surrender { display: flex; align-self: end; align-items: center; min-height: 34px; gap: 6px; }

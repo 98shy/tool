@@ -7,21 +7,19 @@
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=176" />
-    <link rel="stylesheet" href="pubg-records.css?v=2" />
-    <script src="pubg-records.js?v=2" defer></script>
+    <link rel="stylesheet" href="pubg-records.css?v=3" />
+    <script src="pubg-records.js?v=3" defer></script>
   </head>
   <body class="history-page pubg-records-page">
     <main class="history-page__shell">
+      <nav class="main-return" aria-label="사이트 이동">
+        <button id="pubgAdd" class="mixer-button mixer-button--primary" type="button">추가</button>
+        <a href="./">메인으로</a>
+      </nav>
       <p id="pubgLoadStatus" class="history-load-status" role="status">전적을 불러오는 중입니다.</p>
 
       <section class="history-summary" aria-labelledby="pubgBalanceTitle">
-        <div class="history-card__title">
-          <h2 id="pubgBalanceTitle" class="history-section-title">밸런스 전적</h2>
-          <nav class="main-return pubg-balance-actions" aria-label="사이트 이동">
-            <button id="pubgAdd" class="mixer-button mixer-button--primary" type="button">추가</button>
-            <a href="./">메인으로</a>
-          </nav>
-        </div>
+        <h2 id="pubgBalanceTitle" class="history-section-title">밸런스 전적</h2>
         <div id="pubgBalances" class="history-summary__list"></div>
         <p id="pubgBalancesEmpty" class="history-summary__empty" hidden>저장된 밸런스가 없습니다.</p>
         <button id="pubgBalanceMore" class="history-summary__more mixer-button mixer-button--secondary"
@@ -70,7 +68,6 @@
             <div id="pubgOwnTeam"><strong>우리 팀</strong></div>
             <div id="pubgOpponents"><strong>상대 팀</strong></div>
           </div>
-          <p id="pubgPairingHint" class="pubg-hint">수힛 또는 수히와 같은 줄의 상대가 밸런스로 기록됩니다.</p>
         </fieldset>
         <div class="pubg-scores">
           <label>우리 팀 점수<input name="score" type="number" min="0" max="99999" inputmode="numeric" required /></label>
