@@ -83,7 +83,7 @@ function render() {
     ? `최근 저장 ${new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(new Date(latestSavedAt))}`
     : "최근 저장 기록 없음";
   renderBalances(filtered);
-  renderChemistry(filtered);
+  renderChemistry(records ?? [], month.value);
   renderTypeRecords(filtered);
 }
 
@@ -216,13 +216,13 @@ function renderBalances(filtered) {
   }));
 }
 
-function renderChemistry(filtered) {
+function renderChemistry(allRecords, selectedMonth) {
   const teammates = new Map();
   const versusTeammates = new Map();
   const rivals = new Map();
   const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
   const reverse = { win: "loss", loss: "win", draw: "draw" };
-  for (const { type, landFormat, team, opponents, result } of filtered) {
+  for (const { date, type, landFormat, team, opponents, result } of allRecords) {
     const hostOnOwnTeam = team.some(isHost);
     if (!hostOnOwnTeam && !opponents.some(isHost)) continue;
     const hostTeam = hostOnOwnTeam ? team : opponents;
@@ -230,7 +230,7 @@ function renderChemistry(filtered) {
     const hostResult = hostOnOwnTeam ? result : reverse[result];
     addChemistryResult(teammates, hostTeam, hostResult, isHost);
 
-    if (isPlacementType(type, landFormat)) continue;
+    if (isPlacementType(type, landFormat) || (selectedMonth && !date.startsWith(selectedMonth))) continue;
     addChemistryResult(versusTeammates, hostTeam, hostResult, isHost);
     addChemistryResult(rivals, opposingTeam, reverse[hostResult], isHost);
   }
