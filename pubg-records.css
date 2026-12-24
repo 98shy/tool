@@ -18,12 +18,15 @@
 .pubg-record-result { font-weight: 800; }
 .pubg-record-result.is-win { color: var(--teal); }
 .pubg-record-result.is-loss { color: var(--danger); }
-.pubg-balance summary { grid-template-columns: minmax(0, 1fr) auto; list-style: none; cursor: pointer; }
+.pubg-balance summary { grid-template-columns: minmax(0, 1fr) minmax(112px, 32%); list-style: none; cursor: pointer; }
+.pubg-balance summary > strong { text-align: start; font-variant-numeric: tabular-nums; }
+.pubg-balance .history-summary__arrow { flex: none; }
+.pubg-balance .history-summary__balance strong { min-width: 0; overflow-wrap: anywhere; }
 .pubg-balance summary::-webkit-details-marker { display: none; }
 .pubg-balance summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pubg-balance[open] { z-index: 2; }
 .pubg-balance[open] .history-summary__arrow { transform: rotate(180deg); }
-.pubg-balance .history-summary__detail { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 30px auto; }
+.pubg-balance .history-summary__detail { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 30px minmax(64px, 22%); }
 .pubg-balance .history-summary__detail-score { text-align: right; }
 .pubg-insights { margin: 16px 0; }
 .pubg-chemistry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
