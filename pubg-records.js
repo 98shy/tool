@@ -1,8 +1,6 @@
 const API = "https://tool-land-records.lol-champion-tracker.workers.dev/pubg";
 const TYPES = { factory: "공장", funding: "펀딩", land: "랜드", bingo: "미션빙고" };
 const isPlacementType = (type, landFormat) => type === "factory" || (type === "land" && landFormat !== "funding");
-// 펀딩 방식(펀딩 킬내기, 랜드의 펀딩 형태)은 팀당 8명까지 입력한다.
-const isFundingFormat = (type, landFormat) => type === "funding" || (type === "land" && landFormat === "funding");
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
@@ -516,14 +514,14 @@ function updateEditor() {
   const landFormat = fields.landFormat.value;
   const isLand = type === "land";
   const isPlacement = isPlacementType(type, landFormat);
-  const allowsTimeLimit = isFundingFormat(type, landFormat);
+  const allowsTimeLimit = type === "funding" || (isLand && landFormat === "funding");
   byId("pubgLandFormat").hidden = !isLand;
   byId("pubgLandFormat").disabled = !isLand;
   byId("pubgTimeLimit").hidden = !allowsTimeLimit;
   fields.timeLimited.disabled = !allowsTimeLimit;
   byId("pubgScoreLabel").textContent = isPlacement ? "팀 점수" : "우리 팀 점수";
   opponents.hidden = isPlacement;
-  const canExpand = isFundingFormat(type, landFormat);
+  const canExpand = type !== "bingo"; // 미션빙고만 팀당 4명 고정
   const expanded = canExpand && extraMembersOpen;
   expandMembersButton.hidden = !canExpand;
   expandMembersButton.textContent = expanded ? "−" : "+";
@@ -595,7 +593,7 @@ async function request(path, payload) {
 function openManage(nextAction, record = null) {
   action = nextAction;
   editingRecord = record;
-  extraMembersOpen = isFundingFormat(record?.type, record?.landFormat) && record.team.length > BASE_TEAM_SIZE;
+  extraMembersOpen = (record?.team.length ?? 0) > BASE_TEAM_SIZE;
   recordId = record?.id ?? crypto.randomUUID();
   byId("pubgDialogTitle").textContent = { add: "전적 추가", edit: "전적 수정", delete: "전적 삭제" }[action];
   passwordForm.reset();
