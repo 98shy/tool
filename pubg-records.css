@@ -144,6 +144,8 @@
 .pubg-members, .pubg-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pubg-members > div { display: grid; gap: 5px; }
 .pubg-expand-members { width: 100%; min-height: 32px; margin-top: 6px; padding: 0 8px; font-size: 16px; }
+/* 우리 팀만 입력할 때는 버튼을 멤버 입력란(두 칸 중 한 칸) 너비에 맞춘다. */
+.pubg-members:has(> #pubgOpponents[hidden]) + .pubg-expand-members { width: calc((100% - 8px) / 2); }
 .pubg-members strong { color: var(--muted); font-size: 11px; }
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }
