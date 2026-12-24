@@ -4,6 +4,7 @@ const isPlacementType = (type, landFormat) => type === "factory" || (type === "l
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
+const MIN_CANDIDATE_TEAM_GAMES = 3;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const byId = (id) => document.getElementById(id);
 const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
@@ -275,6 +276,7 @@ function renderChemistryCandidates(teammates, rivals) {
     const against = rivals.get(name);
     if (!against || together.win >= together.loss || against.win <= against.loss) continue;
     const teamGames = together.win + together.loss;
+    if (teamGames + together.draw < MIN_CANDIDATE_TEAM_GAMES) continue;
     const rivalGames = against.win + against.loss;
     ranked.push({
       name, together, against,
