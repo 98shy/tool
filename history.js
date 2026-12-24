@@ -22,6 +22,8 @@ const ui = {
   totalSettlement: document.querySelector("#historyTotalSettlement"),
   topBalances: document.querySelector("#historyTopBalances"),
   topBalancesEmpty: document.querySelector("#historyTopBalancesEmpty"),
+  topChampions: document.querySelector("#historyTopChampions"),
+  topChampionsEmpty: document.querySelector("#historyTopChampionsEmpty"),
   balanceSummary: document.querySelector("#historyBalanceSummary"),
   balanceMore: document.querySelector("#historyBalanceMore"),
   championStats: document.querySelector("#historyChampionStats"),
@@ -401,6 +403,10 @@ function renderHistoryListTotals(records) {
   });
   ui.topBalances.replaceChildren(...items);
   ui.topBalancesEmpty.hidden = !!items.length;
+
+  const champions = rankedChampionStats(records).slice(0, 3).map(createChampionStatsItem);
+  ui.topChampions.replaceChildren(...champions);
+  ui.topChampionsEmpty.hidden = !!champions.length;
 }
 
 function renderHistoryList(records) {

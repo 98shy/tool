@@ -918,8 +918,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 }
 .history-list-totals {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: 16px 28px;
   margin-bottom: 16px;
   padding: 10px 0 16px;
@@ -962,17 +962,25 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-list-totals .is-loss { color: #923d36; }
 .history-list-totals .is-positive { color: var(--teal); }
 .history-list-totals .is-negative { color: var(--danger); }
-.history-top-balances { padding-inline-start: 20px; border-inline-start: 1px solid var(--line); }
-.history-top-balances h3 { margin: 0 0 5px; font-size: 13px; }
-.history-top-balances ol { margin: 0; padding: 0; list-style: none; }
+.history-top-balances,
+.history-top-champions { padding-inline-start: 20px; border-inline-start: 1px solid var(--line); }
+.history-top-balances h3,
+.history-top-champions h3 { margin: 0 0 5px; font-size: 13px; }
+.history-top-balances ol,
+.history-top-champions ol { margin: 0; padding: 0; list-style: none; }
 .history-top-balances li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 14px; padding: 5px 0; }
 .history-top-balances li + li { border-top: 1px solid var(--line); }
 .history-top-balances li span,
-.history-top-balances p { color: var(--muted); font-size: 11px; }
+.history-top-balances p,
+.history-top-champions > p { color: var(--muted); font-size: 11px; }
 .history-top-balances p { margin: 5px 0 0; }
-@media (max-width: 680px) {
+.history-top-champions ol { display: grid; gap: 4px; }
+.history-top-champions .history-champion-stats__item { padding: 4px 7px; }
+.history-top-champions > p { margin: 5px 0 0; }
+@media (max-width: 760px) {
   .history-list-totals { grid-template-columns: minmax(0, 1fr); }
-  .history-top-balances { padding: 0; border: 0; }
+  .history-top-balances,
+  .history-top-champions { padding: 0; border: 0; }
 }
 .history-table__header,
 .history-row { display: grid; grid-template-columns: 175px 130px 115px 445px 155px 130px; align-items: center; gap: 14px; }
