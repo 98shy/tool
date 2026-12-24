@@ -51,9 +51,13 @@ function normalizeRecord(value) {
   };
 }
 
+function factoryResult(rank, surrendered) {
+  return !surrendered && rank === 1 ? "win" : "loss";
+}
+
 function normalizePubgRecord(value) {
   if (!isRecordDate(value?.date)) return null;
-  const { date, type, team, opponents, score, opponentScore, rank, surrendered, result } = value;
+  const { date, type, team, opponents, score, opponentScore, rank, surrendered } = value;
   const isFactory = type === "factory";
   const validTeam = (members) => Array.isArray(members) && members.length === 4 &&
     members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
@@ -63,10 +67,9 @@ function normalizePubgRecord(value) {
   const ownTeam = team.map((name) => name.trim());
   if (isFactory) {
     if (typeof surrendered !== "boolean" ||
-        (!surrendered && (!Number.isSafeInteger(rank) || rank < 1 || rank > 100)) ||
-        (!surrendered && !["win", "draw", "loss"].includes(result))) return null;
+        (!surrendered && (!Number.isSafeInteger(rank) || rank < 1 || rank > 100))) return null;
     return { date, type, team: ownTeam, opponents: [], balance: "", score, opponentScore: null,
-      rank: surrendered ? null : rank, surrendered, result: surrendered ? "loss" : result };
+      rank: surrendered ? null : rank, surrendered, result: factoryResult(rank, surrendered) };
   }
 
   if (!validTeam(opponents) || !validScore(opponentScore)) return null;
@@ -171,6 +174,10 @@ export class LandRecords {
       }
     }
     return Response.json(this.sql.exec("SELECT id, created_at, updated_at, data FROM land_records ORDER BY date DESC, created_at DESC, id").toArray()
-      .map(({ id, created_at, updated_at, data }) => ({ ...JSON.parse(data), id, createdAt: created_at, updatedAt: updated_at })));
+      .map(({ id, created_at, updated_at, data }) => {
+        const record = JSON.parse(data);
+        if (record.type === "factory") record.result = factoryResult(record.rank, record.surrendered);
+        return { ...record, id, createdAt: created_at, updatedAt: updated_at };
+      }));
   }
 }

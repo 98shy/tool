@@ -144,11 +144,7 @@ function updateEditor() {
   fields.opponentScore.disabled = isFactory;
   byId("pubgFactoryFields").hidden = !isFactory;
   fields.surrendered.disabled = !isFactory;
-  const usePlacement = isFactory && !fields.surrendered.checked;
-  fields.rank.disabled = !usePlacement;
-  const resultGroup = byId("pubgFactoryResult");
-  resultGroup.disabled = !usePlacement;
-  resultGroup.hidden = !usePlacement;
+  fields.rank.disabled = !isFactory || fields.surrendered.checked;
 }
 
 async function refresh() {
@@ -245,7 +241,7 @@ editor.addEventListener("submit", async (event) => {
     date: data.get("date"), type: data.get("type"), team, opponents: otherTeam,
     score: Number(data.get("score")), opponentScore: isFactory ? null : Number(data.get("opponentScore")),
     rank: data.has("rank") ? Number(data.get("rank")) : null,
-    surrendered: data.has("surrendered"), result: data.get("result"),
+    surrendered: data.has("surrendered"),
   };
   const response = await request("records", { action: "add", id: recordId, record });
   if (!response) return;

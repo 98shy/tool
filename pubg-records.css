@@ -1,4 +1,4 @@
-.pubg-records-page h1 { margin: 14px 0; font-size: clamp(19px, 3vw, 28px); }
+.pubg-balance-actions { gap: 6px; margin: 0 0 0 auto; }
 .pubg-record-row {
   display: grid;
   grid-template-columns: minmax(80px, .8fr) minmax(95px, .9fr) minmax(180px, 3fr) minmax(70px, .8fr) minmax(65px, .7fr) minmax(45px, .5fr) minmax(45px, .5fr);
@@ -37,7 +37,7 @@
 .pubg-hint { margin: 6px 0 0; }
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }
-#pubgEditor .pubg-surrender { display: flex; align-items: center; gap: 6px; }
+#pubgEditor .pubg-surrender { display: flex; align-self: end; align-items: center; min-height: 34px; gap: 6px; }
 #pubgEditor .pubg-surrender input { width: 16px; min-height: 0; height: 16px; }
 @media (max-width: 780px) {
   .pubg-record-head { display: none; }
