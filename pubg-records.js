@@ -57,10 +57,10 @@ function monthLabel(value) {
   return `${year}년 ${Number(number)}월`;
 }
 
-function displayDate(value) {
+function displayDate(value, { weekday = true } = {}) {
   const date = new Date(`${value}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return "날짜 미상";
-  return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 (${WEEKDAYS[date.getUTCDay()]})`;
+  return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${weekday ? ` (${WEEKDAYS[date.getUTCDay()]})` : ""}`;
 }
 
 function filteredRecords() {
@@ -329,7 +329,7 @@ function renderLosingStreak() {
   const streak = records.slice(bestStart, bestStart + bestLength);
   byId("pubgLosingStreakCount").textContent = bestLength ? `${bestLength}연패` : "연패 기록 없음";
   byId("pubgLosingStreakPeriod").textContent = bestLength
-    ? `${displayDate(streak.at(-1).date)} ~ ${displayDate(streak[0].date)}`
+    ? `${displayDate(streak.at(-1).date, { weekday: false })} ~ ${displayDate(streak[0].date, { weekday: false })}`
     : "";
 
   const members = new Map();
