@@ -1,5 +1,5 @@
 const API = "https://tool-land-records.lol-champion-tracker.workers.dev/pubg";
-const TYPES = { factory: "공장", funding: "펀딩", bingo: "빙고미션", land: "랜드" };
+const TYPES = { factory: "공장", funding: "펀딩", land: "랜드", bingo: "빙고미션" };
 const isPlacementType = (type) => type === "factory" || type === "land";
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
