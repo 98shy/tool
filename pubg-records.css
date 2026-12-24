@@ -79,10 +79,10 @@
 #pubgLosingStreakCount { color: var(--danger); font-size: 22px; }
 .pubg-losing-streak__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
 .pubg-losing-streak__heading h3 { margin: 0; }
-.pubg-teammate-controls { position: relative; display: flex; align-items: center; gap: 6px; margin-inline-start: auto; max-width: 100%; }
-.pubg-teammate-controls button { min-height: 32px; padding: 4px 8px; font-size: 11px; }
 .pubg-losing-streak input {
-  width: min(134px, 100%);
+  width: 134px;
+  max-width: 100%;
+  margin-inline-start: auto;
   min-height: 32px;
   padding: 4px 8px;
   color: var(--ink);
@@ -91,34 +91,41 @@
   border-radius: 4px;
   font: inherit;
 }
-.pubg-teammate-list { display: flex; flex-wrap: wrap; align-content: start; gap: 5px 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.pubg-teammate-list li { min-width: 0; max-width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; font-size: 13px; }
-.pubg-teammate-list--preview { max-height: 61px; overflow: hidden; }
-.pubg-teammate-list--preview li { height: 28px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pubg-teammate-popup {
+.pubg-teammate-slot { position: relative; margin-top: 8px; }
+.pubg-teammate-slot.is-expanded { height: 61px; }
+.pubg-teammate-panel { max-height: 61px; overflow: hidden; }
+/* 확장 시 안쪽 여백만큼 바깥으로 넓혀 멤버 위치를 그대로 유지한다. */
+.pubg-teammate-slot.is-expanded .pubg-teammate-panel {
   position: absolute;
   z-index: 4;
-  inset: calc(100% + 9px) 0 auto auto;
-  width: min(360px, calc(100vw - 64px));
-  padding: 8px;
+  inset: -7px -9px auto;
+  max-height: min(420px, 60dvh);
+  padding: 6px 8px 3px;
+  overflow: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   box-shadow: 0 6px 18px #101b2524;
 }
-.pubg-teammate-popup::before {
-  content: "";
-  position: absolute;
-  top: -6px;
-  right: 17px;
-  width: 10px;
-  height: 10px;
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  background: var(--surface);
-  transform: rotate(45deg);
+/* 너비 없는 float로 첫 줄을 비워 버튼을 둘째 줄 끝에 놓는다. */
+.pubg-teammate-panel::before { content: ""; float: right; width: 0; height: 33px; }
+.pubg-teammate-panel button { float: right; clear: right; width: 56px; height: 28px; min-height: 28px; padding: 0; font-size: 11px; }
+.pubg-teammate-list { margin: 0; padding: 0; list-style: none; line-height: 0; }
+.pubg-teammate-list li {
+  display: inline-block;
+  max-width: 100%;
+  height: 28px;
+  margin: 0 8px 5px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  white-space: nowrap;
 }
-.pubg-teammate-popup .pubg-teammate-list { max-height: min(156px, 40dvh); margin: 0; overflow: auto; }
 .pubg-type-records {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -8,6 +8,7 @@ const BASE_TEAM_SIZE = 4;
 const MAX_TEAM_SIZE = 8;
 const RECORDS_REFRESH_INTERVAL = 15000;
 const MIN_CANDIDATE_GAMES = 3;
+const TEAMMATE_PREVIEW_HEIGHT = 66; // 멤버 두 줄(줄마다 28px + 아래 여백 5px)
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const byId = (id) => document.getElementById(id);
 const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
@@ -27,9 +28,9 @@ const opponents = byId("pubgOpponents");
 const listMore = byId("pubgListMore");
 const balanceMore = byId("pubgBalanceMore");
 const teammateSearch = byId("pubgTeammateSearch");
-const teammatePreview = byId("pubgTeammates");
+const teammateList = byId("pubgTeammates");
 const teammateMore = byId("pubgTeammateMore");
-const teammatePopup = byId("pubgTeammatePopup");
+const teammateSlot = byId("pubgTeammateSlot");
 const expandMembersButton = byId("pubgExpandMembers");
 const recordsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("pubg-record-updates") : null;
 let teammateNames = [];
@@ -378,7 +379,7 @@ function renderTeammateSearchResults() {
     const normalized = normalizeSearchText(name);
     return normalized.includes(query) || (initials && getKoreanInitials(normalized).includes(query));
   });
-  teammatePreview.replaceChildren(...matches.map((name) => {
+  teammateList.replaceChildren(...matches.map((name) => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
@@ -389,34 +390,32 @@ function renderTeammateSearchResults() {
   empty.hidden = !!matches.length;
   empty.textContent = teammateNames.length ? "검색 결과가 없습니다." : "함께한 멤버 기록이 없습니다.";
   updateTeammateMore();
-  if (!teammatePopup.hidden) renderTeammatePopup();
 }
 
 function updateTeammateMore() {
-  teammateMore.hidden = teammatePreview.scrollHeight <= teammatePreview.clientHeight;
-  if (teammateMore.hidden && !teammatePopup.hidden) setTeammatePopup(false);
+  teammateMore.hidden = true;
+  teammateMore.hidden = teammateList.offsetHeight <= TEAMMATE_PREVIEW_HEIGHT;
+  if (teammateMore.hidden) setTeammatesExpanded(false);
 }
 
-function renderTeammatePopup() {
-  const items = [...teammatePreview.children].map((item) => item.cloneNode(true));
-  byId("pubgTeammatePopupList").replaceChildren(...items);
+function setTeammatesExpanded(expanded) {
+  teammateSlot.classList.toggle("is-expanded", expanded);
+  teammateMore.textContent = expanded ? "접기" : "더보기";
+  teammateMore.setAttribute("aria-expanded", String(expanded));
+  if (!expanded) byId("pubgTeammatePanel").scrollTop = 0;
 }
 
-function setTeammatePopup(open) {
-  if (open) renderTeammatePopup();
-  teammatePopup.hidden = !open;
-  teammateMore.setAttribute("aria-expanded", String(open));
-}
+const teammatesExpanded = () => teammateSlot.classList.contains("is-expanded");
 
-new ResizeObserver(updateTeammateMore).observe(teammatePreview);
-teammateMore.addEventListener("click", () => setTeammatePopup(teammatePopup.hidden));
+new ResizeObserver(updateTeammateMore).observe(teammateSlot);
+teammateMore.addEventListener("click", () => setTeammatesExpanded(!teammatesExpanded()));
 document.addEventListener("click", (event) => {
-  if (!teammatePopup.hidden && !teammateMore.parentElement.contains(event.target)) setTeammatePopup(false);
+  if (teammatesExpanded() && event.target !== teammateSearch && !teammateSlot.contains(event.target)) setTeammatesExpanded(false);
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || event.defaultPrevented || teammatePopup.hidden) return;
+  if (event.key !== "Escape" || event.defaultPrevented || dialog.open || !teammatesExpanded()) return;
   event.preventDefault();
-  setTeammatePopup(false);
+  setTeammatesExpanded(false);
   teammateMore.focus();
 });
 
