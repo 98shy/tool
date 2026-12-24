@@ -4,6 +4,9 @@ const isPlacementType = (type, landFormat) => type === "factory" || (type === "l
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
+const BASE_TEAM_SIZE = 4;
+const MAX_TEAM_SIZE = 8;
+const RECORDS_REFRESH_INTERVAL = 15000;
 const MIN_CANDIDATE_GAMES = 3;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const byId = (id) => document.getElementById(id);
@@ -24,7 +27,10 @@ const opponents = byId("pubgOpponents");
 const listMore = byId("pubgListMore");
 const balanceMore = byId("pubgBalanceMore");
 const streakMemberSearch = byId("pubgStreakMemberSearch");
+const expandMembersButton = byId("pubgExpandMembers");
+const recordsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("pubg-record-updates") : null;
 let streakMembers = [];
+let extraMembersOpen = false;
 
 let records = null;
 let credential = "";
@@ -37,10 +43,15 @@ let listLimit = PAGE_SIZE;
 let balanceLimit = BALANCE_SIZE;
 
 for (const [container, name, label] of [[ownTeam, "team", "우리 팀"], [opponents, "opponents", "상대 팀"]]) {
-  for (let index = 1; index <= 4; index += 1) {
+  for (let index = 1; index <= MAX_TEAM_SIZE; index += 1) {
     const input = document.createElement("input");
     input.name = name;
-    input.required = true;
+    input.required = index <= BASE_TEAM_SIZE;
+    if (index > BASE_TEAM_SIZE) {
+      input.dataset.extraMember = "";
+      input.hidden = true;
+      input.disabled = true;
+    }
     input.maxLength = 40;
     input.lang = "ko";
     input.inputMode = "text";
@@ -174,7 +185,11 @@ function renderBalances(filtered) {
   }
   const groups = [...grouped.entries()].sort(([nameA, a], [nameB, b]) => b.length - a.length || nameA.localeCompare(nameB, "ko"));
   byId("pubgBalancesEmpty").hidden = records === null || !!groups.length;
-  balanceMore.hidden = groups.length <= balanceLimit;
+  const complete = balanceLimit >= groups.length;
+  balanceMore.hidden = groups.length <= BALANCE_SIZE;
+  balanceMore.textContent = complete ? "접기" : "더보기";
+  balanceMore.dataset.action = complete ? "collapse" : "expand";
+  balanceMore.setAttribute("aria-expanded", String(balanceLimit > BALANCE_SIZE));
   byId("pubgBalances").replaceChildren(...groups.slice(0, balanceLimit).map(([name, matches]) => {
     const group = document.createElement("details");
     group.className = "history-summary__group pubg-balance";
@@ -332,21 +347,30 @@ function renderLosingStreak() {
     ? `${displayDate(streak.at(-1).date, { weekday: false })} ~ ${displayDate(streak[0].date, { weekday: false })}`
     : "";
 
+  const byType = new Map();
   const members = new Map();
-  for (const { team } of streak) {
+  for (const { team, type } of streak) {
+    byType.set(type, (byType.get(type) ?? 0) + 1);
     for (const name of new Set(team)) {
       if (!isHost(name)) members.set(name, (members.get(name) ?? 0) + 1);
     }
   }
+  byId("pubgLosingStreakDetails").textContent = Object.entries(TYPES)
+    .filter(([type]) => byType.has(type))
+    .map(([type, name]) => `${name} ${byType.get(type)}전`)
+    .join(" · ");
   streakMembers = [...members].sort(([a, aCount], [b, bCount]) => bCount - aCount || a.localeCompare(b, "ko"));
   streakMemberSearch.disabled = !streakMembers.length;
   renderStreakMembers();
 }
 
 function renderStreakMembers() {
-  const normalize = (value) => value.toLocaleLowerCase("ko-KR").replace(/\s/g, "");
-  const query = normalize(streakMemberSearch.value);
-  const matches = streakMembers.filter(([name]) => normalize(name).includes(query));
+  const query = normalizeSearchText(streakMemberSearch.value);
+  const initials = /^[ㄱ-ㅎ]+$/.test(query);
+  const matches = streakMembers.filter(([name]) => {
+    const normalized = normalizeSearchText(name);
+    return normalized.includes(query) || (initials && getKoreanInitials(normalized).includes(query));
+  });
   byId("pubgStreakMembers").replaceChildren(...matches.map(([name]) => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
@@ -446,7 +470,17 @@ function updateEditor() {
   fields.timeLimited.disabled = !allowsTimeLimit;
   byId("pubgScoreLabel").textContent = isPlacement ? "팀 점수" : "우리 팀 점수";
   opponents.hidden = isPlacement;
-  for (const input of opponents.querySelectorAll("input")) input.disabled = isPlacement;
+  const canExpand = type === "funding";
+  const expanded = canExpand && extraMembersOpen;
+  expandMembersButton.hidden = !canExpand;
+  expandMembersButton.textContent = expanded ? "−" : "+";
+  expandMembersButton.setAttribute("aria-expanded", String(expanded));
+  expandMembersButton.setAttribute("aria-label", expanded ? "추가 멤버 입력 접기" : "멤버 입력 4칸씩 추가");
+  for (const input of editor.querySelectorAll('input[name="team"], input[name="opponents"]')) {
+    const extra = input.hasAttribute("data-extra-member");
+    input.hidden = extra && !expanded;
+    input.disabled = input.hidden || (input.name === "opponents" && isPlacement);
+  }
   byId("pubgOpponentScore").hidden = isPlacement;
   fields.opponentScore.disabled = isPlacement;
   byId("pubgFactoryFields").hidden = !isPlacement;
@@ -461,8 +495,10 @@ async function refresh() {
     if (!response.ok) throw Error();
     const data = await response.json();
     if (version !== requestVersion) return;
-    records = data;
     loadStatus.hidden = true;
+    if (records && records.length === data.length && records.every((record, index) =>
+      record.id === data[index].id && record.updatedAt === data[index].updatedAt)) return;
+    records = data;
     renderSharedRecords();
   } catch {
     if (version !== requestVersion) return;
@@ -506,6 +542,7 @@ async function request(path, payload) {
 function openManage(nextAction, record = null) {
   action = nextAction;
   editingRecord = record;
+  extraMembersOpen = record?.type === "funding" && record.team.length > BASE_TEAM_SIZE;
   recordId = record?.id ?? crypto.randomUUID();
   byId("pubgDialogTitle").textContent = { add: "전적 추가", edit: "전적 수정", delete: "전적 삭제" }[action];
   passwordForm.reset();
@@ -562,6 +599,12 @@ passwordForm.addEventListener("submit", async (event) => {
   }
 });
 
+expandMembersButton.addEventListener("click", () => {
+  extraMembersOpen = !extraMembersOpen;
+  updateEditor();
+  if (extraMembersOpen) ownTeam.querySelector("[data-extra-member]").focus();
+});
+
 editor.addEventListener("change", (event) => {
   if (["type", "landFormat", "surrendered"].includes(event.target.name)) updateEditor();
 });
@@ -572,11 +615,19 @@ editor.addEventListener("submit", async (event) => {
   const type = data.get("type");
   const landFormat = data.get("landFormat");
   const isPlacement = isPlacementType(type, landFormat);
-  const team = data.getAll("team").map((name) => name.trim());
-  const otherTeam = data.getAll("opponents").map((name) => name.trim());
-  if ([...team, ...otherTeam].some((name) => !name)) {
-    status.textContent = "멤버 이름을 모두 입력해 주세요.";
-    return;
+  const team = [];
+  const otherTeam = [];
+  const names = data.getAll("team").map((name) => name.trim());
+  const opponentNames = data.getAll("opponents").map((name) => name.trim());
+  for (const [index, name] of names.entries()) {
+    const opponent = opponentNames[index];
+    if (index >= BASE_TEAM_SIZE && !name && !opponent) continue;
+    if (!name || (!isPlacement && !opponent)) {
+      status.textContent = index >= BASE_TEAM_SIZE ? "추가 멤버는 같은 줄에 양쪽 팀 이름을 입력해 주세요." : "멤버 이름을 모두 입력해 주세요.";
+      return;
+    }
+    team.push(name);
+    if (!isPlacement) otherTeam.push(opponent);
   }
   const targetScore = data.get("targetScore");
   const record = {
@@ -606,6 +657,7 @@ async function saveChange(record) {
   }
   loadStatus.hidden = true;
   renderSharedRecords();
+  recordsChannel?.postMessage("changed");
   dialog.close();
 }
 
@@ -631,7 +683,13 @@ listMore.addEventListener("click", () => {
   }
 });
 streakMemberSearch.addEventListener("input", renderStreakMembers);
-balanceMore.addEventListener("click", () => { balanceLimit += BALANCE_SIZE; renderBalances(records ?? []); });
+balanceMore.addEventListener("click", () => {
+  const collapse = balanceMore.dataset.action === "collapse";
+  const nextGroupIndex = balanceLimit;
+  balanceLimit = collapse ? BALANCE_SIZE : balanceLimit + BALANCE_SIZE;
+  renderBalances(records ?? []);
+  if (!collapse) byId("pubgBalances").children[nextGroupIndex]?.querySelector("summary").focus();
+});
 document.addEventListener("click", (event) => {
   const expanded = byId("pubgBalances").querySelector("details[open]");
   if (expanded && !expanded.contains(event.target)) expanded.open = false;
@@ -643,5 +701,12 @@ document.addEventListener("keydown", (event) => {
   if (expanded.contains(document.activeElement)) expanded.querySelector("summary").focus();
   expanded.open = false;
 });
-window.addEventListener("focus", () => { if (!dialog.open) refresh(); });
+function refreshIfVisible() {
+  if (!document.hidden && !dialog.open) void refresh();
+}
+
+recordsChannel?.addEventListener("message", refreshIfVisible);
+document.addEventListener("visibilitychange", refreshIfVisible);
+window.addEventListener("focus", refreshIfVisible);
+setInterval(refreshIfVisible, RECORDS_REFRESH_INTERVAL);
 refresh();

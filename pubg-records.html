@@ -7,8 +7,10 @@
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=178" />
-    <link rel="stylesheet" href="pubg-records.css?v=21" />
-    <script src="pubg-records.js?v=21" defer></script>
+    <link rel="stylesheet" href="pubg-records.css?v=22" />
+    <script src="champion-search.js?v=1" defer></script>
+    <script src="pubg-records.js?v=22" defer></script>
+    <script type="module" src="category-cats.js?v=18"></script>
   </head>
   <body class="history-page pubg-records-page">
     <main class="history-page__shell">
@@ -18,12 +20,12 @@
       </nav>
       <p id="pubgLoadStatus" class="history-load-status" role="status">전적을 불러오는 중입니다.</p>
 
-      <section class="history-summary" aria-labelledby="pubgBalanceTitle">
+      <section class="history-summary" data-cat-record aria-labelledby="pubgBalanceTitle">
         <h2 id="pubgBalanceTitle" class="history-section-title">밸런스 전적</h2>
         <div id="pubgBalances" class="history-summary__list"></div>
         <p id="pubgBalancesEmpty" class="history-summary__empty" hidden>저장된 밸런스가 없습니다.</p>
         <button id="pubgBalanceMore" class="history-summary__more mixer-button mixer-button--secondary"
-          type="button" aria-controls="pubgBalances" hidden>더보기</button>
+          type="button" aria-controls="pubgBalances" aria-expanded="false" hidden>더보기</button>
       </section>
 
       <section class="history-card pubg-insights" aria-labelledby="pubgInsightsTitle" hidden>
@@ -31,7 +33,10 @@
         <div class="pubg-losing-streak">
           <div class="pubg-losing-streak__summary">
             <h3>최다 연패 기록</h3>
-            <strong id="pubgLosingStreakCount"></strong>
+            <div class="pubg-losing-streak__result">
+              <strong id="pubgLosingStreakCount"></strong>
+              <span id="pubgLosingStreakDetails"></span>
+            </div>
             <p id="pubgLosingStreakPeriod"></p>
           </div>
           <div>
@@ -81,6 +86,9 @@
       </section>
     </main>
 
+    <div class="category-cats" hidden>
+      <button type="button" class="category-cat" data-cat="cream-longhair" aria-label="흰색 고양이 쓰다듬기"></button>
+    </div>
     <dialog id="pubgDialog" class="history-manage" aria-labelledby="pubgDialogTitle">
       <h2 id="pubgDialogTitle">전적 추가</h2>
       <form id="pubgPasswordForm" class="history-manage__form">
@@ -114,6 +122,8 @@
             <div id="pubgOwnTeam"><strong>우리 팀</strong></div>
             <div id="pubgOpponents"><strong>상대 팀</strong></div>
           </div>
+          <button id="pubgExpandMembers" class="mixer-button mixer-button--secondary pubg-expand-members" type="button"
+            aria-label="멤버 입력 4칸씩 추가" aria-controls="pubgOwnTeam pubgOpponents" aria-expanded="false" hidden>+</button>
         </fieldset>
         <div class="pubg-scores">
           <label><span id="pubgScoreLabel">우리 팀 점수</span><input name="score" type="number" min="-99999" max="99999" inputmode="text" required /></label>

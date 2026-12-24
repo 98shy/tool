@@ -74,6 +74,8 @@
 .pubg-losing-streak__summary { align-self: center; }
 .pubg-losing-streak h3 { margin: 0 0 6px; font-size: 13px; }
 .pubg-losing-streak p { margin: 4px 0 0; color: var(--muted); }
+.pubg-losing-streak__result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+#pubgLosingStreakDetails { color: var(--muted); font-size: 11px; }
 #pubgLosingStreakCount { color: var(--danger); font-size: 22px; }
 .pubg-losing-streak__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
 .pubg-losing-streak__heading h3 { margin: 0; }
@@ -122,6 +124,7 @@
 .pubg-options input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pubg-members, .pubg-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pubg-members > div { display: grid; gap: 5px; }
+.pubg-expand-members { min-width: 34px; min-height: 32px; margin-top: 6px; padding: 0 8px; font-size: 16px; }
 .pubg-members strong { color: var(--muted); font-size: 11px; }
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }

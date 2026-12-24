@@ -65,7 +65,8 @@ function normalizePubgRecord(value) {
   const landFormat = type === "land" ? value.landFormat ?? "factory" : null;
   if (type === "land" && !["factory", "funding"].includes(landFormat)) return null;
   const isPlacement = isPlacementType(type, landFormat);
-  const validTeam = (members) => Array.isArray(members) && members.length === 4 &&
+  const maxTeamSize = type === "funding" ? 8 : 4;
+  const validTeam = (members) => Array.isArray(members) && members.length >= 4 && members.length <= maxTeamSize &&
     members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
   const validScore = (points) => Number.isSafeInteger(points) && points >= -99999 && points <= 99999;
   if (!["funding", "factory", "bingo", "land"].includes(type) || !validTeam(team) || !validScore(score) ||
@@ -79,7 +80,7 @@ function normalizePubgRecord(value) {
       rank: surrendered ? null : rank, surrendered, result: placementResult(rank, surrendered) };
   }
 
-  if (!validTeam(opponents) || !validScore(opponentScore)) return null;
+  if (!validTeam(opponents) || opponents.length !== team.length || !validScore(opponentScore)) return null;
   const timeLimited = (type === "funding" || landFormat === "funding") && value.timeLimited === true;
   const result = score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw";
   const opposingTeam = opponents.map((name) => name.trim());

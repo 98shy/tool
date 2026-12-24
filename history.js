@@ -311,14 +311,19 @@ function renderBalanceSummary(records) {
     fragment.append(empty);
   }
   ui.balanceSummary.replaceChildren(fragment);
-  ui.balanceMore.hidden = groups.length <= balanceListLimit;
+  const complete = balanceListLimit >= groups.length;
+  ui.balanceMore.hidden = groups.length <= BALANCE_PAGE_SIZE;
+  ui.balanceMore.textContent = complete ? "접기" : "더보기";
+  ui.balanceMore.dataset.action = complete ? "collapse" : "expand";
+  ui.balanceMore.setAttribute("aria-expanded", String(balanceListLimit > BALANCE_PAGE_SIZE));
 }
 
 ui.balanceMore.addEventListener("click", () => {
+  const collapse = ui.balanceMore.dataset.action === "collapse";
   const nextGroupIndex = balanceListLimit;
-  balanceListLimit += BALANCE_PAGE_SIZE;
+  balanceListLimit = collapse ? BALANCE_PAGE_SIZE : balanceListLimit + BALANCE_PAGE_SIZE;
   renderBalanceSummary(sharedRecords ?? []);
-  ui.balanceSummary.children[nextGroupIndex]?.querySelector(".history-summary__balance").focus();
+  if (!collapse) ui.balanceSummary.children[nextGroupIndex]?.querySelector(".history-summary__balance").focus();
 });
 
 function setBalanceDetails(group, expanded) {
