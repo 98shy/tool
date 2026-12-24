@@ -1,6 +1,6 @@
 .pubg-record-row {
   display: grid;
-  grid-template-columns: minmax(145px, 1.2fr) minmax(96px, 1fr) minmax(170px, 2.5fr) minmax(60px, .8fr) minmax(95px, .9fr) minmax(64px, .8fr) minmax(42px, .5fr) minmax(42px, .5fr) minmax(88px, .9fr);
+  grid-template-columns: minmax(145px, 1.2fr) minmax(64px, .6fr) minmax(170px, 2.5fr) minmax(60px, .8fr) minmax(95px, .9fr) minmax(64px, .8fr) minmax(42px, .5fr) minmax(42px, .5fr) minmax(88px, .9fr);
   align-items: center;
   gap: 8px 10px;
   padding: 12px 14px;
@@ -18,6 +18,7 @@
 .pubg-record-team.is-wrapped > div { grid-column: 2; }
 .pubg-record-team.is-wrapped > span { grid-row: 1 / span 2; align-self: center; }
 .pubg-record-team span { margin-inline-end: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.pubg-record-members .pubg-record-team span { margin-inline-end: 12px; }
 .pubg-record-result { font-weight: 800; }
 .pubg-record-result.is-win { color: var(--teal); }
 .pubg-record-result.is-loss { color: var(--danger); }
