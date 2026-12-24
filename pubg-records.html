@@ -7,7 +7,7 @@
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=178" />
-    <link rel="stylesheet" href="pubg-records.css?v=29" />
+    <link rel="stylesheet" href="pubg-records.css?v=30" />
     <script src="champion-search.js?v=1" defer></script>
     <script src="pubg-records.js?v=29" defer></script>
     <script type="module" src="category-cats.js?v=18"></script>
@@ -127,9 +127,9 @@
           <div class="pubg-members">
             <div id="pubgOwnTeam"><strong>우리 팀</strong></div>
             <div id="pubgOpponents"><strong>상대 팀</strong></div>
+            <button id="pubgExpandMembers" class="mixer-button mixer-button--secondary pubg-expand-members" type="button"
+              aria-label="멤버 입력 4칸씩 추가" aria-controls="pubgOwnTeam pubgOpponents" aria-expanded="false" hidden>+</button>
           </div>
-          <button id="pubgExpandMembers" class="mixer-button mixer-button--secondary pubg-expand-members" type="button"
-            aria-label="멤버 입력 4칸씩 추가" aria-controls="pubgOwnTeam pubgOpponents" aria-expanded="false" hidden>+</button>
         </fieldset>
         <div class="pubg-scores">
           <label><span id="pubgScoreLabel">우리 팀 점수</span><input name="score" type="number" min="-99999" max="99999" inputmode="text" required /></label>

@@ -143,10 +143,21 @@
 .pubg-options input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pubg-members, .pubg-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pubg-members > div { display: grid; gap: 5px; }
-.pubg-expand-members { width: 100%; min-height: 32px; margin-top: 6px; padding: 0 8px; font-size: 16px; }
-/* 우리 팀만 입력할 때는 버튼을 멤버 입력란(두 칸 중 한 칸) 너비에 맞춘다. */
-.pubg-members:has(> #pubgOpponents[hidden]) + .pubg-expand-members { width: calc((100% - 8px) / 2); }
-.pubg-members strong { color: var(--muted); font-size: 11px; }
+.pubg-expand-members { grid-column: 1 / -1; min-height: 32px; padding: 0 8px; font-size: 16px; }
+/* 우리 팀만 입력할 때: 접히면 + 버튼이 오른쪽 빈칸(상대 팀 입력란 자리)을 채우고,
+   펼치면 그 자리에 멤버 5~8을 놓고 - 버튼은 멤버 4 아래에 둔다. */
+.pubg-members:has(> #pubgOpponents[hidden]) > .pubg-expand-members { grid-column: 1; }
+.pubg-members:has(> #pubgOpponents[hidden]) > .pubg-expand-members[aria-expanded="false"] { grid-area: 1 / 2; margin-top: 21px; font-size: 32px; }
+.pubg-members:has(> #pubgOpponents[hidden]):has(> [aria-expanded="true"]) > #pubgOwnTeam { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+#pubgOwnTeam > strong { grid-column: 1; grid-row: 1; }
+#pubgOwnTeam > input { grid-column: 1; }
+#pubgOwnTeam > input:nth-of-type(4n + 1) { grid-row: 2; }
+#pubgOwnTeam > input:nth-of-type(4n + 2) { grid-row: 3; }
+#pubgOwnTeam > input:nth-of-type(4n + 3) { grid-row: 4; }
+#pubgOwnTeam > input:nth-of-type(4n + 4) { grid-row: 5; }
+.pubg-members:has(> #pubgOpponents[hidden]) > #pubgOwnTeam > input:nth-of-type(n + 5) { grid-column: 2; }
+.pubg-members:not(:has(> #pubgOpponents[hidden])) > #pubgOwnTeam > input:nth-of-type(n + 5) { grid-row: auto; }
+.pubg-members strong { color: var(--muted); font-size: 11px; line-height: 16px; }
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }
 #pubgEditor :is(.pubg-surrender, .pubg-checkbox) { display: flex; align-self: end; align-items: center; min-height: 34px; gap: 6px; }
