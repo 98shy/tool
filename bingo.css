@@ -312,7 +312,17 @@
 #bingoShareForm .bingo-size { margin-block: 6px; }
 #bingoShareError { min-height: 1.5em; margin: 2px 0 12px; color: #983b35; }
 .bingo-page [hidden] { display: none !important; }
-.bingo-setup { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; margin-block: 14px; }
+/* 처음에는 두 선택지만 담은 좁은 창이고, 일반 빙고판을 고르면 창이 넓어지며 크기가 나온다. */
+#boardSetup { width: min(250px, calc(100% - 32px)); transition: width .22s ease; }
+#boardSetup:has(#setupSizes:not([hidden])) { width: min(460px, calc(100% - 32px)); }
+.bingo-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-block: 14px; }
+.bingo-setup:has(> #setupSizes:not([hidden])) { grid-template-columns: 112px minmax(0, 1fr); }
+.bingo-setup__sizes { overflow: hidden; animation: bingo-sizes-in .22s ease; }
+@keyframes bingo-sizes-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #boardSetup { transition: none; }
+  .bingo-setup__sizes { animation: none; }
+}
 .bingo-setup__mission { grid-column: 1; }
 .bingo-choice { display: flex; min-width: 0; }
 .bingo-setup__sizes { gap: 4px; }

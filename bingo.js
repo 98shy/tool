@@ -593,11 +593,9 @@ function syncSetupSizes() {
 function openSetup() {
   $("cancelSetup").hidden = !board;
   setupForm.reset();
-  if (board) {
-    setupForm.elements.boardType.value = isMission() ? "mission" : "normal";
-    if (!isMission() && board.rows === board.columns && board.rows >= 4 && board.rows <= 6) {
-      setupForm.elements.boardSize.value = String(board.rows);
-    }
+  // 유형은 고르지 않은 상태로 열어 두 선택지만 보이게 하고, 크기는 현재 판에 맞춰 둔다.
+  if (board && !isMission() && board.rows === board.columns && board.rows >= 4 && board.rows <= 6) {
+    setupForm.elements.boardSize.value = String(board.rows);
   }
   syncSetupSizes();
   setup.showModal();
