@@ -2,9 +2,16 @@ export function validDimensions(rows, columns) {
   return [rows, columns].every((n) => Number.isInteger(n) && n >= 2 && n <= 8);
 }
 
-export function makeBoard(rows, columns) {
+// 미션 빙고판(mode: "mission")은 3×3 고정이고, 칸에 문장을 넣으므로 글자 수 제한이 더 길다.
+export const MISSION_SIZE = 3;
+
+export function labelLimit(board) {
+  return board.mode === "mission" ? 100 : 20;
+}
+
+export function makeBoard(rows, columns, mode) {
   return {
-    rows, columns, revision: 0, chickenCount: 0,
+    rows, columns, revision: 0, chickenCount: 0, ...(mode === "mission" ? { mode } : {}),
     cells: Array.from({ length: rows * columns }, () => ({
       label: "", chickenNumber: 0, mission: "", missionName: "", missionBalloons: "", done: false, missionDone: false,
     })),
@@ -48,10 +55,12 @@ export function hasDuplicateLabel(board, index, value) {
 export function validBoard(board) {
   return Boolean(board && validDimensions(board.rows, board.columns) &&
     Number.isSafeInteger(board.revision) && board.revision >= 0 &&
+    (board.mode === undefined || (board.mode === "mission" &&
+      board.rows === MISSION_SIZE && board.columns === MISSION_SIZE)) &&
     (board.chickenCount === undefined || (Number.isInteger(board.chickenCount) &&
       board.chickenCount >= 0 && board.chickenCount <= MAX_CHICKENS)) &&
     Array.isArray(board.cells) && board.cells.length === board.rows * board.columns &&
-    board.cells.every((cell) => cell && typeof cell.label === "string" && cell.label.length <= 20 &&
+    board.cells.every((cell) => cell && typeof cell.label === "string" && cell.label.length <= labelLimit(board) &&
       typeof cell.mission === "string" && cell.mission.length <= 180 &&
       (cell.missionName === undefined || (typeof cell.missionName === "string" && cell.missionName.length <= 40)) &&
       (cell.missionBalloons === undefined || validBalloons(cell.missionBalloons)) &&
@@ -116,7 +125,7 @@ export function updateCell(board, { index, field, value }) {
     cell.done = value;
   } else if (field === "missionDone" && typeof value === "boolean" && (!value || hasMission(cell))) {
     cell.missionDone = value;
-  } else if (field === "label" && typeof value === "string" && value.length <= 20) {
+  } else if (field === "label" && typeof value === "string" && value.length <= labelLimit(board)) {
     if (hasDuplicateLabel(board, index, value)) return false;
     cell.label = value.trim();
     if (!cell.label) {

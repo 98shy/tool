@@ -88,6 +88,7 @@ export default {
         method: "POST",
         body: JSON.stringify({
           rows: board.rows, columns: board.columns, revision: 0, chickenCount: board.chickenCount ?? 0,
+          ...(board.mode ? { mode: board.mode } : {}),
           cells: board.cells.map(({ label, chickenNumber = 0, mission, missionName = "", missionBalloons = "", done, missionDone = false }) =>
             ({ label, chickenNumber, mission, missionName, missionBalloons, done, missionDone })),
         }),

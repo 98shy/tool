@@ -311,9 +311,35 @@
 #bingoShareForm label { display: block; margin-top: 12px; }
 #bingoShareForm .bingo-size { margin-block: 6px; }
 #bingoShareError { min-height: 1.5em; margin: 2px 0 12px; color: #983b35; }
+.bingo-page [hidden] { display: none !important; }
+.bingo-setup { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; margin-block: 14px; }
+.bingo-setup__mission { grid-column: 1; }
+.bingo-choice { display: flex; min-width: 0; }
+.bingo-setup__sizes { gap: 4px; }
+.bingo-setup__sizes label { flex: 1; display: flex; }
+.bingo-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.bingo-choice span { display: grid; flex: 1; place-items: center; min-height: 38px; padding: 4px 8px; border: 1px solid #bfb8ab; border-radius: 4px; font-size: 13px; font-weight: 750; white-space: nowrap; cursor: pointer; }
+.bingo-choice input:checked + span { background: #e5b56a; border-color: #e5b56a; color: #24190f; }
+.bingo-choice input:focus-visible + span { outline: 2px solid var(--bingo-success-ink); outline-offset: 2px; }
+
+/* 미션 빙고판: 칸에 문장이 들어가므로 판을 넓히고 칸 전체를 글자에 쓴다. */
+.bingo-mission-board .bingo-workspace { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.bingo-mission-board .bingo-board { margin-inline-start: 0; }
+.bingo-mission-board .bingo-playfield { --bingo-grid-width: min(100%, 720px, max(480px, var(--bingo-available))); }
+.bingo-mission-board .bingo-cell { grid-template-rows: minmax(0, 1fr); padding: 5px; }
+.bingo-mission-board .bingo-cell__label { grid-row: 1; font-size: clamp(9px, calc(var(--label-scale, 12) * 1cqw), 34px); line-height: 1.25; word-break: keep-all; }
+.bingo-mission-board .bingo-editor { --card-width: 130px; }
+.bingo-mission-board .bingo-line { opacity: .35; }
+.bingo-mission-board .bingo-editor-row input,
+.bingo-mission-board .bingo-editor-row .bingo-button { grid-column: 1 / -1; }
+
 @media (max-width: 850px) {
   .bingo-workspace { grid-template-columns: minmax(0, 1fr); }
   .bingo-board { margin-block-start: var(--bingo-reset-space); }
+  .bingo-mission-board .bingo-workspace { grid-template-columns: minmax(0, 1fr); }
+  .bingo-mission-board .bingo-board { margin-block-start: 0; }
+  .bingo-mission-board .bingo-playfield { --bingo-grid-width: min(100%, 720px); }
+  .bingo-mission-board .bingo-editor { --card-width: 92px; }
 }
 @media (max-width: 550px) {
   .bingo-settings-toolbar:has(> .main-return:not([hidden])) .bingo-settings-actions {

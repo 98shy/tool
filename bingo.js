@@ -1,7 +1,7 @@
 import {
   bingoLineIndices, completedLines, hasDuplicateLabel, hasMission, isCellDone,
-  makeBoard, MAX_BALLOONS, MAX_CHICKENS, updateCell, validBoard,
-} from "./bingo-model.js?v=10";
+  labelLimit, makeBoard, MAX_BALLOONS, MAX_CHICKENS, MISSION_SIZE, updateCell, validBoard,
+} from "./bingo-model.js?v=11";
 
 const api = document.querySelector('meta[name="bingo-api"]')?.content.replace(/\/$/, "") ?? "";
 const storageKey = "tool:bingo-v1";
@@ -33,6 +33,10 @@ const shareError = $("bingoShareError");
 const shareSubmit = $("bingoShareSubmit");
 const shareCancel = $("bingoShareCancel");
 const reset = $("resetBingoCells");
+const sizeGroup = $("setupSizes");
+const chickenPanel = $("bingoChickenPanel");
+const extraMissionPanel = $("bingoMissionPanel");
+const completedMissions = $("completedMissions");
 const chickenCount = $("chickenCount");
 const chickenMinus = $("chickenMinus");
 const chickenPlus = $("chickenPlus");
@@ -49,6 +53,7 @@ const composingInputs = new WeakSet();
 let room = "";
 let board = null;
 let selectedChicken = 0;
+const isMission = () => board?.mode === "mission";
 let editorRows = [];
 let tileElements = [];
 let queue = Promise.resolve();
@@ -260,7 +265,10 @@ function draw() {
     const done = isCellDone(cell);
     tile.label.textContent = cell.label || "—";
     const labelLength = [...cell.label].length;
-    tile.label.style.setProperty("--label-scale", String(Math.max(23, Math.min(56, 110 / Math.max(1, labelLength)))));
+    const scale = isMission()
+      ? (labelLength <= 8 ? 15 : labelLength <= 20 ? 12 : labelLength <= 45 ? 9.5 : 7.5)
+      : Math.max(23, Math.min(56, 110 / Math.max(1, labelLength)));
+    tile.label.style.setProperty("--label-scale", String(scale));
     const missionExists = hasMission(cell);
     tile.mission.hidden = !missionExists;
     tile.missionText.textContent = cell.missionDone ? "성공" : "미션";
@@ -273,7 +281,7 @@ function draw() {
       `${index + 1}번 칸`, cell.label || "미입력", cell.missionName,
       cell.missionBalloons && `별풍선 ${Number(cell.missionBalloons).toLocaleString("ko-KR")}개`, cell.mission,
       cell.chickenNumber && `치킨 ${cell.chickenNumber}회 배정`,
-      done && "칸 성공", cell.missionDone && "미션 성공", highlighted.has(index) && "빙고 완성",
+      done && (isMission() ? "미션 성공" : "칸 성공"), cell.missionDone && "미션 성공", highlighted.has(index) && "빙고 완성",
     ].filter(Boolean).join(" · ");
     tile.button.title = description;
     tile.button.setAttribute("aria-label", description);
@@ -282,11 +290,12 @@ function draw() {
       if (!textDrafts.has(input) && !composingInputs.has(input) &&
           (document.activeElement !== input || (room && input.value.trim() !== value))) input.value = value;
     }
+    row.done.disabled = !row.inputs.label.value.trim() || !!cell.chickenNumber;
+    row.done.setAttribute("aria-pressed", String(done));
+    if (isMission()) return;
     const balloons = Number(row.inputs.missionBalloons.value || 0);
     row.balloons.minus.disabled = balloons === 0;
     row.balloons.plus.disabled = balloons > MAX_BALLOONS - 100;
-    row.done.disabled = !row.inputs.label.value.trim() || !!cell.chickenNumber;
-    row.done.setAttribute("aria-pressed", String(done));
     row.missionDone.disabled = !balloons && !row.inputs.missionName.value.trim() && !row.inputs.mission.value.trim();
     row.missionDone.setAttribute("aria-pressed", String(!!cell.missionDone));
   });
@@ -300,10 +309,15 @@ function mount(next) {
   boardColumn.hidden = false;
   settingsPanels.hidden = false;
   share.hidden = !api;
-  reset.hidden = false;
+  const missionBoard = isMission();
+  document.body.classList.toggle("bingo-mission-board", missionBoard);
+  for (const element of [reset, chickenPanel, extraMissionPanel, completedMissions, recordedChickens]) {
+    element.hidden = missionBoard;
+  }
   playfield.style.setProperty("--bingo-columns", board.columns);
   playfield.style.setProperty("--bingo-rows", board.rows);
-  mountLineResets();
+  if (missionBoard) for (const { element } of lineResetGroups) element.replaceChildren();
+  else mountLineResets();
   grid.replaceChildren(lineLayer);
   editor.style.setProperty("--bingo-columns", board.columns);
   editor.replaceChildren();
@@ -353,7 +367,21 @@ function mount(next) {
       inputs[field] = input;
       return input;
     }
-    const labelInput = addField(row, "label", "숫자 입력", 20);
+    const labelInput = addField(row, "label", missionBoard ? "미션 입력" : "숫자 입력", labelLimit(board));
+    tile.addEventListener("click", () => {
+      if (!selectedChicken) {
+        labelInput.focus();
+        return;
+      }
+      if (!board.cells[index].label.trim()) {
+        chickenHint.textContent = "숫자나 글자가 입력된 빙고칸을 선택하세요.";
+        return;
+      }
+      const value = selectedChicken;
+      selectedChicken = 0;
+      drawChickenMarkers(board.chickenCount ?? 0);
+      applyEdit({ index, field: "assignChicken", value });
+    });
     const missionButton = document.createElement("button");
     missionButton.type = "button";
     missionButton.className = "bingo-button";
@@ -361,7 +389,7 @@ function mount(next) {
     missionButton.setAttribute("aria-label", `${index + 1}번 칸 미션 입력`);
     missionButton.setAttribute("aria-haspopup", "dialog");
     missionButton.setAttribute("aria-controls", missionDialog.id);
-    row.append(missionButton);
+    if (!missionBoard) row.append(missionButton);
 
     function addSuccess(parent, field, title, relatedInputs) {
       const button = document.createElement("button");
@@ -384,7 +412,12 @@ function mount(next) {
       parent.append(button);
       return button;
     }
-    const done = addSuccess(row, "done", "킬 성공", [labelInput]);
+    const done = addSuccess(row, "done", missionBoard ? "미션 성공" : "킬 성공", [labelInput]);
+    if (missionBoard) {
+      editor.append(row);
+      editorRows.push({ inputs, done });
+      return;
+    }
     const missionGroup = document.createElement("div");
     missionGroup.className = "bingo-mission-group";
     const missionNameInput = addField(missionGroup, "missionName", "닉네임", 40);
@@ -446,20 +479,6 @@ function mount(next) {
     });
     editor.append(row);
     editorRows.push({ inputs, done, missionDone, balloons: { minus, plus } });
-    tile.addEventListener("click", () => {
-      if (!selectedChicken) {
-        labelInput.focus();
-        return;
-      }
-      if (!board.cells[index].label.trim()) {
-        chickenHint.textContent = "숫자나 글자가 입력된 빙고칸을 선택하세요.";
-        return;
-      }
-      const value = selectedChicken;
-      selectedChicken = 0;
-      drawChickenMarkers(board.chickenCount ?? 0);
-      applyEdit({ index, field: "assignChicken", value });
-    });
   });
   draw();
 }
@@ -567,14 +586,24 @@ async function sync() {
   }
 }
 
+function syncSetupSizes() {
+  sizeGroup.hidden = setupForm.elements.boardType.value !== "normal";
+}
+
 function openSetup() {
   $("cancelSetup").hidden = !board;
-  if (board && board.rows === board.columns && board.rows >= 4 && board.rows <= 7) {
-    $("boardSize").value = String(board.rows);
+  setupForm.reset();
+  if (board) {
+    setupForm.elements.boardType.value = isMission() ? "mission" : "normal";
+    if (!isMission() && board.rows === board.columns && board.rows >= 4 && board.rows <= 6) {
+      setupForm.elements.boardSize.value = String(board.rows);
+    }
   }
+  syncSetupSizes();
   setup.showModal();
 }
 
+setupForm.addEventListener("change", syncSetupSizes);
 $("newBoard").addEventListener("click", () => {
   if (connecting || pending) return;
   if (board && !room && (board.chickenCount || board.cells.some((cell) => cell.label || hasMission(cell))) &&
@@ -595,10 +624,11 @@ $("cancelSetup").addEventListener("click", () => setup.close());
 setup.addEventListener("cancel", (event) => { if (!board) event.preventDefault(); });
 setupForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const size = Number($("boardSize").value);
-  if (!Number.isInteger(size) || size < 4 || size > 7) return;
+  const type = setupForm.elements.boardType.value;
+  const size = type === "mission" ? MISSION_SIZE : Number(setupForm.elements.boardSize.value);
+  if (type !== "mission" && (type !== "normal" || !Number.isInteger(size) || size < 4 || size > 6)) return;
   setRoom("");
-  mount(makeBoard(size, size));
+  mount(makeBoard(size, size, type));
   saveLocalBoard();
   setup.close();
 });

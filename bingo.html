@@ -7,8 +7,8 @@
     <meta name="bingo-api" content="https://tool-bingo-rooms.lol-champion-tracker.workers.dev" />
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=101" />
-    <link rel="stylesheet" href="bingo.css?v=40" />
-    <script type="module" src="bingo.js?v=26"></script>
+    <link rel="stylesheet" href="bingo.css?v=41" />
+    <script type="module" src="bingo.js?v=27"></script>
   </head>
   <body class="bingo-page">
     <main class="bingo-shell">
@@ -29,7 +29,7 @@
               <output id="recordedChickens"></output>
             </section>
           </section>
-          <section class="bingo-panel bingo-chicken-panel" aria-label="치킨 기록">
+          <section id="bingoChickenPanel" class="bingo-panel bingo-chicken-panel" aria-label="치킨 기록">
             <div class="bingo-chicken-tools">
               <div class="bingo-chicken-controls" role="group" aria-label="치킨 횟수">
                 <span>치킨 횟수</span>
@@ -59,7 +59,7 @@
                 <div id="cellEditor" class="bingo-editor" tabindex="0" aria-label="칸 설정"></div>
               </div>
             </section>
-            <section class="bingo-panel" aria-labelledby="missionListTitle">
+            <section id="bingoMissionPanel" class="bingo-panel" aria-labelledby="missionListTitle">
               <div class="bingo-panel-heading">
                 <h2 id="missionListTitle">추가 미션</h2>
               </div>
@@ -72,13 +72,16 @@
     </main>
     <dialog id="boardSetup" class="bingo-dialog" aria-labelledby="setupTitle">
       <form id="setupForm">
-        <h2 id="setupTitle">빙고판 크기</h2>
-        <select id="boardSize" class="bingo-size" aria-labelledby="setupTitle" autofocus>
-          <option value="4">4 × 4</option>
-          <option value="5" selected>5 × 5</option>
-          <option value="6">6 × 6</option>
-          <option value="7">7 × 7</option>
-        </select>
+        <h2 id="setupTitle">빙고판 선택</h2>
+        <div class="bingo-setup" role="group" aria-labelledby="setupTitle">
+          <label class="bingo-choice bingo-setup__normal"><input type="radio" name="boardType" value="normal" required autofocus /><span>일반 빙고판</span></label>
+          <div id="setupSizes" class="bingo-choice bingo-setup__sizes" role="group" aria-label="일반 빙고판 크기" hidden>
+            <label><input type="radio" name="boardSize" value="4" /><span>4 × 4</span></label>
+            <label><input type="radio" name="boardSize" value="5" checked /><span>5 × 5</span></label>
+            <label><input type="radio" name="boardSize" value="6" /><span>6 × 6</span></label>
+          </div>
+          <label class="bingo-choice bingo-setup__mission"><input type="radio" name="boardType" value="mission" required /><span>미션 빙고판</span></label>
+        </div>
         <div class="bingo-actions">
           <button id="cancelSetup" class="bingo-button" type="button" hidden>취소</button>
           <button class="bingo-button bingo-button--accent" type="submit">만들기</button>
