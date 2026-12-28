@@ -7,9 +7,9 @@
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=178" />
-    <link rel="stylesheet" href="pubg-records.css?v=36" />
+    <link rel="stylesheet" href="pubg-records.css?v=37" />
     <script src="champion-search.js?v=1" defer></script>
-    <script src="pubg-records.js?v=33" defer></script>
+    <script src="pubg-records.js?v=34" defer></script>
     <script type="module" src="category-cats.js?v=18"></script>
   </head>
   <body class="history-page pubg-records-page">
@@ -55,11 +55,11 @@
           </div>
         </div>
         <div class="pubg-chemistry">
-          <div class="pubg-chemistry__best"><h3>최고의 궁합</h3><ol id="pubgBestPartners"></ol><p id="pubgBestPartnersEmpty" hidden>현재는 없습니다.</p></div>
-          <div><h3>최악의 궁합</h3><ol id="pubgWorstPartners"></ol></div>
+          <div class="pubg-chemistry__best"><h3>최고의 궁합</h3><div class="pubg-rank-slot"><div class="pubg-rank-panel"><ol id="pubgBestPartners"></ol><button type="button" class="mixer-button mixer-button--primary" aria-controls="pubgBestPartners" aria-expanded="false" aria-label="최고의 궁합 더보기" hidden>더보기</button></div></div><p id="pubgBestPartnersEmpty" hidden>현재는 없습니다.</p></div>
+          <div><h3>최악의 궁합</h3><div class="pubg-rank-slot"><div class="pubg-rank-panel"><ol id="pubgWorstPartners"></ol><button type="button" class="mixer-button mixer-button--primary" aria-controls="pubgWorstPartners" aria-expanded="false" aria-label="최악의 궁합 더보기" hidden>더보기</button></div></div></div>
           <div class="pubg-chemistry__candidates">
             <h3>회피 1순위 후보</h3>
-            <ol id="pubgCandidates"></ol>
+            <div class="pubg-rank-slot"><div class="pubg-rank-panel"><ol id="pubgCandidates"></ol><button type="button" class="mixer-button mixer-button--primary" aria-controls="pubgCandidates" aria-expanded="false" aria-label="회피 1순위 후보 더보기" hidden>더보기</button></div></div>
             <p id="pubgCandidatesEmpty" hidden>현재는 없습니다.</p>
           </div>
         </div>

@@ -77,15 +77,15 @@ function normalizePubgRecord(value) {
   if (type === "funding" && value.fundingFormat === "multi") {
     const { opponentTeams, opponentScores } = value;
     if (!Array.isArray(opponentTeams) || opponentTeams.length < 2 || opponentTeams.length > 4 ||
-        !opponentTeams.every((members) => validTeam(members) && members.length === team.length) ||
+        !opponentTeams.every(validTeam) ||
         !Array.isArray(opponentScores) || opponentScores.length !== opponentTeams.length ||
         !opponentScores.every(validScore)) return null;
     const teams = opponentTeams.map((members) => members.map((name) => name.trim()));
     // 밸런스는 상대 팀마다 한 명씩, 수힛과 같은 자리의 멤버다.
-    const balances = hostIndex < 0 ? [] : teams.map((members) => members[hostIndex]);
+    const balances = hostIndex < 0 ? [] : teams.map((members) => members[hostIndex] ?? "");
     const best = Math.max(...opponentScores);
     return { date, type, landFormat, fundingFormat: "multi", timeLimited: value.timeLimited === true,
-      team: ownTeam, opponents: teams.flat(), opponentTeams: teams, balance: balances.join(", "), balances,
+      team: ownTeam, opponents: teams.flat(), opponentTeams: teams, balance: balances.filter(Boolean).join(", "), balances,
       score, targetScore, opponentScore: best, opponentScores: [...opponentScores], rank: null, surrendered: false,
       result: score > best ? "win" : score < best ? "loss" : "draw" };
   }
@@ -96,7 +96,7 @@ function normalizePubgRecord(value) {
       rank: surrendered ? null : rank, surrendered, result: placementResult(rank, surrendered) };
   }
 
-  if (!validTeam(opponents) || opponents.length !== team.length || !validScore(opponentScore)) return null;
+  if (!validTeam(opponents) || !validScore(opponentScore)) return null;
   const timeLimited = (type === "funding" || landFormat === "funding") && value.timeLimited === true;
   const result = score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw";
   const opposingTeam = opponents.map((name) => name.trim());

@@ -4,6 +4,7 @@ const isPlacementType = (type, landFormat) => type === "factory" || (type === "l
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
+const RANK_STEPS = [3, 5, 10];
 const BASE_TEAM_SIZE = 4;
 const MAX_TEAM_SIZE = 8;
 const MAX_OPPONENT_TEAMS = 4;
@@ -112,13 +113,14 @@ function render() {
 function recordRow(record) {
   const row = document.createElement("article");
   row.className = "pubg-record-row";
+  row.classList.toggle("is-multi", !!record.opponentTeams);
   row.dataset.recordId = record.id;
   const isPlacement = isPlacementType(record.type, record.landFormat);
   const values = [
     ["날짜", displayDate(record.date)],
-    ["구분", typeLabel(record)],
+    ["구분", TYPES[record.type]],
     ["멤버", ""],
-    ["밸런스", (record.balances?.join("\n") ?? record.balance) || "—"],
+    ["밸런스", (record.balances?.filter(Boolean).join("\n") ?? record.balance) || "—"],
     ["점수", record.score ?? "—"],
     ["목표 점수", record.targetScore ?? "—"],
     ["등수", record.surrendered ? "서렌" : record.rank ? `${record.rank}위` : "—"],
@@ -135,12 +137,12 @@ function recordRow(record) {
       cell.append(teamLine("우리 팀", record.team));
       if (!isPlacement) {
         for (const [index, side] of opponentSides(record).entries()) {
-          cell.append(teamLine(record.opponentTeams ? `상대 ${index + 1}` : "상대 팀", side.members));
+          cell.append(teamLine(record.opponentTeams ? `상대 팀 ${index + 1}` : "상대 팀", side.members));
         }
       }
     } else if (label === "점수" && !isPlacement) {
       cell.append(labeledLine("우리 팀", record.score ?? "—"), ...opponentSides(record).map((side, index) =>
-        labeledLine(record.opponentTeams ? `상대 ${index + 1}` : "상대 팀", side.score ?? "—")));
+        labeledLine(record.opponentTeams ? `상대 팀 ${index + 1}` : "상대 팀", side.score ?? "—")));
     } else {
       const text = document.createElement("span");
       text.textContent = value;
@@ -165,10 +167,6 @@ function recordRow(record) {
   }
   row.append(actions);
   return row;
-}
-
-function typeLabel({ type, opponentTeams }) {
-  return opponentTeams ? `${TYPES[type]} 파전` : TYPES[type];
 }
 
 // 상대 팀별 멤버·점수·우리 팀 기준 승패. 파전이 아니면 저장된 승패를 그대로 쓴다.
@@ -223,6 +221,7 @@ function renderBalances(filtered) {
       ? opponentSides(record).map((side, index) => [record.balances[index], { ...record, result: side.result, opponentScore: side.score }])
       : [[record.balance, record]];
     for (const [name, entry] of entries) {
+      if (!name) continue;
       if (!grouped.has(name)) grouped.set(name, []);
       grouped.get(name).push(entry);
     }
@@ -263,7 +262,7 @@ function renderBalances(filtered) {
       const date = document.createElement("span");
       date.textContent = displayDate(match.date);
       const type = document.createElement("span");
-      type.textContent = typeLabel(match);
+      type.textContent = TYPES[match.type];
       const result = document.createElement("strong");
       result.className = `history-summary__result history-summary__result--${match.result}`;
       result.textContent = RESULTS[match.result];
@@ -306,10 +305,9 @@ function renderChemistry(allRecords) {
     name, wins: counts.win, games: counts.win + counts.loss,
   })).filter(({ games }) => games > 0);
   for (const [id, direction] of [["pubgBestPartners", -1], ["pubgWorstPartners", 1]]) {
-    const list = byId(id);
     const ranked = partners.filter(({ wins }) => direction === 1 || wins > 0).sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
       b.games - a.games || direction * b.name.localeCompare(a.name, "ko"));
-    list.replaceChildren(...ranked.slice(0, 3).map(({ name, games, wins }) => {
+    renderRanking(id, ranked.slice(0, RANK_STEPS.at(-1)).map(({ name, games, wins }) => {
       const item = document.createElement("li");
       const member = document.createElement("strong");
       member.textContent = name;
@@ -326,6 +324,54 @@ function renderChemistry(allRecords) {
   byId("pubgPartnersEmpty").hidden = !!partners.length;
   renderChemistryCandidates(versusTeammates, rivals);
 }
+
+// 궁합·후보 목록은 3명 → 5명 → 10명 순으로 펼친다.
+const rankLimits = new Map();
+
+function renderRanking(id, items) {
+  byId(id).replaceChildren(...items);
+  setRankLimit(id, rankLimits.get(id) ?? RANK_STEPS[0]);
+}
+
+function setRankLimit(id, limit) {
+  const list = byId(id);
+  const slot = list.closest(".pubg-rank-slot");
+  const button = slot.querySelector("button");
+  const count = list.children.length;
+  const expanded = limit > RANK_STEPS[0] && count > RANK_STEPS[0];
+  rankLimits.set(id, expanded ? limit : RANK_STEPS[0]);
+  slot.hidden = !count;
+  // 펼치기 전 높이를 남겨 아래 내용이 밀리지 않게 한다.
+  if (expanded && !slot.classList.contains("is-expanded")) slot.style.height = `${slot.offsetHeight}px`;
+  if (!expanded) slot.style.height = "";
+  slot.classList.toggle("is-expanded", expanded);
+  [...list.children].forEach((item, index) => { item.hidden = index >= rankLimits.get(id); });
+  button.hidden = count <= RANK_STEPS[0];
+  const more = rankLimits.get(id) < count;
+  button.textContent = more ? "더보기" : "접기";
+  button.setAttribute("aria-expanded", String(expanded));
+  button.setAttribute("aria-label", `${slot.parentElement.querySelector("h3").textContent} ${button.textContent}`);
+}
+
+function collapseRankings(except) {
+  for (const slot of document.querySelectorAll(".pubg-rank-slot.is-expanded")) {
+    if (!slot.contains(except)) setRankLimit(slot.querySelector("ol").id, RANK_STEPS[0]);
+  }
+}
+
+for (const button of document.querySelectorAll(".pubg-rank-slot button")) {
+  const id = button.getAttribute("aria-controls");
+  button.addEventListener("click", () => {
+    const limit = rankLimits.get(id);
+    const more = limit < byId(id).children.length;
+    setRankLimit(id, more ? RANK_STEPS[RANK_STEPS.indexOf(limit) + 1] : RANK_STEPS[0]);
+  });
+}
+document.addEventListener("click", (event) => collapseRankings(event.target));
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.defaultPrevented && !dialog.open) collapseRankings(null);
+});
+matchMedia("(max-width: 600px)").addEventListener("change", () => collapseRankings(null));
 
 function addChemistryResult(groups, team, result) {
   for (const name of new Set(team)) {
@@ -352,7 +398,7 @@ function renderChemistryCandidates(teammates, rivals) {
   }
   ranked.sort((a, b) => b.gap - a.gap || b.games - a.games || a.name.localeCompare(b.name, "ko"));
   byId("pubgCandidatesEmpty").hidden = !!ranked.length;
-  byId("pubgCandidates").replaceChildren(...ranked.slice(0, 3).map(({ name, together, against }) => {
+  renderRanking("pubgCandidates", ranked.slice(0, RANK_STEPS.at(-1)).map(({ name, together, against }) => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
@@ -657,7 +703,8 @@ async function request(path, payload) {
 function openManage(nextAction, record = null) {
   action = nextAction;
   editingRecord = record;
-  extraMembersOpen = (record?.team.length ?? 0) > BASE_TEAM_SIZE;
+  extraMembersOpen = !!record && [record.team, ...(record.opponentTeams ?? [record.opponents])]
+    .some((members) => members.length > BASE_TEAM_SIZE);
   recordId = record?.id ?? crypto.randomUUID();
   byId("pubgDialogTitle").textContent = { add: "전적 추가", edit: "전적 수정", delete: "전적 삭제" }[action];
   passwordForm.reset();
@@ -740,16 +787,12 @@ editor.addEventListener("submit", async (event) => {
   const teamCount = isPlacement ? 0 : isMulti ? Number(data.get("teamCount")) : 1;
   const names = ["team", ...Array.from({ length: teamCount }, (_, index) => opponentTeamName(index))]
     .map((name) => data.getAll(name).map((value) => value.trim()));
-  const teams = names.map(() => []);
-  for (let slot = 0; slot < names[0].length; slot += 1) {
-    const row = names.map((members) => members[slot]);
-    if (slot >= BASE_TEAM_SIZE && row.every((name) => !name)) continue;
-    if (row.some((name) => !name)) {
-      status.textContent = slot >= BASE_TEAM_SIZE ? "추가 멤버는 같은 줄에 모든 팀 이름을 입력해 주세요." : "멤버 이름을 모두 입력해 주세요.";
-      return;
-    }
-    row.forEach((name, index) => teams[index].push(name));
+  // 처음 4명은 필수, 추가 칸은 팀마다 입력한 이름만 저장한다.
+  if (names.some((members) => members.slice(0, BASE_TEAM_SIZE).some((name) => !name))) {
+    status.textContent = "멤버 1~4의 이름을 모두 입력해 주세요.";
+    return;
   }
+  const teams = names.map((members) => members.filter(Boolean));
   const [team, ...opponentTeams] = teams;
   const opponentScores = opponentTeams.map((_, index) => Number(data.get(opponentScoreName(index))));
   const targetScore = data.get("targetScore");

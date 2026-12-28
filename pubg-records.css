@@ -21,6 +21,7 @@
 .pubg-record-team span { margin-inline-end: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .pubg-record-team > span { display: inline-block; min-width: 3.2em; }
 .pubg-record-members .pubg-record-team span { margin-inline-end: 12px; }
+.pubg-record-row.is-multi .pubg-record-team > span { min-width: 4.4em; }
 .pubg-record-result { font-weight: 800; }
 .pubg-record-result.is-win { color: var(--teal); }
 .pubg-record-result.is-loss { color: var(--danger); }
@@ -64,10 +65,26 @@
 .pubg-chemistry__candidates dd { margin: 0; text-align: right; }
 @media (min-width: 601px) {
   .pubg-chemistry { row-gap: 0; }
-  .pubg-chemistry > div { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
-  .pubg-chemistry > div > :is(ol, p) { grid-row: span 3; }
-  .pubg-chemistry ol { display: grid; grid-template-rows: subgrid; }
+  .pubg-chemistry > div { display: grid; grid-row: span 5; grid-template-rows: subgrid; }
+  .pubg-chemistry > div > :is(.pubg-rank-slot, p) { grid-row: span 4; }
+  .pubg-rank-slot, .pubg-rank-panel { grid-template-rows: subgrid; }
+  .pubg-rank-panel { grid-row: span 4; }
+  .pubg-chemistry ol { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
 }
+.pubg-rank-slot { position: relative; }
+.pubg-rank-slot, .pubg-rank-panel { display: grid; align-content: start; }
+.pubg-rank-panel > button { justify-self: end; align-self: start; min-height: 28px; margin-top: 6px; padding: 4px 8px; font-size: 13px; line-height: 18px; }
+.pubg-rank-slot.is-expanded .pubg-rank-panel {
+  position: absolute;
+  z-index: 4;
+  inset: -7px -9px auto;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 6px 18px #101b2524;
+}
+.pubg-chemistry .pubg-rank-slot.is-expanded ol { display: block; }
 .pubg-losing-streak {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
