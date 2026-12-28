@@ -118,7 +118,7 @@ function recordRow(record) {
     ["날짜", displayDate(record.date)],
     ["구분", typeLabel(record)],
     ["멤버", ""],
-    ["밸런스", record.balance || "—"],
+    ["밸런스", (record.balances?.join("\n") ?? record.balance) || "—"],
     ["점수", record.score ?? "—"],
     ["목표 점수", record.targetScore ?? "—"],
     ["등수", record.surrendered ? "서렌" : record.rank ? `${record.rank}위` : "—"],
@@ -144,6 +144,7 @@ function recordRow(record) {
     } else {
       const text = document.createElement("span");
       text.textContent = value;
+      if (label === "밸런스") text.className = "pubg-record-balance";
       if (label === "승패") text.className = `pubg-record-result is-${record.result}`;
       cell.append(text);
     }

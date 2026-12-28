@@ -12,6 +12,7 @@
 .pubg-record-row > div { min-width: 0; overflow-wrap: anywhere; }
 .pubg-record-row:not(.pubg-record-head) > :is(:nth-child(1), :nth-child(2)) { font-size: 12px; }
 .pubg-record-row .history-cell__label { color: var(--muted); font-size: 12px; font-weight: 800; }
+.pubg-record-balance { white-space: pre-line; }
 .pubg-record-team { display: block; line-height: 1.6; }
 .pubg-record-team + .pubg-record-team { margin-top: 3px; }
 .pubg-record-team.is-wrapped { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; }
