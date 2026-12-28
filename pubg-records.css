@@ -36,10 +36,16 @@
 .pubg-balance .history-summary__detail { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 30px minmax(64px, 22%); }
 .pubg-balance .history-summary__detail-score { text-align: right; }
 .pubg-insights { margin: 16px 0; }
-.pubg-chemistry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
-.pubg-chemistry h3 { margin: 0 0 6px; font-size: 13px; }
-.pubg-chemistry ol { margin: 0; padding: 0; list-style: none; }
-.pubg-chemistry li {
+.pubg-chemistry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 12px 24px; }
+.pubg-chemistry h3 { margin: 0; font-size: 13px; }
+.pubg-chemistry > div { display: grid; grid-template-rows: auto 1fr; align-content: start; }
+.pubg-rank-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.pubg-rank-more { flex: none; padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pubg-rank-more:hover { color: var(--ink); }
+.pubg-rank-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pubg-rank-list { margin: 0; padding: 0; list-style: none; }
+.pubg-rank-list:empty { display: none; }
+.pubg-rank-list li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 6px 12px;
@@ -50,41 +56,27 @@
   overflow-wrap: anywhere;
   font-size: 13px;
 }
-.pubg-chemistry li span { color: var(--muted); font-size: 12px; }
-.pubg-chemistry > div:nth-child(-n+2) li > strong:last-child { font-size: 17px; }
-.pubg-chemistry > div:first-child li strong:last-child { color: var(--teal); }
-.pubg-chemistry > div:nth-child(2) li strong:last-child { color: var(--danger); }
-.pubg-chemistry p { margin: 6px 0; color: var(--muted); font-size: 12px; }
-.pubg-chemistry__best, .pubg-chemistry__candidates { display: grid; grid-template-rows: auto 1fr; }
-.pubg-chemistry__best ol:empty, .pubg-chemistry__candidates ol:empty { display: none; }
-.pubg-chemistry__best p, .pubg-chemistry__candidates p { display: grid; place-items: center; min-height: 62px; margin: 0; text-align: center; }
-.pubg-chemistry__candidates li { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); align-items: center; gap: 12px; }
-.pubg-chemistry__candidates dl { display: grid; gap: 4px; margin: 0; font-size: 12px; }
-.pubg-chemistry__candidates dl > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px; }
-.pubg-chemistry__candidates dt { color: var(--muted); }
-.pubg-chemistry__candidates dd { margin: 0; text-align: right; }
+.pubg-rank-list li span { color: var(--muted); font-size: 12px; }
+.pubg-rank-list:not(.is-avoid) li > strong:last-child { font-size: 17px; }
+.pubg-rank-list.is-best li > strong:last-child { color: var(--teal); }
+.pubg-rank-list.is-worst li > strong:last-child { color: var(--danger); }
+.pubg-chemistry p { display: grid; place-items: center; min-height: 62px; margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+.pubg-chemistry p[hidden] { display: none; }
+.pubg-rank-list.is-avoid li { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 12px; }
+.pubg-rank-list dl { display: grid; gap: 4px; margin: 0; font-size: 12px; }
+.pubg-rank-list dl > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px; }
+.pubg-rank-list dt { color: var(--muted); }
+.pubg-rank-list dd { margin: 0; text-align: right; }
 @media (min-width: 601px) {
   .pubg-chemistry { row-gap: 0; }
-  .pubg-chemistry > div { display: grid; grid-row: span 5; grid-template-rows: subgrid; }
-  .pubg-chemistry > div > :is(.pubg-rank-slot, p) { grid-row: span 4; }
-  .pubg-rank-slot, .pubg-rank-panel { grid-template-rows: subgrid; }
-  .pubg-rank-panel { grid-row: span 4; }
-  .pubg-chemistry ol { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+  .pubg-chemistry > div { grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+  .pubg-chemistry > div > :is(ol, p) { grid-row: span 3; }
+  .pubg-chemistry ol { display: grid; grid-template-rows: subgrid; }
 }
-.pubg-rank-slot { position: relative; }
-.pubg-rank-slot, .pubg-rank-panel { display: grid; align-content: start; }
-.pubg-rank-panel > button.mixer-button { width: 100%; min-height: 28px; margin-top: 6px; padding: 4px 8px; color: var(--ink); background: var(--surface); border: 0; font-size: 13px; line-height: 18px; }
-.pubg-rank-panel > button.mixer-button:is(:hover, :focus-visible) { color: #fff; background: var(--navy); }
-.pubg-rank-slot.is-expanded .pubg-rank-panel {
-  position: absolute;
-  z-index: 4;
-  inset: -6px -8px auto;
-  padding: 6px 8px 8px;
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 6px 18px #101b2524;
-}
-.pubg-chemistry .pubg-rank-slot.is-expanded ol { display: block; }
+.pubg-rank-dialog .pubg-rank-heading h2 { margin: 0; outline: none; }
+.pubg-rank-dialog input { width: 100%; box-sizing: border-box; min-height: 36px; margin: 6px 0; padding: 4px 8px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 14px; }
+.pubg-rank-dialog .pubg-rank-list { display: block; height: min(290px, 50dvh); overflow: auto; }
+.pubg-rank-dialog p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 .pubg-losing-streak {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -187,6 +179,7 @@
 #pubgEditor :is(.pubg-surrender, .pubg-checkbox) input { width: 16px; min-height: 0; height: 16px; }
 @media (max-width: 1020px) {
   .pubg-type-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pubg-chemistry { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
   .pubg-record-head { display: none; }
   .pubg-record-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pubg-record-row .history-cell__label { display: block; }

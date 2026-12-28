@@ -4,7 +4,8 @@ const isPlacementType = (type, landFormat) => type === "factory" || (type === "l
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
-const RANK_STEPS = [3, 5, 10];
+const RANK_PREVIEW = 3;
+const RANK_POPUP = 5;
 const BASE_TEAM_SIZE = 4;
 const MAX_TEAM_SIZE = 8;
 const MAX_OPPONENT_TEAMS = 4;
@@ -36,6 +37,11 @@ const teammateSearch = byId("pubgTeammateSearch");
 const teammateList = byId("pubgTeammates");
 const teammateMore = byId("pubgTeammateMore");
 const teammateSlot = byId("pubgTeammateSlot");
+const rankDialog = byId("pubgRankDialog");
+const rankSearch = byId("pubgRankSearch");
+const rankResults = byId("pubgRankResults");
+const rankings = new Map();
+let openRanking = null;
 const expandMembersButton = byId("pubgExpandMembers");
 const recordsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("pubg-record-updates") : null;
 let teammateNames = [];
@@ -307,71 +313,78 @@ function renderChemistry(allRecords) {
   for (const [id, direction] of [["pubgBestPartners", -1], ["pubgWorstPartners", 1]]) {
     const ranked = partners.filter(({ wins }) => direction === 1 || wins > 0).sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
       b.games - a.games || direction * b.name.localeCompare(a.name, "ko"));
-    renderRanking(id, ranked.slice(0, RANK_STEPS.at(-1)).map(({ name, games, wins }) => {
-      const item = document.createElement("li");
-      const member = document.createElement("strong");
-      member.textContent = name;
-      const score = document.createElement("span");
-      score.textContent = `${games}전 ${wins}승 ${games - wins}패`;
-      const rate = document.createElement("strong");
-      rate.textContent = `${Math.round(wins / games * 100)}%`;
-      item.append(member, score, rate);
-      return item;
-    }));
+    renderRanking(id, ranked.map(({ name, games, wins }) =>
+      partnerRow(name, `${games}전 ${wins}승 ${games - wins}패`, `${Math.round(wins / games * 100)}%`)));
   }
   byId("pubgInsightsTitle").closest("section").hidden = records === null;
-  byId("pubgBestPartnersEmpty").hidden = partners.some(({ wins }) => wins > 0);
   byId("pubgPartnersEmpty").hidden = !!teammates.size;
+  // 깐부는 같은 팀으로 가장 많이 뛴 사람. 판수 조건 없이 누적 전적을 보여준다.
+  const games = ({ win, draw, loss }) => win + draw + loss;
+  const buddies = [...teammates].sort(([nameA, a], [nameB, b]) =>
+    games(b) - games(a) || b.win - a.win || nameA.localeCompare(nameB, "ko"));
+  renderRanking("pubgBuddies", buddies.map(([name, counts]) => partnerRow(name,
+    `${games(counts)}전 ${counts.win}승 ${counts.draw ? `${counts.draw}무 ` : ""}${counts.loss}패`, winRate(counts))));
   renderChemistryCandidates(versusTeammates, rivals);
 }
 
-// 궁합·후보 목록은 3명 → 5명 → 10명 순으로 펼친다.
-const rankLimits = new Map();
-
-function renderRanking(id, items) {
-  byId(id).replaceChildren(...items);
-  setRankLimit(id, rankLimits.get(id) ?? RANK_STEPS[0]);
+function partnerRow(name, record, percent) {
+  return { name, build: () => {
+    const item = document.createElement("li");
+    const member = document.createElement("strong");
+    member.textContent = name;
+    const score = document.createElement("span");
+    score.textContent = record;
+    const rate = document.createElement("strong");
+    rate.textContent = percent;
+    item.append(member, score, rate);
+    return item;
+  } };
 }
 
-function setRankLimit(id, limit) {
-  const list = byId(id);
-  const slot = list.closest(".pubg-rank-slot");
-  const button = slot.querySelector("button");
-  const count = list.children.length;
-  const expanded = limit > RANK_STEPS[0] && count > RANK_STEPS[0];
-  rankLimits.set(id, expanded ? limit : RANK_STEPS[0]);
-  slot.hidden = !count;
-  // 펼치기 전 높이를 남겨 아래 내용이 밀리지 않게 한다.
-  if (expanded && !slot.classList.contains("is-expanded")) slot.style.height = `${slot.offsetHeight}px`;
-  if (!expanded) slot.style.height = "";
-  slot.classList.toggle("is-expanded", expanded);
-  [...list.children].forEach((item, index) => { item.hidden = index >= rankLimits.get(id); });
-  button.hidden = count <= RANK_STEPS[0];
-  const more = rankLimits.get(id) < count;
-  button.textContent = more ? "더보기" : "접기";
-  button.setAttribute("aria-expanded", String(expanded));
-  button.setAttribute("aria-label", `${slot.parentElement.querySelector("h3").textContent} ${button.textContent}`);
+// 카드에는 상위 3명, 팝업에는 상위 5명 또는 검색 결과를 보여준다.
+function renderRanking(id, rows) {
+  rankings.set(id, rows);
+  byId(id).replaceChildren(...rows.slice(0, RANK_PREVIEW).map((row) => row.build()));
+  document.querySelector(`[data-rank="${id}"]`).hidden = !rows.length;
+  const empty = byId(`${id}Empty`);
+  empty.hidden = !!rows.length;
+  if (openRanking?.dataset.rank === id) renderRankResults();
 }
 
-function collapseRankings(except) {
-  for (const slot of document.querySelectorAll(".pubg-rank-slot.is-expanded")) {
-    if (!slot.contains(except)) setRankLimit(slot.querySelector("ol").id, RANK_STEPS[0]);
-  }
+function renderRankResults() {
+  const rows = rankings.get(openRanking.dataset.rank) ?? [];
+  const query = normalizeSearchText(rankSearch.value);
+  const shown = query ? rows.filter(({ name }) => matchesName(name, query)) : rows.slice(0, RANK_POPUP);
+  rankResults.replaceChildren(...shown.map((row) => row.build()));
+  byId("pubgRankEmpty").hidden = !!shown.length;
+  byId("pubgRankEmpty").textContent = query ? `검색 결과가 없습니다. ${openRanking.dataset.note}` : "현재는 없습니다.";
 }
 
-for (const button of document.querySelectorAll(".pubg-rank-slot button")) {
-  const id = button.getAttribute("aria-controls");
+function matchesName(name, query) {
+  const normalized = normalizeSearchText(name);
+  return normalized.includes(query) || (/^[ㄱ-ㅎ]+$/.test(query) && getKoreanInitials(normalized).includes(query));
+}
+
+for (const button of document.querySelectorAll("[data-rank]")) {
   button.addEventListener("click", () => {
-    const limit = rankLimits.get(id);
-    const more = limit < byId(id).children.length;
-    setRankLimit(id, more ? RANK_STEPS[RANK_STEPS.indexOf(limit) + 1] : RANK_STEPS[0]);
+    openRanking = button;
+    byId("pubgRankTitle").textContent = button.parentElement.querySelector("h3").textContent;
+    rankResults.className = byId(button.dataset.rank).className;
+    rankSearch.value = "";
+    renderRankResults();
+    rankDialog.showModal();
+    rankResults.scrollTop = 0;
   });
 }
-document.addEventListener("click", (event) => collapseRankings(event.target));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !event.defaultPrevented && !dialog.open) collapseRankings(null);
+rankSearch.addEventListener("input", renderRankResults);
+byId("pubgRankClose").addEventListener("click", () => rankDialog.close());
+rankDialog.addEventListener("close", () => { openRanking = null; });
+// 창 바깥(배경)을 누르면 닫는다.
+rankDialog.addEventListener("click", (event) => {
+  const box = rankDialog.getBoundingClientRect();
+  if (event.target === rankDialog && (event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom)) rankDialog.close();
 });
-matchMedia("(max-width: 600px)").addEventListener("change", () => collapseRankings(null));
 
 function addChemistryResult(groups, team, result) {
   for (const name of new Set(team)) {
@@ -397,8 +410,7 @@ function renderChemistryCandidates(teammates, rivals) {
     });
   }
   ranked.sort((a, b) => b.gap - a.gap || b.games - a.games || a.name.localeCompare(b.name, "ko"));
-  byId("pubgCandidatesEmpty").hidden = !!ranked.length;
-  renderRanking("pubgCandidates", ranked.slice(0, RANK_STEPS.at(-1)).map(({ name, together, against }) => {
+  renderRanking("pubgCandidates", ranked.map(({ name, together, against }) => ({ name, build: () => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
@@ -416,7 +428,7 @@ function renderChemistryCandidates(teammates, rivals) {
     }
     item.append(member, records);
     return item;
-  }));
+  } })));
 }
 
 function renderLosingStreak(insightRecords) {
@@ -468,11 +480,7 @@ function renderAllTeammates(insightRecords) {
 
 function renderTeammateSearchResults() {
   const query = normalizeSearchText(teammateSearch.value);
-  const initials = /^[ㄱ-ㅎ]+$/.test(query);
-  const matches = teammateNames.filter((name) => {
-    const normalized = normalizeSearchText(name);
-    return normalized.includes(query) || (initials && getKoreanInitials(normalized).includes(query));
-  });
+  const matches = teammateNames.filter((name) => matchesName(name, query));
   teammateList.replaceChildren(...matches.map((name) => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
@@ -544,7 +552,9 @@ function renderTypeRecords(filtered) {
   list.hidden = records === null;
   list.replaceChildren(...Object.entries(TYPES).map(([type, label]) => {
     const matches = filtered.filter((record) => record.type === type);
-    const recent = matches.slice(0, PAGE_SIZE);
+    // 월을 고르면 최근 10전 자리에 그 달의 누적 전적을 보여준다.
+    const monthly = !!month.value;
+    const recent = monthly ? matches : matches.slice(0, PAGE_SIZE);
     const recentCounts = countResults(recent);
     const allCounts = countResults(matches);
     const current = matches[0]?.result;
@@ -569,7 +579,7 @@ function renderTypeRecords(filtered) {
     const center = document.createElement("div");
     center.className = "history-result-chart__center";
     const caption = document.createElement("span");
-    caption.textContent = "최근 승률";
+    caption.textContent = monthly ? "승률" : "최근 승률";
     const rate = document.createElement("strong");
     rate.textContent = winRate(recentCounts);
     center.append(caption, rate);
@@ -580,7 +590,7 @@ function renderTypeRecords(filtered) {
     const details = document.createElement("div");
     const score = document.createElement("p");
     score.className = "pubg-type-record__recent";
-    score.append(`최근 ${recent.length}전`);
+    score.append(`${monthly ? "누적" : "최근"} ${recent.length}전`);
     for (const [result, count] of Object.entries(recentCounts)) {
       const value = document.createElement("span");
       value.className = `is-${result}`;
@@ -599,7 +609,8 @@ function renderTypeRecords(filtered) {
     allScore.className = "pubg-type-record__all-score";
     allScore.textContent = resultText(allCounts);
     total.append(`${matches.length}전 · `, allScore, ` · 승률 ${winRate(allCounts)}`);
-    group.append(title, overview, total);
+    group.append(title, overview);
+    if (!monthly) group.append(total);
     return group;
   }));
 }
