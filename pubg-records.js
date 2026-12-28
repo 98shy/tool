@@ -608,7 +608,7 @@ function renderTypeRecords(filtered) {
     const details = document.createElement("div");
     const score = document.createElement("p");
     score.className = "pubg-type-record__recent";
-    score.append(`${monthly ? "누적" : "최근"} ${recent.length}전`);
+    score.append(`${monthly ? "" : "최근 "}${recent.length}전`);
     for (const [result, count] of Object.entries(recentCounts)) {
       const value = document.createElement("span");
       value.className = `is-${result}`;
@@ -619,6 +619,11 @@ function renderTypeRecords(filtered) {
     badge.className = `pubg-record-result is-${current ?? "draw"}`;
     badge.textContent = streak ? `${streak}연${RESULTS[current]}` : recent.length ? "연승·연패 없음" : "기록 없음";
     details.append(score, badge);
+    if (monthly) {
+      const monthRate = document.createElement("p");
+      monthRate.textContent = `승률 ${winRate(recentCounts)}`;
+      details.append(monthRate);
+    }
     overview.append(chart, details);
 
     const total = document.createElement("p");
