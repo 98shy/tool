@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="styles.css?v=178" />
     <link rel="stylesheet" href="pubg-records.css?v=34" />
     <script src="champion-search.js?v=1" defer></script>
-    <script src="pubg-records.js?v=31" defer></script>
+    <script src="pubg-records.js?v=32" defer></script>
     <script type="module" src="category-cats.js?v=18"></script>
   </head>
   <body class="history-page pubg-records-page">
@@ -122,11 +122,29 @@
             <label><input type="radio" name="landFormat" value="factory" checked /><span>공장</span></label>
           </div>
         </fieldset>
+        <fieldset id="pubgFundingFormat" class="pubg-fieldset" hidden disabled>
+          <legend>형태</legend>
+          <div class="pubg-options">
+            <label><input type="radio" name="fundingFormat" value="single" checked /><span>일반</span></label>
+            <label><input type="radio" name="fundingFormat" value="multi" /><span>파전</span></label>
+          </div>
+        </fieldset>
+        <fieldset id="pubgTeamCount" class="pubg-fieldset" hidden disabled>
+          <legend>상대 팀 수</legend>
+          <div class="pubg-options">
+            <label><input type="radio" name="teamCount" value="2" checked /><span>2팀</span></label>
+            <label><input type="radio" name="teamCount" value="3" /><span>3팀</span></label>
+            <label><input type="radio" name="teamCount" value="4" /><span>4팀</span></label>
+          </div>
+        </fieldset>
         <fieldset class="pubg-fieldset">
           <legend>멤버</legend>
           <div class="pubg-members">
             <div id="pubgOwnTeam"><strong>우리 팀</strong></div>
             <div id="pubgOpponents"><strong>상대 팀</strong></div>
+            <div class="pubg-extra-opponents" hidden><strong>상대 팀 2</strong></div>
+            <div class="pubg-extra-opponents" hidden><strong>상대 팀 3</strong></div>
+            <div class="pubg-extra-opponents" hidden><strong>상대 팀 4</strong></div>
             <button id="pubgExpandMembers" class="mixer-button mixer-button--secondary pubg-expand-members" type="button"
               aria-label="멤버 입력 4칸씩 추가" aria-controls="pubgOwnTeam pubgOpponents" aria-expanded="false" hidden>+</button>
           </div>
@@ -134,6 +152,9 @@
         <div class="pubg-scores">
           <label><span id="pubgScoreLabel">우리 팀 점수</span><input name="score" type="number" min="-99999" max="99999" inputmode="text" required /></label>
           <label id="pubgOpponentScore">상대 팀 점수<input name="opponentScore" type="number" min="-99999" max="99999" inputmode="text" required /></label>
+          <label class="pubg-extra-score" hidden>상대 팀 2 점수<input name="opponentScore2" type="number" min="-99999" max="99999" inputmode="text" disabled required /></label>
+          <label class="pubg-extra-score" hidden>상대 팀 3 점수<input name="opponentScore3" type="number" min="-99999" max="99999" inputmode="text" disabled required /></label>
+          <label class="pubg-extra-score" hidden>상대 팀 4 점수<input name="opponentScore4" type="number" min="-99999" max="99999" inputmode="text" disabled required /></label>
           <label>목표 점수<input name="targetScore" type="number" min="-99999" max="99999" inputmode="text" /></label>
           <label id="pubgTimeLimit" class="pubg-checkbox" hidden>
             <input name="timeLimited" type="checkbox" disabled />시간 제한

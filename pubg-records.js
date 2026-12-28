@@ -6,6 +6,7 @@ const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
 const BASE_TEAM_SIZE = 4;
 const MAX_TEAM_SIZE = 8;
+const MAX_OPPONENT_TEAMS = 4;
 const RECORDS_REFRESH_INTERVAL = 15000;
 const MIN_CANDIDATE_GAMES = 3;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -24,6 +25,10 @@ const month = byId("pubgMonth");
 const typeFilter = byId("pubgTypeFilter");
 const ownTeam = byId("pubgOwnTeam");
 const opponents = byId("pubgOpponents");
+// 상대 팀 1은 opponents, 파전의 2~4번째 팀은 opponents2~4를 쓴다.
+const opponentTeamBoxes = [opponents, ...document.querySelectorAll(".pubg-extra-opponents")];
+const opponentTeamName = (index) => index ? `opponents${index + 1}` : "opponents";
+const opponentScoreName = (index) => index ? `opponentScore${index + 1}` : "opponentScore";
 const listMore = byId("pubgListMore");
 const balanceMore = byId("pubgBalanceMore");
 const teammateSearch = byId("pubgTeammateSearch");
@@ -45,7 +50,8 @@ let requestVersion = 0;
 let listLimit = PAGE_SIZE;
 let balanceLimit = BALANCE_SIZE;
 
-for (const [container, name, label] of [[ownTeam, "team", "우리 팀"], [opponents, "opponents", "상대 팀"]]) {
+for (const [container, name, label] of [[ownTeam, "team", "우리 팀"],
+  ...opponentTeamBoxes.map((box, index) => [box, opponentTeamName(index), index ? `상대 팀 ${index + 1}` : "상대 팀"])]) {
   for (let index = 1; index <= MAX_TEAM_SIZE; index += 1) {
     const input = document.createElement("input");
     input.name = name;
@@ -110,7 +116,7 @@ function recordRow(record) {
   const isPlacement = isPlacementType(record.type, record.landFormat);
   const values = [
     ["날짜", displayDate(record.date)],
-    ["구분", TYPES[record.type]],
+    ["구분", typeLabel(record)],
     ["멤버", ""],
     ["밸런스", record.balance || "—"],
     ["점수", record.score ?? "—"],
@@ -127,9 +133,14 @@ function recordRow(record) {
     if (label === "멤버") {
       cell.className = "pubg-record-members";
       cell.append(teamLine("우리 팀", record.team));
-      if (!isPlacement) cell.append(teamLine("상대 팀", record.opponents));
+      if (!isPlacement) {
+        for (const [index, side] of opponentSides(record).entries()) {
+          cell.append(teamLine(record.opponentTeams ? `상대 ${index + 1}` : "상대 팀", side.members));
+        }
+      }
     } else if (label === "점수" && !isPlacement) {
-      cell.append(labeledLine("우리 팀", record.score ?? "—"), labeledLine("상대 팀", record.opponentScore ?? "—"));
+      cell.append(labeledLine("우리 팀", record.score ?? "—"), ...opponentSides(record).map((side, index) =>
+        labeledLine(record.opponentTeams ? `상대 ${index + 1}` : "상대 팀", side.score ?? "—")));
     } else {
       const text = document.createElement("span");
       text.textContent = value;
@@ -153,6 +164,19 @@ function recordRow(record) {
   }
   row.append(actions);
   return row;
+}
+
+function typeLabel({ type, opponentTeams }) {
+  return opponentTeams ? `${TYPES[type]} 파전` : TYPES[type];
+}
+
+// 상대 팀별 멤버·점수·우리 팀 기준 승패. 파전이 아니면 저장된 승패를 그대로 쓴다.
+function opponentSides(record) {
+  if (!record.opponentTeams) return [{ members: record.opponents, score: record.opponentScore, result: record.result }];
+  return record.opponentTeams.map((members, index) => {
+    const score = record.opponentScores[index];
+    return { members, score, result: record.score > score ? "win" : record.score < score ? "loss" : "draw" };
+  });
 }
 
 // 4명을 넘는 팀은 4명씩 줄을 나눈다.
@@ -193,8 +217,14 @@ function renderBalances(filtered) {
   const grouped = new Map();
   for (const record of filtered) {
     if (record.type === "bingo" || !record.balance) continue;
-    if (!grouped.has(record.balance)) grouped.set(record.balance, []);
-    grouped.get(record.balance).push(record);
+    // 파전은 상대 팀마다의 밸런스 상대를 따로 집계한다.
+    const entries = record.opponentTeams
+      ? opponentSides(record).map((side, index) => [record.balances[index], { ...record, result: side.result, opponentScore: side.score }])
+      : [[record.balance, record]];
+    for (const [name, entry] of entries) {
+      if (!grouped.has(name)) grouped.set(name, []);
+      grouped.get(name).push(entry);
+    }
   }
   const groups = [...grouped.entries()].sort(([nameA, a], [nameB, b]) => b.length - a.length || nameA.localeCompare(nameB, "ko"));
   byId("pubgBalancesEmpty").hidden = records === null || !!groups.length;
@@ -232,7 +262,7 @@ function renderBalances(filtered) {
       const date = document.createElement("span");
       date.textContent = displayDate(match.date);
       const type = document.createElement("span");
-      type.textContent = TYPES[match.type];
+      type.textContent = typeLabel(match);
       const result = document.createElement("strong");
       result.className = `history-summary__result history-summary__result--${match.result}`;
       result.textContent = RESULTS[match.result];
@@ -252,17 +282,23 @@ function renderChemistry(allRecords) {
   const versusTeammates = new Map();
   const rivals = new Map();
   const reverse = { win: "loss", loss: "win", draw: "draw" };
-  for (const { type, landFormat, team, opponents, result } of allRecords) {
+  for (const record of allRecords) {
+    const { type, landFormat, team, result } = record;
+    const sides = opponentSides(record);
     const hostOnOwnTeam = team.some(isHost);
-    if (!hostOnOwnTeam && !opponents.some(isHost)) continue;
-    const hostTeam = hostOnOwnTeam ? team : opponents;
-    const opposingTeam = hostOnOwnTeam ? opponents : team;
-    const hostResult = hostOnOwnTeam ? result : reverse[result];
+    const hostSide = sides.find((side) => side.members.some(isHost));
+    if (!hostOnOwnTeam && !hostSide) continue;
+    const hostTeam = hostOnOwnTeam ? team : hostSide.members;
+    const hostResult = hostOnOwnTeam ? result : reverse[hostSide.result];
     addChemistryResult(teammates, hostTeam, hostResult);
 
     if (isPlacementType(type, landFormat)) continue;
     addChemistryResult(versusTeammates, hostTeam, hostResult);
-    addChemistryResult(rivals, opposingTeam, reverse[hostResult]);
+    if (hostOnOwnTeam) {
+      for (const side of sides) addChemistryResult(rivals, side.members, reverse[side.result]);
+    } else {
+      addChemistryResult(rivals, team, reverse[hostResult]);
+    }
   }
 
   const partners = [...teammates].map(([name, counts]) => ({
@@ -370,8 +406,9 @@ function renderLosingStreak(insightRecords) {
 
 function renderAllTeammates(insightRecords) {
   const appearances = new Map();
-  for (const { team, opponents } of insightRecords) {
-    const teammates = !team.some(isHost) && opponents.some(isHost) ? opponents : team;
+  for (const record of insightRecords) {
+    const hostSide = opponentSides(record).find((side) => side.members.some(isHost));
+    const teammates = !record.team.some(isHost) && hostSide ? hostSide.members : record.team;
     for (const name of new Set(teammates)) {
       if (!isHost(name)) appearances.set(name, (appearances.get(name) ?? 0) + 1);
     }
@@ -530,21 +567,36 @@ function updateEditor() {
   byId("pubgLandFormat").disabled = !isLand;
   byId("pubgTimeLimit").hidden = !allowsTimeLimit;
   fields.timeLimited.disabled = !allowsTimeLimit;
+  const isFunding = type === "funding";
+  const isMulti = isFunding && fields.fundingFormat.value === "multi";
+  const teamCount = isMulti ? Number(fields.teamCount.value) : 1;
+  byId("pubgFundingFormat").hidden = !isFunding;
+  byId("pubgFundingFormat").disabled = !isFunding;
+  byId("pubgTeamCount").hidden = !isMulti;
+  byId("pubgTeamCount").disabled = !isMulti;
   byId("pubgScoreLabel").textContent = isPlacement ? "팀 점수" : "우리 팀 점수";
-  opponents.hidden = isPlacement;
+  opponentTeamBoxes.forEach((box, index) => {
+    box.hidden = isPlacement || index >= teamCount;
+  });
+  opponents.querySelector("strong").textContent = isMulti ? "상대 팀 1" : "상대 팀";
   const canExpand = type !== "bingo"; // 미션빙고만 팀당 4명 고정
   const expanded = canExpand && extraMembersOpen;
   expandMembersButton.hidden = !canExpand;
   expandMembersButton.textContent = expanded ? "−" : "+";
   expandMembersButton.setAttribute("aria-expanded", String(expanded));
   expandMembersButton.setAttribute("aria-label", expanded ? "추가 멤버 입력 접기" : "멤버 입력 4칸씩 추가");
-  for (const input of editor.querySelectorAll('input[name="team"], input[name="opponents"]')) {
+  for (const input of editor.querySelectorAll(".pubg-members input")) {
     const extra = input.hasAttribute("data-extra-member");
     input.hidden = extra && !expanded;
-    input.disabled = input.hidden || (input.name === "opponents" && isPlacement);
+    input.disabled = input.hidden || input.parentElement.hidden;
   }
   byId("pubgOpponentScore").hidden = isPlacement;
-  fields.opponentScore.disabled = isPlacement;
+  byId("pubgOpponentScore").firstChild.textContent = isMulti ? "상대 팀 1 점수" : "상대 팀 점수";
+  for (let index = 0; index < MAX_OPPONENT_TEAMS; index += 1) {
+    const input = fields[opponentScoreName(index)];
+    input.disabled = isPlacement || index >= teamCount;
+    if (index) input.parentElement.hidden = input.disabled;
+  }
   byId("pubgFactoryFields").hidden = !isPlacement;
   fields.surrendered.disabled = !isPlacement;
   fields.rank.disabled = !isPlacement || fields.surrendered.checked;
@@ -620,11 +672,17 @@ function openManage(nextAction, record = null) {
     fields.type.value = record.type;
     fields.landFormat.value = record.landFormat ?? "factory";
     fields.timeLimited.checked = record.timeLimited === true;
-    for (const [name, members] of [["team", record.team], ["opponents", record.opponents]]) {
+    const sides = opponentSides(record);
+    if (record.opponentTeams) {
+      fields.fundingFormat.value = "multi";
+      fields.teamCount.value = String(sides.length);
+    }
+    for (const [name, members] of [["team", record.team],
+      ...sides.map((side, index) => [opponentTeamName(index), side.members])]) {
       [...fields[name]].forEach((input, index) => { input.value = members[index] ?? ""; });
     }
     fields.score.value = record.score ?? "";
-    fields.opponentScore.value = record.opponentScore ?? "";
+    sides.forEach((side, index) => { fields[opponentScoreName(index)].value = side.score ?? ""; });
     fields.targetScore.value = record.targetScore ?? "";
     fields.rank.value = record.rank ?? "";
     fields.surrendered.checked = record.surrendered;
@@ -668,7 +726,7 @@ expandMembersButton.addEventListener("click", () => {
 });
 
 editor.addEventListener("change", (event) => {
-  if (["type", "landFormat", "surrendered"].includes(event.target.name)) updateEditor();
+  if (["type", "landFormat", "fundingFormat", "teamCount", "surrendered"].includes(event.target.name)) updateEditor();
 });
 editor.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -677,28 +735,31 @@ editor.addEventListener("submit", async (event) => {
   const type = data.get("type");
   const landFormat = data.get("landFormat");
   const isPlacement = isPlacementType(type, landFormat);
-  const team = [];
-  const otherTeam = [];
-  const names = data.getAll("team").map((name) => name.trim());
-  const opponentNames = data.getAll("opponents").map((name) => name.trim());
-  for (const [index, name] of names.entries()) {
-    const opponent = opponentNames[index];
-    if (index >= BASE_TEAM_SIZE && !name && !opponent) continue;
-    if (!name || (!isPlacement && !opponent)) {
-      status.textContent = index >= BASE_TEAM_SIZE ? "추가 멤버는 같은 줄에 양쪽 팀 이름을 입력해 주세요." : "멤버 이름을 모두 입력해 주세요.";
+  const isMulti = type === "funding" && data.get("fundingFormat") === "multi";
+  const teamCount = isPlacement ? 0 : isMulti ? Number(data.get("teamCount")) : 1;
+  const names = ["team", ...Array.from({ length: teamCount }, (_, index) => opponentTeamName(index))]
+    .map((name) => data.getAll(name).map((value) => value.trim()));
+  const teams = names.map(() => []);
+  for (let slot = 0; slot < names[0].length; slot += 1) {
+    const row = names.map((members) => members[slot]);
+    if (slot >= BASE_TEAM_SIZE && row.every((name) => !name)) continue;
+    if (row.some((name) => !name)) {
+      status.textContent = slot >= BASE_TEAM_SIZE ? "추가 멤버는 같은 줄에 모든 팀 이름을 입력해 주세요." : "멤버 이름을 모두 입력해 주세요.";
       return;
     }
-    team.push(name);
-    if (!isPlacement) otherTeam.push(opponent);
+    row.forEach((name, index) => teams[index].push(name));
   }
+  const [team, ...opponentTeams] = teams;
+  const opponentScores = opponentTeams.map((_, index) => Number(data.get(opponentScoreName(index))));
   const targetScore = data.get("targetScore");
   const record = {
-    date: data.get("date"), type, landFormat, team, opponents: otherTeam,
+    date: data.get("date"), type, landFormat, team, opponents: opponentTeams.flat(),
     timeLimited: data.has("timeLimited"),
-    score: Number(data.get("score")), opponentScore: isPlacement ? null : Number(data.get("opponentScore")),
+    score: Number(data.get("score")), opponentScore: isPlacement ? null : opponentScores[0],
     targetScore: targetScore === "" ? null : Number(targetScore),
     rank: data.has("rank") ? Number(data.get("rank")) : null,
     surrendered: data.has("surrendered"),
+    ...(isMulti && { fundingFormat: "multi", opponentTeams, opponentScores }),
   };
   await saveChange(record);
 });

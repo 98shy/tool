@@ -73,6 +73,22 @@ function normalizePubgRecord(value) {
       (targetScore !== null && !validScore(targetScore))) return null;
 
   const ownTeam = team.map((name) => name.trim());
+  const hostIndex = ownTeam.findIndex((name) => ["수힛", "수히"].includes(name.replace(/\s/g, "")));
+  if (type === "funding" && value.fundingFormat === "multi") {
+    const { opponentTeams, opponentScores } = value;
+    if (!Array.isArray(opponentTeams) || opponentTeams.length < 2 || opponentTeams.length > 4 ||
+        !opponentTeams.every((members) => validTeam(members) && members.length === team.length) ||
+        !Array.isArray(opponentScores) || opponentScores.length !== opponentTeams.length ||
+        !opponentScores.every(validScore)) return null;
+    const teams = opponentTeams.map((members) => members.map((name) => name.trim()));
+    // 밸런스는 상대 팀마다 한 명씩, 수힛과 같은 자리의 멤버다.
+    const balances = hostIndex < 0 ? [] : teams.map((members) => members[hostIndex]);
+    const best = Math.max(...opponentScores);
+    return { date, type, landFormat, fundingFormat: "multi", timeLimited: value.timeLimited === true,
+      team: ownTeam, opponents: teams.flat(), opponentTeams: teams, balance: balances.join(", "), balances,
+      score, targetScore, opponentScore: best, opponentScores: [...opponentScores], rank: null, surrendered: false,
+      result: score > best ? "win" : score < best ? "loss" : "draw" };
+  }
   if (isPlacement) {
     if (typeof surrendered !== "boolean" ||
         (!surrendered && (!Number.isSafeInteger(rank) || rank < 1 || rank > 100))) return null;
@@ -84,7 +100,6 @@ function normalizePubgRecord(value) {
   const timeLimited = (type === "funding" || landFormat === "funding") && value.timeLimited === true;
   const result = score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw";
   const opposingTeam = opponents.map((name) => name.trim());
-  const hostIndex = ownTeam.findIndex((name) => ["수힛", "수히"].includes(name.replace(/\s/g, "")));
   return { date, type, landFormat, timeLimited, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",
     score, targetScore, opponentScore, rank: null, surrendered: false,
     result };
