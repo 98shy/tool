@@ -62,7 +62,6 @@ for (const [container, name, label] of [[ownTeam, "team", "우리 팀"],
   for (let index = 1; index <= MAX_TEAM_SIZE; index += 1) {
     const input = document.createElement("input");
     input.name = name;
-    input.required = index <= BASE_TEAM_SIZE;
     if (index > BASE_TEAM_SIZE) {
       input.dataset.extraMember = "";
       input.hidden = true;
@@ -187,7 +186,7 @@ function opponentSides(record) {
 // 4명을 넘는 팀은 4명씩 줄을 나눈다.
 function teamLine(label, members) {
   if (!members.length) return labeledLine(label, "—");
-  const team = [...members, ...Array(Math.max(0, BASE_TEAM_SIZE - members.length)).fill("—")];
+  const team = [...members.map((name) => name || "—"), ...Array(Math.max(0, BASE_TEAM_SIZE - members.length)).fill("—")];
   if (team.length <= BASE_TEAM_SIZE) return labeledLine(label, team.join(" · "));
   const line = labeledLine(label, "");
   line.classList.add("is-wrapped");
@@ -409,7 +408,7 @@ rankDialog.addEventListener("click", (event) => {
 
 function addChemistryResult(groups, team, result) {
   for (const name of new Set(team)) {
-    if (isHost(name)) continue;
+    if (!name || isHost(name)) continue;
     if (!groups.has(name)) groups.set(name, { win: 0, draw: 0, loss: 0 });
     groups.get(name)[result] += 1;
   }
@@ -496,7 +495,7 @@ function renderAllTeammates(insightRecords) {
     const hostSide = opponentSides(record).find((side) => side.members.some(isHost));
     const teammates = !record.team.some(isHost) && hostSide ? hostSide.members : record.team;
     for (const name of new Set(teammates)) {
-      if (!isHost(name)) appearances.set(name, (appearances.get(name) ?? 0) + 1);
+      if (name && !isHost(name)) appearances.set(name, (appearances.get(name) ?? 0) + 1);
     }
   }
   teammateNames = [...appearances].sort(([a, aCount], [b, bCount]) =>
@@ -832,12 +831,8 @@ editor.addEventListener("submit", async (event) => {
   const teamCount = isPlacement ? 0 : isMulti ? Number(data.get("teamCount")) : 1;
   const names = ["team", ...Array.from({ length: teamCount }, (_, index) => opponentTeamName(index))]
     .map((name) => data.getAll(name).map((value) => value.trim()));
-  // 처음 4명은 필수, 추가 칸은 팀마다 입력한 이름만 저장한다.
-  if (names.some((members) => members.slice(0, BASE_TEAM_SIZE).some((name) => !name))) {
-    status.textContent = "멤버 1~4의 이름을 모두 입력해 주세요.";
-    return;
-  }
-  const teams = names.map((members) => members.filter(Boolean));
+  // 이름은 모두 선택 입력이다. 밸런스는 자리로 맞추므로 중간 빈칸은 두고 뒤쪽 빈칸만 뺀다.
+  const teams = names.map((members) => members.slice(0, members.findLastIndex(Boolean) + 1));
   const [team, ...opponentTeams] = teams;
   const opponentScores = opponentTeams.map((_, index) => Number(data.get(opponentScoreName(index))));
   const targetScore = data.get("targetScore");

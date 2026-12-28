@@ -66,13 +66,18 @@ function normalizePubgRecord(value) {
   if (type === "land" && !["factory", "funding"].includes(landFormat)) return null;
   const isPlacement = isPlacementType(type, landFormat);
   const maxTeamSize = type === "bingo" ? 4 : 8;
-  const validTeam = (members) => Array.isArray(members) && members.length >= 4 && members.length <= maxTeamSize &&
-    members.every((name) => typeof name === "string" && name.trim() && name.trim().length <= 40);
+  const validTeam = (members) => Array.isArray(members) && members.length <= maxTeamSize &&
+    members.every((name) => typeof name === "string" && name.trim().length <= 40);
+  // 이름은 모두 선택 입력이다. 밸런스는 자리로 맞추므로 중간 빈칸은 두고 뒤쪽 빈칸만 뺀다.
+  const trimTeam = (members) => {
+    const names = members.map((name) => name.trim());
+    return names.slice(0, names.findLastIndex(Boolean) + 1);
+  };
   const validScore = (points) => Number.isSafeInteger(points) && points >= -99999 && points <= 99999;
   if (!["funding", "factory", "bingo", "land"].includes(type) || !validTeam(team) || !validScore(score) ||
       (targetScore !== null && !validScore(targetScore))) return null;
 
-  const ownTeam = team.map((name) => name.trim());
+  const ownTeam = trimTeam(team);
   const hostIndex = ownTeam.findIndex((name) => ["수힛", "수히"].includes(name.replace(/\s/g, "")));
   if (type === "funding" && value.fundingFormat === "multi") {
     const { opponentTeams, opponentScores } = value;
@@ -80,7 +85,7 @@ function normalizePubgRecord(value) {
         !opponentTeams.every(validTeam) ||
         !Array.isArray(opponentScores) || opponentScores.length !== opponentTeams.length ||
         !opponentScores.every(validScore)) return null;
-    const teams = opponentTeams.map((members) => members.map((name) => name.trim()));
+    const teams = opponentTeams.map(trimTeam);
     // 밸런스는 상대 팀마다 한 명씩, 수힛과 같은 자리의 멤버다.
     const balances = hostIndex < 0 ? [] : teams.map((members) => members[hostIndex] ?? "");
     const best = Math.max(...opponentScores);
@@ -99,7 +104,7 @@ function normalizePubgRecord(value) {
   if (!validTeam(opponents) || !validScore(opponentScore)) return null;
   const timeLimited = (type === "funding" || landFormat === "funding") && value.timeLimited === true;
   const result = score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw";
-  const opposingTeam = opponents.map((name) => name.trim());
+  const opposingTeam = trimTeam(opponents);
   return { date, type, landFormat, timeLimited, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",
     score, targetScore, opponentScore, rank: null, surrendered: false,
     result };
