@@ -57,6 +57,7 @@
   font-size: 13px;
 }
 .pubg-rank-list li span { color: var(--muted); font-size: 12px; }
+.pubg-rank-list li .pubg-rank-number { display: inline-block; min-width: 30px; margin-inline-end: 4px; font-variant-numeric: tabular-nums; }
 .pubg-rank-list:not(.is-avoid) li > strong:last-child { font-size: 17px; }
 .pubg-rank-list.is-best li > strong:last-child { color: var(--teal); }
 .pubg-rank-list.is-worst li > strong:last-child { color: var(--danger); }
@@ -75,7 +76,7 @@
 }
 .pubg-rank-dialog .pubg-rank-heading h2 { margin: 0; outline: none; }
 .pubg-rank-dialog input { width: 100%; box-sizing: border-box; min-height: 36px; margin: 6px 0; padding: 4px 8px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 14px; }
-.pubg-rank-dialog .pubg-rank-list { display: block; height: min(290px, 50dvh); overflow: auto; }
+.pubg-rank-dialog .pubg-rank-list { display: block; height: min(570px, 60dvh); overflow: auto; }
 .pubg-rank-dialog p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 .pubg-losing-streak {
   display: grid;

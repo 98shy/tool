@@ -5,7 +5,7 @@ const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
 const RANK_PREVIEW = 3;
-const RANK_POPUP = 5;
+const RANK_POPUP = 10;
 const BASE_TEAM_SIZE = 4;
 const MAX_TEAM_SIZE = 8;
 const MAX_OPPONENT_TEAMS = 4;
@@ -314,7 +314,7 @@ function renderChemistry(allRecords) {
     const ranked = partners.filter(({ wins }) => direction === 1 || wins > 0).sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
       b.games - a.games || direction * b.name.localeCompare(a.name, "ko"));
     renderRanking(id, ranked.map(({ name, games, wins }) =>
-      partnerRow(name, `${games}전 ${wins}승 ${games - wins}패`, `${Math.round(wins / games * 100)}%`)));
+      partnerRow(name, `${games}전 ${wins}승 ${games - wins}패`, `${Math.round(wins / games * 100)}%`, `${wins / games}/${games}`)));
   }
   byId("pubgInsightsTitle").closest("section").hidden = records === null;
   byId("pubgPartnersEmpty").hidden = !!teammates.size;
@@ -323,12 +323,13 @@ function renderChemistry(allRecords) {
   const buddies = [...teammates].sort(([nameA, a], [nameB, b]) =>
     games(b) - games(a) || b.win - a.win || nameA.localeCompare(nameB, "ko"));
   renderRanking("pubgBuddies", buddies.map(([name, counts]) => partnerRow(name,
-    `${games(counts)}전 ${counts.win}승 ${counts.draw ? `${counts.draw}무 ` : ""}${counts.loss}패`, winRate(counts))));
+    `${games(counts)}전 ${counts.win}승 ${counts.draw ? `${counts.draw}무 ` : ""}${counts.loss}패`, winRate(counts),
+    `${games(counts)}/${counts.win}`)));
   renderChemistryCandidates(versusTeammates, rivals);
 }
 
-function partnerRow(name, record, percent) {
-  return { name, build: () => {
+function partnerRow(name, record, percent, tie) {
+  return { name, tie, build: () => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
@@ -342,13 +343,30 @@ function partnerRow(name, record, percent) {
 }
 
 // 카드에는 상위 3명, 팝업에는 상위 5명 또는 검색 결과를 보여준다.
-function renderRanking(id, rows) {
+function renderRanking(id, ranked) {
+  // 기록이 똑같으면 같은 등수를 준다. 검색 결과에도 전체 등수가 그대로 보인다.
+  let rank = 0;
+  const rows = ranked.map((row, index) => {
+    if (row.tie !== ranked[index - 1]?.tie) rank = index + 1;
+    return { name: row.name, build: withRank(row.build, rank) };
+  });
   rankings.set(id, rows);
   byId(id).replaceChildren(...rows.slice(0, RANK_PREVIEW).map((row) => row.build()));
   document.querySelector(`[data-rank="${id}"]`).hidden = !rows.length;
   const empty = byId(`${id}Empty`);
   empty.hidden = !!rows.length;
   if (openRanking?.dataset.rank === id) renderRankResults();
+}
+
+function withRank(build, rank) {
+  return () => {
+    const item = build();
+    const number = document.createElement("span");
+    number.className = "pubg-rank-number";
+    number.textContent = `${rank}위`;
+    item.firstChild.prepend(number);
+    return item;
+  };
 }
 
 function renderRankResults() {
@@ -410,7 +428,7 @@ function renderChemistryCandidates(teammates, rivals) {
     });
   }
   ranked.sort((a, b) => b.gap - a.gap || b.games - a.games || a.name.localeCompare(b.name, "ko"));
-  renderRanking("pubgCandidates", ranked.map(({ name, together, against }) => ({ name, build: () => {
+  renderRanking("pubgCandidates", ranked.map(({ name, together, against, gap, games }) => ({ name, tie: `${gap}/${games}`, build: () => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
