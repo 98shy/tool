@@ -307,22 +307,25 @@ function renderChemistry(allRecords) {
     }
   }
 
-  const partners = [...teammates].map(([name, counts]) => ({
+  // 검색에서는 순위 조건과 상관없이 같은 팀이었던 모든 사람을 보여준다.
+  const games = ({ win, draw, loss }) => win + draw + loss;
+  const byGames = [...teammates].sort(([nameA, a], [nameB, b]) =>
+    games(b) - games(a) || b.win - a.win || nameA.localeCompare(nameB, "ko"));
+  const partners = byGames.map(([name, counts]) => ({
     name, wins: counts.win, games: counts.win + counts.loss,
-  })).filter(({ games }) => games >= MIN_RANK_GAMES);
+  }));
+  const partnerItem = ({ name, games, wins }) => partnerRow(name, `${games}전 ${wins}승 ${games - wins}패`,
+    winRate({ win: wins, loss: games - wins }), `${wins / games}/${games}`);
   for (const [id, direction] of [["pubgBestPartners", -1], ["pubgWorstPartners", 1]]) {
-    const ranked = partners.filter(({ wins }) => direction === 1 || wins > 0).sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
-      b.games - a.games || direction * b.name.localeCompare(a.name, "ko"));
-    renderRanking(id, ranked.map(({ name, games, wins }) =>
-      partnerRow(name, `${games}전 ${wins}승 ${games - wins}패`, `${Math.round(wins / games * 100)}%`, `${wins / games}/${games}`)));
+    const ranked = partners.filter(({ wins, games }) => games >= MIN_RANK_GAMES && (direction === 1 || wins > 0))
+      .sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
+        b.games - a.games || direction * b.name.localeCompare(a.name, "ko"));
+    renderRanking(id, ranked.map(partnerItem), partners.filter((partner) => !ranked.includes(partner)).map(partnerItem));
   }
   byId("pubgInsightsTitle").closest("section").hidden = records === null;
   byId("pubgPartnersEmpty").hidden = !!teammates.size;
   // 깐부는 같은 팀으로 가장 많이 뛴 사람. 판수 조건 없이 누적 전적을 보여준다.
-  const games = ({ win, draw, loss }) => win + draw + loss;
-  const buddies = [...teammates].sort(([nameA, a], [nameB, b]) =>
-    games(b) - games(a) || b.win - a.win || nameA.localeCompare(nameB, "ko"));
-  renderRanking("pubgBuddies", buddies.map(([name, counts]) => partnerRow(name,
+  renderRanking("pubgBuddies", byGames.map(([name, counts]) => partnerRow(name,
     `${games(counts)}전 ${counts.win}승 ${counts.draw ? `${counts.draw}무 ` : ""}${counts.loss}패`, winRate(counts),
     `${games(counts)}/${counts.win}`)));
   renderChemistryCandidates(versusTeammates, rivals);
@@ -342,19 +345,19 @@ function partnerRow(name, record, percent, tie) {
   } };
 }
 
-// 카드에는 상위 3명, 팝업에는 상위 5명 또는 검색 결과를 보여준다.
-function renderRanking(id, ranked) {
+// 카드에는 상위 3명, 팝업에는 상위 10명. 검색은 순위 밖(others)까지 모두 찾는다.
+function renderRanking(id, ranked, others = []) {
   // 기록이 똑같으면 같은 등수를 준다. 검색 결과에도 전체 등수가 그대로 보인다.
   let rank = 0;
   const rows = ranked.map((row, index) => {
     if (row.tie !== ranked[index - 1]?.tie) rank = index + 1;
-    return { name: row.name, build: withRank(row.build, rank) };
+    return { name: row.name, build: withRank(row.build, `${rank}위`) };
   });
-  rankings.set(id, rows);
+  const all = [...rows, ...others.map((row) => ({ name: row.name, build: withRank(row.build, "—") }))];
+  rankings.set(id, { rows, all });
   byId(id).replaceChildren(...rows.slice(0, RANK_PREVIEW).map((row) => row.build()));
-  document.querySelector(`[data-rank="${id}"]`).hidden = !rows.length;
-  const empty = byId(`${id}Empty`);
-  empty.hidden = !!rows.length;
+  document.querySelector(`[data-rank="${id}"]`).hidden = !all.length;
+  byId(`${id}Empty`).hidden = !!rows.length;
   if (openRanking?.dataset.rank === id) renderRankResults();
 }
 
@@ -363,16 +366,16 @@ function withRank(build, rank) {
     const item = build();
     const number = document.createElement("span");
     number.className = "pubg-rank-number";
-    number.textContent = `${rank}위`;
+    number.textContent = rank;
     item.firstChild.prepend(number);
     return item;
   };
 }
 
 function renderRankResults() {
-  const rows = rankings.get(openRanking.dataset.rank) ?? [];
+  const { rows = [], all = [] } = rankings.get(openRanking.dataset.rank) ?? {};
   const query = normalizeSearchText(rankSearch.value);
-  const shown = query ? rows.filter(({ name }) => matchesName(name, query)) : rows.slice(0, RANK_POPUP);
+  const shown = query ? all.filter(({ name }) => matchesName(name, query)) : rows.slice(0, RANK_POPUP);
   rankResults.replaceChildren(...shown.map((row) => row.build()));
   byId("pubgRankEmpty").hidden = !!shown.length;
   byId("pubgRankEmpty").textContent = query ? `검색 결과가 없습니다. ${openRanking.dataset.note}` : "현재는 없습니다.";
@@ -413,22 +416,28 @@ function addChemistryResult(groups, team, result) {
 }
 
 function renderChemistryCandidates(teammates, rivals) {
-  const ranked = [];
-  for (const [name, together] of teammates) {
-    const against = rivals.get(name);
-    if (!against || together.win >= together.loss || against.win <= against.loss) continue;
+  const none = { win: 0, draw: 0, loss: 0 };
+  const everyone = [...new Set([...teammates.keys(), ...rivals.keys()])].map((name) => {
+    const together = teammates.get(name) ?? none;
+    const against = rivals.get(name) ?? none;
     const teamGames = together.win + together.loss;
     const rivalGames = against.win + against.loss;
-    const games = teamGames + rivalGames;
-    if (games + together.draw + against.draw < MIN_RANK_GAMES) continue;
-    ranked.push({
+    return {
       name, together, against,
       gap: against.win / rivalGames - together.win / teamGames,
-      games,
-    });
-  }
-  ranked.sort((a, b) => b.gap - a.gap || b.games - a.games || a.name.localeCompare(b.name, "ko"));
-  renderRanking("pubgCandidates", ranked.map(({ name, together, against, gap, games }) => ({ name, tie: `${gap}/${games}`, build: () => {
+      games: teamGames + rivalGames,
+      total: teamGames + rivalGames + together.draw + against.draw,
+    };
+  }).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "ko"));
+  const ranked = everyone.filter(({ together, against, total }) =>
+    together.win < together.loss && against.win > against.loss && total >= MIN_RANK_GAMES)
+    .sort((a, b) => b.gap - a.gap || b.games - a.games || a.name.localeCompare(b.name, "ko"));
+  renderRanking("pubgCandidates", ranked.map(candidateRow),
+    everyone.filter((person) => !ranked.includes(person)).map(candidateRow));
+}
+
+function candidateRow({ name, together, against, gap, games }) {
+  return { name, tie: `${gap}/${games}`, build: () => {
     const item = document.createElement("li");
     const member = document.createElement("strong");
     member.textContent = name;
@@ -446,7 +455,7 @@ function renderChemistryCandidates(teammates, rivals) {
     }
     item.append(member, records);
     return item;
-  } })));
+  } };
 }
 
 function renderLosingStreak(insightRecords) {
@@ -621,6 +630,8 @@ function renderTypeRecords(filtered) {
     details.append(score, badge);
     if (monthly) {
       const monthRate = document.createElement("p");
+      monthRate.className = "pubg-type-record__rate";
+      details.className = "pubg-type-record__month";
       monthRate.textContent = `승률 ${winRate(recentCounts)}`;
       details.append(monthRate);
     }
