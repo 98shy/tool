@@ -113,7 +113,7 @@ function recordRow(record) {
     ["구분", TYPES[record.type]],
     ["멤버", ""],
     ["밸런스", record.balance || "—"],
-    ["점수", record.score],
+    ["점수", record.score ?? "—"],
     ["목표 점수", record.targetScore ?? "—"],
     ["등수", record.surrendered ? "서렌" : record.rank ? `${record.rank}위` : "—"],
     ["승패", RESULTS[record.result]],
@@ -129,7 +129,7 @@ function recordRow(record) {
       cell.append(teamLine("우리 팀", record.team));
       if (!isPlacement) cell.append(teamLine("상대 팀", record.opponents));
     } else if (label === "점수" && !isPlacement) {
-      cell.append(labeledLine("우리 팀", record.score), labeledLine("상대 팀", record.opponentScore));
+      cell.append(labeledLine("우리 팀", record.score ?? "—"), labeledLine("상대 팀", record.opponentScore ?? "—"));
     } else {
       const text = document.createElement("span");
       text.textContent = value;
@@ -156,7 +156,9 @@ function recordRow(record) {
 }
 
 // 4명을 넘는 팀은 4명씩 줄을 나눈다.
-function teamLine(label, team) {
+function teamLine(label, members) {
+  if (!members.length) return labeledLine(label, "—");
+  const team = [...members, ...Array(Math.max(0, BASE_TEAM_SIZE - members.length)).fill("—")];
   if (team.length <= BASE_TEAM_SIZE) return labeledLine(label, team.join(" · "));
   const line = labeledLine(label, "");
   line.classList.add("is-wrapped");
@@ -236,7 +238,7 @@ function renderBalances(filtered) {
       result.textContent = RESULTS[match.result];
       const score = document.createElement("strong");
       score.className = "history-summary__detail-score";
-      score.textContent = `${match.score} : ${match.opponentScore}`;
+      score.textContent = `${match.score ?? "—"} : ${match.opponentScore ?? "—"}`;
       item.append(date, type, result, score);
       details.append(item);
     }
@@ -621,7 +623,7 @@ function openManage(nextAction, record = null) {
     for (const [name, members] of [["team", record.team], ["opponents", record.opponents]]) {
       [...fields[name]].forEach((input, index) => { input.value = members[index] ?? ""; });
     }
-    fields.score.value = record.score;
+    fields.score.value = record.score ?? "";
     fields.opponentScore.value = record.opponentScore ?? "";
     fields.targetScore.value = record.targetScore ?? "";
     fields.rank.value = record.rank ?? "";

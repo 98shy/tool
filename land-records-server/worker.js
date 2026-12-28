@@ -183,7 +183,8 @@ export class LandRecords {
     return Response.json(this.sql.exec("SELECT id, created_at, updated_at, data FROM land_records ORDER BY date DESC, created_at DESC, id").toArray()
       .map(({ id, created_at, updated_at, data }) => {
         const record = JSON.parse(data);
-        if (isPlacementType(record.type, record.landFormat)) record.result = placementResult(record.rank, record.surrendered);
+        // 점수·등수 없이 옮겨 온 전적은 저장된 승패를 그대로 쓴다.
+        if (isPlacementType(record.type, record.landFormat) && (record.rank !== null || record.surrendered)) record.result = placementResult(record.rank, record.surrendered);
         return { ...record, id, createdAt: created_at, updatedAt: updated_at };
       }));
   }
