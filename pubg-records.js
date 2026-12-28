@@ -9,7 +9,7 @@ const BASE_TEAM_SIZE = 4;
 const MAX_TEAM_SIZE = 8;
 const MAX_OPPONENT_TEAMS = 4;
 const RECORDS_REFRESH_INTERVAL = 15000;
-const MIN_CANDIDATE_GAMES = 3;
+const MIN_RANK_GAMES = 5;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const byId = (id) => document.getElementById(id);
 const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
@@ -303,7 +303,7 @@ function renderChemistry(allRecords) {
 
   const partners = [...teammates].map(([name, counts]) => ({
     name, wins: counts.win, games: counts.win + counts.loss,
-  })).filter(({ games }) => games > 0);
+  })).filter(({ games }) => games >= MIN_RANK_GAMES);
   for (const [id, direction] of [["pubgBestPartners", -1], ["pubgWorstPartners", 1]]) {
     const ranked = partners.filter(({ wins }) => direction === 1 || wins > 0).sort((a, b) => direction * (a.wins / a.games - b.wins / b.games) ||
       b.games - a.games || direction * b.name.localeCompare(a.name, "ko"));
@@ -321,7 +321,7 @@ function renderChemistry(allRecords) {
   }
   byId("pubgInsightsTitle").closest("section").hidden = records === null;
   byId("pubgBestPartnersEmpty").hidden = partners.some(({ wins }) => wins > 0);
-  byId("pubgPartnersEmpty").hidden = !!partners.length;
+  byId("pubgPartnersEmpty").hidden = !!teammates.size;
   renderChemistryCandidates(versusTeammates, rivals);
 }
 
@@ -389,7 +389,7 @@ function renderChemistryCandidates(teammates, rivals) {
     const teamGames = together.win + together.loss;
     const rivalGames = against.win + against.loss;
     const games = teamGames + rivalGames;
-    if (games + together.draw + against.draw < MIN_CANDIDATE_GAMES) continue;
+    if (games + together.draw + against.draw < MIN_RANK_GAMES) continue;
     ranked.push({
       name, together, against,
       gap: against.win / rivalGames - together.win / teamGames,
