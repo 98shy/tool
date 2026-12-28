@@ -73,13 +73,13 @@
 }
 .pubg-rank-slot { position: relative; }
 .pubg-rank-slot, .pubg-rank-panel { display: grid; align-content: start; }
-.pubg-rank-panel > button { justify-self: end; align-self: start; min-height: 28px; margin-top: 6px; padding: 4px 8px; font-size: 13px; line-height: 18px; }
+.pubg-rank-panel > button.mixer-button { width: 100%; min-height: 28px; margin-top: 6px; padding: 4px 8px; color: var(--ink); background: var(--surface); border: 0; font-size: 13px; line-height: 18px; }
+.pubg-rank-panel > button.mixer-button:is(:hover, :focus-visible) { color: #fff; background: var(--navy); }
 .pubg-rank-slot.is-expanded .pubg-rank-panel {
   position: absolute;
   z-index: 4;
-  inset: -7px -9px auto;
+  inset: -6px -8px auto;
   padding: 6px 8px 8px;
-  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   box-shadow: 0 6px 18px #101b2524;
