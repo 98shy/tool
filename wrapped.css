@@ -1,0 +1,30 @@
+.wrapped-launch { display: flex; justify-content: center; margin: 8px 0 4px; }
+.wrapped-launch button {
+  padding: 14px 26px; border: 1px solid #3b2f55; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(100deg, #17122b, #3a1d4d 55%, #17122b); color: #ffe6b8;
+  font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.2; letter-spacing: 0.02em;
+}
+.wrapped-launch button:hover, .wrapped-launch button:focus-visible { filter: brightness(1.3); }
+
+.wrapped-dialog {
+  width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; padding: 0;
+  border: 0; background: #05060d; color: #fff; overflow: hidden;
+}
+.wrapped-dialog canvas { display: block; width: 100%; height: 100%; }
+.wrapped-dialog button {
+  border: 1px solid #ffffff55; border-radius: 999px; background: #0b0c18cc; color: #fff;
+  padding: 10px 20px; font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer;
+}
+.wrapped-dialog button:hover { background: #2a2140; }
+.wrapped-dialog [hidden] { display: none; }
+.wrapped-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }
+.wrapped-card {
+  position: absolute; inset: 0; margin: auto; width: min(320px, 74vw); height: min(480px, 66dvh);
+  display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center;
+}
+.wrapped-card h2 { margin: 0; font-size: clamp(30px, 9vw, 44px); line-height: 1.15; color: #ffe6b8; }
+.wrapped-card p { margin: 0; color: #b9b4d6; font-size: 14px; }
+.wrapped-end {
+  position: absolute; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex; justify-content: center; gap: 10px;
+}
