@@ -16,7 +16,7 @@ const ZOOM_AT = 13800;
 const ZOOM_TIME = 2200;
 const LEAVE_AT = 5600;  // 두 번째 말풍선 뒤 걸어 나간다
 
-let width = 0, height = 0, ratio = 1, panelWidth = 0;
+let width = 0, height = 0, ratio = 1, panelWidth = 0, panelGap = 0;
 let scene = "walk", sceneStart = 0, frame = 0, leaveTime = 6000;
 let stars = [];
 let street, scenery, tinted;
@@ -101,16 +101,16 @@ const NECK = [
   ".H...ggggGGGGgggg.....",
 ];
 const ARMS_DOWN = [
-  ".....ggggnggngggg.....",
-  "....ggggggnnggggg.....",
+  ".....gggggggggggg.....",
+  "....ggggggggggggg.....",
   "....gg.gggggggg.gg....",
   "....gg.gGgggGgg.gg....",
   "....gg.ggggggg..gg....",
   "....ss.ggggggg..ss....",
 ];
 const ARMS_PHONE = [
-  ".....ggggnggngggg.....",
-  "....ggggggnnggggg.cc..",
+  ".....gggggggggggg.....",
+  "....ggggggggggggg.cc..",
   "....gg.gggggggg...cc..",
   "....gg.gGgggGgg.sscc..",
   "....gg.ggggggggggg....",
@@ -237,7 +237,7 @@ function drawZoom(elapsed, now) {
   const progress = Math.min(1, elapsed / ZOOM_TIME);
   const ease = progress * progress * (3 - 2 * progress);
   const mix = (a, b) => a + (b - a) * ease;
-  const x = mix(stopX() + tall * 0.12, width - panelWidth);
+  const x = mix(stopX() + tall * 0.12, width - panelWidth - panelGap);
   const y = mix(ground - tall * 0.7, 0);
   context.fillStyle = "#0c0a1c";
   context.fillRect(x, y, mix(tall * 0.05, panelWidth), mix(tall * 0.1, height));
@@ -367,9 +367,10 @@ function resize() {
   canvas.width = width * ratio;
   canvas.height = height * ratio;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  // 오른쪽에 붙이되 넓게 잡아 글이 화면 안쪽으로 오게 한다.
-  panelWidth = width > 700 ? Math.min(760, width * 0.58) : width;
+  panelWidth = width > 700 ? Math.min(560, width * 0.46) : width;
+  panelGap = width > 700 ? width * 0.1 : 0;
   card.style.width = `${panelWidth}px`;
+  card.style.right = `${panelGap}px`;
   stars = Array.from({ length: Math.round(width * height / 7000) }, () =>
     ({ x: Math.random() * width, y: Math.random() * height, phase: Math.random() * 7 }));
   street = toAscii(width, height, 3.6, paintStreet);
@@ -539,53 +540,30 @@ function drawFireworks(elapsed, now) {
   endActions.hidden = elapsed < 6000;
 }
 
-// ---------- 배경음악 ---------- 유튜브 공식 플레이어로 재생한다.
-const SONG = "L-tQ2lx27t8"; // RADWIMPS - 夕星(Yuzutsu) 공식 MV
-const musicSlot = byId("wrappedSong");
+// ---------- 배경음악 ---------- 불꽃놀이에서만 후반부 구간을 재생한다.
+const music = new Audio("assets/wrapped-bgm.mp3?v=1");
+music.loop = true;
+music.preload = "none";
 const volume = byId("wrappedVolume");
-// 장면에 맞춰 걷는 동안은 잔잔하게, 불꽃놀이에서 가장 크게 들려준다.
-const LOUDNESS = { walk: 0.55, zoom: 0.65, leave: 0.75, fireworks: 1 };
-let player = null, playerReady = false, youtube = null;
+const musicControl = byId("wrappedMusic");
 
-function loadYouTube() {
-  youtube ??= new Promise((resolve, reject) => {
-    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
-    const script = document.createElement("script");
-    script.src = "https://www.youtube.com/iframe_api";
-    script.onerror = () => { youtube = null; reject(new Error("youtube")); };
-    document.head.append(script);
-  });
-  return youtube;
+// 일부 휴대폰은 누른 순간에 한 번 재생해 둔 소리만 나중에 틀 수 있다.
+function unlockMusic() {
+  music.muted = true;
+  music.play().then(() => {
+    if (scene !== "fireworks") music.pause();
+    music.muted = false;
+  }).catch(() => { music.muted = false; });
 }
 
-function applyVolume() {
-  if (playerReady) player.setVolume(Math.round(volume.value * (LOUDNESS[scene] ?? 1)));
+function playMusic() {
+  music.currentTime = 0;
+  music.volume = Number(volume.value) / 100;
+  music.muted = false;
+  music.play().catch(() => {});
 }
 
-async function startMusic() {
-  if (player) {
-    if (playerReady) { player.seekTo(0); player.playVideo(); }
-    return;
-  }
-  const YT = await loadYouTube().catch(() => null);
-  if (!YT || !dialog.open || player) return;
-  const target = document.createElement("div");
-  musicSlot.replaceChildren(target);
-  player = new YT.Player(target, {
-    width: 200, height: 200, videoId: SONG, host: "https://www.youtube-nocookie.com",
-    playerVars: { autoplay: 1, playsinline: 1, loop: 1, playlist: SONG, rel: 0 },
-    events: { onReady: () => { playerReady = true; applyVolume(); player.playVideo(); } },
-  });
-}
-
-function stopMusic() {
-  player?.destroy();
-  player = null;
-  playerReady = false;
-  musicSlot.replaceChildren();
-}
-
-volume.addEventListener("input", applyVolume);
+volume.addEventListener("input", () => { music.volume = Number(volume.value) / 100; });
 
 function draw(now) {
   frame = requestAnimationFrame(draw);
@@ -603,7 +581,9 @@ function draw(now) {
 function setScene(next) {
   scene = next;
   sceneStart = 0;
-  applyVolume();
+  musicControl.hidden = next !== "fireworks";
+  if (next === "fireworks") playMusic();
+  else music.pause();
   card.hidden = true;
   endActions.hidden = true;
   if (next === "fireworks") {
@@ -618,18 +598,21 @@ function start() {
   setScene("walk");
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(draw);
-  startMusic();
+  unlockMusic();
 }
 
 byId("openWrapped").addEventListener("click", start);
-byId("wrappedDone").addEventListener("click", () => setScene("leave"));
+byId("wrappedDone").addEventListener("click", () => {
+  setScene("leave");
+  unlockMusic();
+});
 byId("wrappedReplay").addEventListener("click", start);
 dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => {
-  stopMusic();
+  music.pause();
   dialog.close();
 }));
 dialog.addEventListener("close", () => {
   cancelAnimationFrame(frame);
-  stopMusic();
+  music.pause();
 });
 addEventListener("resize", () => { if (dialog.open) resize(); });
