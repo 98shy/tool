@@ -1,8 +1,8 @@
-.wrapped-launch { display: flex; justify-content: center; margin: 8px 0 4px; }
+.wrapped-launch { display: flex; justify-content: center; margin: 56px 0 24px; }
 .wrapped-launch button {
-  padding: 14px 26px; border: 1px solid #3b2f55; border-radius: 999px; cursor: pointer;
+  width: min(520px, 100%); padding: 24px 32px; border: 1px solid #3b2f55; border-radius: 999px; cursor: pointer;
   background: linear-gradient(100deg, #17122b, #3a1d4d 55%, #17122b); color: #ffe6b8;
-  font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.2; letter-spacing: 0.02em;
+  font-family: inherit; font-size: clamp(19px, 5vw, 24px); font-weight: 800; line-height: 1.2; letter-spacing: 0.02em;
 }
 .wrapped-launch button:hover, .wrapped-launch button:focus-visible { filter: brightness(1.3); }
 
