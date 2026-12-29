@@ -92,19 +92,19 @@ const HEAD = [
 const EYES_OPEN = [".HHHhhsweesssseewsh...", ".HHHhhseeesssseeesh..."];
 const EYES_DOWN = [".HHHhhssssssssssssh...", ".HHHhhseeesssseeesh..."];
 const NECK = [
-  ".HHHhhsppsssssppssh...",
-  "HHH.hhssssrrsssssh....",
-  "HHH..hhsssssssssh.....",
-  "HH...h..ssssss..h.....",
-  "HH.......ss...........",
-  "HH....gggGssGgg.......",
-  ".H...ggggGGGGgggg.....",
+  "....hhsppsssssppssh...",
+  ".....hhssssrrsssssh...",
+  "......hhsssssssssh....",
+  ".......h..ssssss..h...",
+  "..........ssss........",
+  ".......gggGssGgg......",
+  "......ggggGGGGgggg....",
 ];
 const ARMS_DOWN = [
   ".....gggggggggggg.....",
   "....ggggggggggggg.....",
   "....gg.gggggggg.gg....",
-  "....gg.gGgggGgg.gg....",
+  "....gg.gggggggg.gg....",
   "....gg.ggggggg..gg....",
   "....ss.ggggggg..ss....",
 ];
@@ -112,7 +112,7 @@ const ARMS_PHONE = [
   ".....gggggggggggg.....",
   "....ggggggggggggg.cc..",
   "....gg.gggggggg...cc..",
-  "....gg.gGgggGgg.sscc..",
+  "....gg.gggggggg.sscc..",
   "....gg.ggggggggggg....",
   "....ss.ggggggg........",
 ];
@@ -122,11 +122,32 @@ const LEGS = {
   pass: [".......jjjjjjj........", ".......jjjjjj.........", ".......jjjjj..........", "........jjj...........", "........oooo.........."],
 };
 
+// 얼굴 양옆으로 물결치며 가슴까지 내려오는 머리를 덧그린다.
+const WAVE = [0, 1, 1, 0, -1, -1];
+function addWaves(lines) {
+  const rows = lines.map((text) => [...text.padEnd(22, ".")]);
+  for (let row = 5; row <= 20; row += 1) {
+    const shift = WAVE[row % WAVE.length];
+    const thick = row > 18 ? 2 : row > 9 ? 4 : 3;
+    for (const [start, outer] of [[(row < 10 ? 4 : 3) + shift, 0], [(row < 10 ? 18 : 17) - shift, thick - 1]]) {
+      for (let index = 0; index < thick; index += 1) {
+        const column = start + index;
+        if (!".hH".includes(rows[row][column])) continue;
+        rows[row][column] = index === outer ? "H" : shift === 1 && index === 1 ? "l" : "h";
+      }
+    }
+  }
+  for (let row = 12; row <= 14; row += 1) {
+    for (let column = 6; column <= 16; column += 1) if (rows[row][column] === ".") rows[row][column] = "H";
+  }
+  return rows.map((row) => row.join(""));
+}
+
 const spriteCache = new Map();
 function pixelSprite(cell, legs, phone) {
   const key = `${cell}/${legs}/${phone}/${ratio}`;
   if (spriteCache.has(key)) return spriteCache.get(key);
-  const lines = [...HEAD, ...(phone ? EYES_DOWN : EYES_OPEN), ...NECK, ...(phone ? ARMS_PHONE : ARMS_DOWN), ...LEGS[legs]];
+  const lines = addWaves([...HEAD, ...(phone ? EYES_DOWN : EYES_OPEN), ...NECK, ...(phone ? ARMS_PHONE : ARMS_DOWN), ...LEGS[legs]]);
   const art = document.createElement("canvas");
   art.width = Math.ceil(22 * cell * ratio);
   art.height = Math.ceil(lines.length * cell * ratio);
@@ -452,7 +473,7 @@ function drawBurst(burst, age) {
 function drawFireworks(elapsed, now) {
   const water = waterY(), u = unit();
   const seconds = elapsed / 1000;
-  const speed = calm.matches ? 0.6 : 1;
+  const speed = calm.matches ? 0.6 : 0.85;
   // 정해진 순서대로 쏘아 올린다.
   const clock = seconds * speed;
   while (true) {
