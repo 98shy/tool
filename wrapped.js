@@ -541,7 +541,7 @@ function drawFireworks(elapsed, now) {
 }
 
 // ---------- 배경음악 ---------- 불꽃놀이에서만 후반부 구간을 재생한다.
-const music = new Audio("assets/wrapped-bgm.mp3?v=1");
+const music = new Audio("assets/wrapped-bgm.mp3?v=2");
 music.loop = true;
 music.preload = "none";
 const volume = byId("wrappedVolume");

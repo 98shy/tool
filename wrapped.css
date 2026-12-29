@@ -1,4 +1,5 @@
-.wrapped-launch { display: flex; justify-content: center; margin: 56px 0 24px; }
+.category-home .category-home__shell { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
+.wrapped-launch { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 0 74px; }
 .wrapped-launch button {
   width: min(520px, 100%); padding: 24px 32px; border: 1px solid #3b2f55; border-radius: 999px; cursor: pointer;
   background: linear-gradient(100deg, #17122b, #3a1d4d 55%, #17122b); color: #ffe6b8;
