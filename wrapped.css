@@ -26,3 +26,9 @@
 .wrapped-card h2 { margin: 0; font-size: clamp(30px, 9vw, 44px); line-height: 1.15; color: #ffe6b8; }
 .wrapped-card p { margin: 0; color: #b9b4d6; font-size: 14px; }
 .wrapped-end { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 68px; }
+.wrapped-music { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; z-index: 1; width: 200px; }
+/* 유튜브 플레이어는 200×200 이상으로 보이게 둬야 한다. */
+.wrapped-song { width: 200px; height: 200px; border-radius: 10px; overflow: hidden; background: #000; }
+.wrapped-song iframe { display: block; border: 0; }
+.wrapped-music label { display: flex; align-items: center; gap: 8px; padding: 6px 2px; font-size: 14px; }
+.wrapped-music input { flex: 1; accent-color: #ffd98a; }

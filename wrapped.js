@@ -97,20 +97,20 @@ const NECK = [
   "HHH..hhsssssssssh.....",
   "HH...h..ssssss..h.....",
   "HH.......ss...........",
-  "HH....sssssssss.......",
-  ".H...ssssnssnssss.....",
+  "HH....gggGssGgg.......",
+  ".H...ggggGGGGgggg.....",
 ];
 const ARMS_DOWN = [
-  ".....gssssnnsssgg.....",
-  "....ggggggggggggg.....",
+  ".....ggggnggngggg.....",
+  "....ggggggnnggggg.....",
   "....gg.gggggggg.gg....",
   "....gg.gGgggGgg.gg....",
   "....gg.ggggggg..gg....",
   "....ss.ggggggg..ss....",
 ];
 const ARMS_PHONE = [
-  ".....gssssnnsssgg.....",
-  "....ggggggggggggg.cc..",
+  ".....ggggnggngggg.....",
+  "....ggggggnnggggg.cc..",
   "....gg.gggggggg...cc..",
   "....gg.gGgggGgg.sscc..",
   "....gg.ggggggggggg....",
@@ -162,7 +162,7 @@ function girl(x, ground, tall, { step, moving, phone }) {
 // ---------- 거리 ----------
 const groundY = () => height - Math.max(46, height * 0.08);
 const lampHeight = () => Math.min(height * 0.58, width * 1.1);
-const girlHeight = () => lampHeight() * 0.5;
+const girlHeight = () => lampHeight() * 0.36;
 const stopX = () => width * (width > 700 ? 0.28 : 0.42);
 
 function paintStreet(paint) {
@@ -284,26 +284,56 @@ function paintScenery() {
   layer.height = height * ratio;
   const paint = layer.getContext("2d");
   paint.scale(ratio, ratio);
-  const water = waterY(), u = unit(), step = 4;
+  const water = waterY(), u = unit(), step = 3;
   const dot = (x, y, color, size = 2) => { paint.fillStyle = color; paint.fillRect(x, y, size, size); };
 
-  for (let x = 0, column = 0; x < width; x += step, column += 1) {
-    const top = water - u * ridgeHeight(x) - hash(column, 1) * u * 0.016 - (column % 3 === 0 ? u * 0.006 : 0);
-    paint.fillStyle = "#04060f";
-    paint.fillRect(x, top + 2, step, water - top);
-    const rim = u * (0.07 + hash(column, 2) * 0.05);
-    for (let y = top, row = 0; y < water; y += step, row += 1) {
-      const depth = (y - top) / rim;
-      const lit = Math.max(0, 1 - depth) * (0.55 + hash(column, row) * 0.45) * (column % 4 ? 1 : 1.25);
-      const base = 0.12 + hash(column, row + 7) * 0.1;
-      dot(x, y, `rgb(${12 + 92 * lit + 18 * base},${16 + 104 * lit + 22 * base},${34 + 176 * lit + 60 * base})`);
+  // 부드러운 잡음: 산등성이의 들쭉날쭉함과 골짜기를 만든다.
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const top = hash(xi, yi) + (hash(xi + 1, yi) - hash(xi, yi)) * sx;
+    const bottom = hash(xi, yi + 1) + (hash(xi + 1, yi + 1) - hash(xi, yi + 1)) * sx;
+    return top + (bottom - top) * sy;
+  };
+  const rough = (x, seed) => noise(x / (u * 0.09), seed) * 0.62 + noise(x / (u * 0.028), seed + 9) * 0.28 + noise(x / (u * 0.01), seed + 17) * 0.1 - 0.5;
+  // 뒤에서 앞으로 세 겹: 흐린 먼 산, 푸른빛을 받는 주 능선, 나무가 선 앞산
+  const layers = [
+    { height: (x) => ridgeHeight(x * 0.8 + width * 0.23) * 1.16 + rough(x, 3) * 0.035, lit: [70, 88, 150], dark: [14, 19, 44], trees: 0 },
+    { height: (x) => ridgeHeight(x) + rough(x, 31) * 0.055, lit: [112, 140, 232], dark: [9, 13, 32], trees: 0.008 },
+    { height: (x) => ridgeHeight(x * 1.3 - width * 0.1) * 0.47 + rough(x, 57) * 0.05, lit: [48, 68, 122], dark: [3, 6, 15], trees: 0.022 },
+  ];
+  layers.forEach(({ height: ridge, lit, dark, trees }, layerIndex) => {
+    for (let x = 0, column = 0; x < width; x += step, column += 1) {
+      const tree = trees * u * hash(column, layerIndex + 40) * (column % 3 === 1 ? 1.7 : 0.6);
+      const top = water - u * ridge(x) - tree;
+      // 오른쪽으로 내려가는 비탈은 빛을 더 받는다.
+      const slope = (ridge(x + 9) - ridge(x - 9)) * u / 18;
+      const face = Math.max(0.45, Math.min(1.35, 0.9 + slope * 0.9));
+      paint.fillStyle = rgb(dark);
+      paint.fillRect(x, top + 1, step, water - top);
+      for (let y = top, row = 0; y < water; y += step, row += 1) {
+        const depth = (y - top) / u;
+        // 봉우리에서 비스듬히 뻗는 지능선과 골짜기
+        const lean = noise(x / (u * 0.16), layerIndex + 71) < 0.5 ? 1 : -1;
+        const spur = noise((x + (y - top) * 0.75 * lean) / (u * 0.022), y / (u * 0.09) + layerIndex * 5);
+        const rim = Math.max(0, 1 - depth / 0.022);
+        const body = Math.max(0, 1 - depth / 0.2) * Math.pow(spur, 2.2) * 1.15;
+        const amount = Math.min(1, (rim * 0.95 + body) * face * (0.75 + hash(column, row + layerIndex) * 0.45));
+        if (amount < 0.06) continue;
+        dot(x, y, rgb(dark.map((value, index) => value + (lit[index] - value) * amount)), rim > 0.5 ? 2 : 1.6);
+      }
     }
-    // 앞쪽의 어두운 숲
-    const forest = water - u * (0.07 + 0.025 * Math.sin(x / u * 9) + hash(column, 5) * 0.012);
-    paint.fillStyle = "#03050b";
-    paint.fillRect(x, forest, step, water - forest);
-    if (column % 2 === 0) for (let y = forest; y < water; y += step * 2) dot(x, y, "#0b1122");
-  }
+    // 산자락의 옅은 안개
+    if (layerIndex < 2) {
+      const mist = paint.createLinearGradient(0, water - u * 0.12, 0, water);
+      mist.addColorStop(0, "rgba(60,80,140,0)");
+      mist.addColorStop(1, "rgba(60,80,140,.22)");
+      paint.globalCompositeOperation = "source-atop";
+      paint.fillStyle = mist;
+      paint.fillRect(0, water - u * 0.12, width, u * 0.12);
+      paint.globalCompositeOperation = "source-over";
+    }
+  });
 
   // 오층탑
   const cx = at(-0.335), tier = u * 0.027;
@@ -337,7 +367,8 @@ function resize() {
   canvas.width = width * ratio;
   canvas.height = height * ratio;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  panelWidth = width > 700 ? Math.min(420, width * 0.34) : width;
+  // 오른쪽에 붙이되 넓게 잡아 글이 화면 안쪽으로 오게 한다.
+  panelWidth = width > 700 ? Math.min(760, width * 0.58) : width;
   card.style.width = `${panelWidth}px`;
   stars = Array.from({ length: Math.round(width * height / 7000) }, () =>
     ({ x: Math.random() * width, y: Math.random() * height, phase: Math.random() * 7 }));
@@ -347,7 +378,7 @@ function resize() {
   tinted.width = scenery.width;
   tinted.height = scenery.height;
   spriteCache.clear();
-  leaveTime = Math.max(3500, (width - stopX()) / (girlHeight() * 0.0005));
+  leaveTime = width > 700 ? 7000 : 5000;
 }
 
 // ---------- 불꽃놀이 ----------
@@ -508,6 +539,54 @@ function drawFireworks(elapsed, now) {
   endActions.hidden = elapsed < 6000;
 }
 
+// ---------- 배경음악 ---------- 유튜브 공식 플레이어로 재생한다.
+const SONG = "L-tQ2lx27t8"; // RADWIMPS - 夕星(Yuzutsu) 공식 MV
+const musicSlot = byId("wrappedSong");
+const volume = byId("wrappedVolume");
+// 장면에 맞춰 걷는 동안은 잔잔하게, 불꽃놀이에서 가장 크게 들려준다.
+const LOUDNESS = { walk: 0.55, zoom: 0.65, leave: 0.75, fireworks: 1 };
+let player = null, playerReady = false, youtube = null;
+
+function loadYouTube() {
+  youtube ??= new Promise((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => { youtube = null; reject(new Error("youtube")); };
+    document.head.append(script);
+  });
+  return youtube;
+}
+
+function applyVolume() {
+  if (playerReady) player.setVolume(Math.round(volume.value * (LOUDNESS[scene] ?? 1)));
+}
+
+async function startMusic() {
+  if (player) {
+    if (playerReady) { player.seekTo(0); player.playVideo(); }
+    return;
+  }
+  const YT = await loadYouTube().catch(() => null);
+  if (!YT || !dialog.open || player) return;
+  const target = document.createElement("div");
+  musicSlot.replaceChildren(target);
+  player = new YT.Player(target, {
+    width: 200, height: 200, videoId: SONG, host: "https://www.youtube-nocookie.com",
+    playerVars: { autoplay: 1, playsinline: 1, loop: 1, playlist: SONG, rel: 0 },
+    events: { onReady: () => { playerReady = true; applyVolume(); player.playVideo(); } },
+  });
+}
+
+function stopMusic() {
+  player?.destroy();
+  player = null;
+  playerReady = false;
+  musicSlot.replaceChildren();
+}
+
+volume.addEventListener("input", applyVolume);
+
 function draw(now) {
   frame = requestAnimationFrame(draw);
   sceneStart ||= now;
@@ -524,6 +603,7 @@ function draw(now) {
 function setScene(next) {
   scene = next;
   sceneStart = 0;
+  applyVolume();
   card.hidden = true;
   endActions.hidden = true;
   if (next === "fireworks") {
@@ -538,11 +618,18 @@ function start() {
   setScene("walk");
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(draw);
+  startMusic();
 }
 
 byId("openWrapped").addEventListener("click", start);
 byId("wrappedDone").addEventListener("click", () => setScene("leave"));
 byId("wrappedReplay").addEventListener("click", start);
-dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => dialog.close()));
-dialog.addEventListener("close", () => cancelAnimationFrame(frame));
+dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => {
+  stopMusic();
+  dialog.close();
+}));
+dialog.addEventListener("close", () => {
+  cancelAnimationFrame(frame);
+  stopMusic();
+});
 addEventListener("resize", () => { if (dialog.open) resize(); });
