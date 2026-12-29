@@ -19,12 +19,10 @@
 .wrapped-dialog [hidden] { display: none; }
 .wrapped-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }
 .wrapped-card {
-  position: absolute; inset: 0; margin: auto; width: min(320px, 74vw); height: min(480px, 66dvh);
+  position: absolute; top: 0; right: 0; bottom: 0;
   display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center;
+  background: #0c0a1c;
 }
 .wrapped-card h2 { margin: 0; font-size: clamp(30px, 9vw, 44px); line-height: 1.15; color: #ffe6b8; }
 .wrapped-card p { margin: 0; color: #b9b4d6; font-size: 14px; }
-.wrapped-end {
-  position: absolute; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom));
-  display: flex; justify-content: center; gap: 10px;
-}
+.wrapped-end { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 68px; }
