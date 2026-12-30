@@ -15,17 +15,18 @@ const PHONE_AT = 11800; // 휴대폰을 꺼내 본다
 const ZOOM_AT = 13800;
 const ZOOM_TIME = 2200;
 const LEAVE_AT = 5600;  // 두 번째 말풍선 뒤 걸어 나간다
+const VIEW = 1.12;      // 1보다 크면 시야가 좁아져 거리와 풍경이 크게 보인다
 
 let width = 0, height = 0, ratio = 1, panelWidth = 0, panelGap = 0;
 let scene = "walk", sceneStart = 0, frame = 0, leaveTime = 6000;
 let stars = [];
-let street, scenery, tinted;
+let street, snow, scenery, tinted;
 
 const hash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000 / 1000;
 const rgb = ([r, g, b], scale = 1) => `rgb(${r * scale | 0},${g * scale | 0},${b * scale | 0})`;
 
 // painter가 그린 도형을 cell 크기의 색 글자로 바꾼 캔버스를 돌려준다.
-function toAscii(w, h, cell, painter, target = {}) {
+function toAscii(w, h, cell, painter, target = {}, back = 0.5, front = 1.18) {
   const columns = Math.ceil(w / cell), rowHeight = cell * 1.3, rows = Math.ceil(h / rowHeight);
   target.source ??= document.createElement("canvas");
   target.output ??= document.createElement("canvas");
@@ -51,9 +52,9 @@ function toAscii(w, h, cell, painter, target = {}) {
       const color = [pixels[at], pixels[at + 1], pixels[at + 2]];
       const lum = (color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11) / 255;
       const pick = Math.max(0, Math.min(ramp.length - 1, ((lum + (hash(column, row) - 0.5) * 0.18) * ramp.length) | 0));
-      draw.fillStyle = rgb(color, 0.5);
+      draw.fillStyle = rgb(color, back);
       draw.fillRect(column * cell, row * rowHeight, cell + 0.5, rowHeight + 0.5);
-      draw.fillStyle = rgb(color, 1.18);
+      draw.fillStyle = rgb(color, front);
       draw.fillText(ramp[pick], (column + 0.5) * cell, (row + 0.5) * rowHeight);
     }
   }
@@ -78,7 +79,9 @@ function line(paint, color, size, points) {
 
 // ---------- 캐릭터 ---------- 큰 픽셀의 도트 캐릭터
 const COLORS = { h: "#8a5740", H: "#5f3a2d", l: "#bd8660", s: "#ffdcc6", e: "#33190f", w: "#ffffff",
-  p: "#ff9fa6", r: "#d13545", g: "#b3b2bb", G: "#86858f", n: "#f1cd85", j: "#56628c", o: "#f1edf6", c: "#8fe3ff" };
+  p: "#ff9fa6", r: "#d13545", g: "#f4f1ea", G: "#cfc8bd", k: "#34333f", K: "#54526a", t: "#d9a98f",
+  o: "#8a5a3c", O: "#5c3b29", c: "#8fe3ff" };
+const LIGHT_CELLS = "gG"; // 흰 옷 위에는 어두운 질감을 얹는다
 const HEAD = [
   "........hhhhhhhh......",
   "......hhllllllhhh.....",
@@ -103,24 +106,63 @@ const NECK = [
 const ARMS_DOWN = [
   ".....gggggggggggg.....",
   "....ggggggggggggg.....",
-  "....gg.gggggggg.gg....",
-  "....gg.gggggggg.gg....",
-  "....gg.ggggggg..gg....",
-  "....ss.ggggggg..ss....",
+  "....ggGggggggggGgg....",
+  "....ggGggggggggGgg....",
+  "....GGGggggggggGGG....",
+  "....ss.gGgGgGgG.ss....",
+];
+// 걸을 때 앞뒤로 흔드는 팔
+const ARMS_SWING_OUT = [
+  ".....gggggggggggg.....",
+  "....ggggggggggggg.....",
+  "...ggGGgggggggggg.....",
+  "...ggG.ggggggggGgg....",
+  "...GG..ggggggggGGGg...",
+  "...ss..gGgGgGgG..ss...",
+];
+const ARMS_SWING_IN = [
+  ".....gggggggggggg.....",
+  "....ggggggggggggg.....",
+  "....ggGggggggggGg.....",
+  ".....ggGgggggggGg.....",
+  "......GGGggggggGG.....",
+  ".......ssGgGgGss......",
 ];
 const ARMS_PHONE = [
   ".....gggggggggggg.....",
   "....ggggggggggggg.cc..",
-  "....gg.gggggggg...cc..",
-  "....gg.gggggggg.sscc..",
-  "....gg.ggggggggggg....",
-  "....ss.ggggggg........",
+  "....ggGgggggggg...cc..",
+  "....ggGgggggggg.sscc..",
+  "....GGGggggggggggg....",
+  "....ss.gGgGgGgG.......",
 ];
+const SKIRT = [
+  ".......kkkkkkkk.......",
+  "......kkKkkkkKkk......",
+  ".....kkKkkKKkkKkk.....",
+];
+// 디딤(contact)은 한 줄 낮춰 몸이 살짝 내려가고, 넘김(pass)은 뒷발이 들린다. t·O는 먼 쪽 다리
 const LEGS = {
-  stand: [".......jjjjjjj........", ".......jjj.jjj........", ".......jjj.jjj........", ".......jj...jj........", "......ooo...ooo......."],
-  wide: [".......jjjjjjj........", "......jjj..jjj........", ".....jjj....jjj.......", "....jj........jj......", "...ooo........ooo....."],
-  pass: [".......jjjjjjj........", ".......jjjjjj.........", ".......jjjjj..........", "........jjj...........", "........oooo.........."],
+  stand: [".......ss...ss........", ".......ss...ss........", ".......ooo..ooo......."],
+  contactA: ["......tt....ss........", ".....OOO.....ooo......"],
+  passA: ["........ttss..........", ".......OOOss..........", "..........ooo........."],
+  contactB: ["......ss....tt........", ".....ooo.....OOO......"],
+  passB: ["........sstt..........", ".......ooott..........", "..........OOO........."],
 };
+const GAIT = [["contactA", ARMS_SWING_OUT], ["passA", ARMS_DOWN], ["contactB", ARMS_SWING_IN], ["passB", ARMS_DOWN]];
+
+// 걷는 동안에는 눈·볼·입을 한 칸 옮겨 가는 쪽(오른쪽)을 보게 한다.
+function turnFace(lines) {
+  return lines.map((text) => {
+    const row = [...text];
+    for (let column = row.length - 2; column >= 0; column -= 1) {
+      if (!"ewpr".includes(row[column])) continue;
+      row[column + 1] = row[column];
+      row[column] = "s";
+    }
+    return row.join("");
+  });
+}
 
 // 얼굴 양옆으로 물결치며 가슴까지 내려오는 머리를 덧그린다.
 const WAVE = [0, 1, 1, 0, -1, -1];
@@ -140,14 +182,24 @@ function addWaves(lines) {
   for (let row = 12; row <= 14; row += 1) {
     for (let column = 6; column <= 16; column += 1) if (rows[row][column] === ".") rows[row][column] = "H";
   }
+  // 머리카락과 옷 사이에 생기는 한 칸 구멍을 메운다.
+  for (let row = 14; row <= 20; row += 1) {
+    for (let column = 1; column < 21; column += 1) {
+      if (rows[row][column] === "." && rows[row][column - 1] !== "." && rows[row][column + 1] !== ".") rows[row][column] = "H";
+    }
+  }
   return rows.map((row) => row.join(""));
 }
 
 const spriteCache = new Map();
-function pixelSprite(cell, legs, phone) {
-  const key = `${cell}/${legs}/${phone}/${ratio}`;
+function pixelSprite(cell, pose, phone) {
+  const key = `${cell}/${pose}/${phone}/${ratio}`;
   if (spriteCache.has(key)) return spriteCache.get(key);
-  const lines = addWaves([...HEAD, ...(phone ? EYES_DOWN : EYES_OPEN), ...NECK, ...(phone ? ARMS_PHONE : ARMS_DOWN), ...LEGS[legs]]);
+  const moving = pose >= 0;
+  const [legs, swing] = moving ? GAIT[pose] : ["stand", ARMS_DOWN];
+  let face = [...(phone ? EYES_DOWN : EYES_OPEN), ...NECK.slice(0, 2)];
+  if (moving) face = turnFace(face);
+  const lines = addWaves([...HEAD, ...face, ...NECK.slice(2), ...(phone ? ARMS_PHONE : swing), ...SKIRT, ...LEGS[legs]]);
   const art = document.createElement("canvas");
   art.width = Math.ceil(22 * cell * ratio);
   art.height = Math.ceil(lines.length * cell * ratio);
@@ -162,27 +214,26 @@ function pixelSprite(cell, legs, phone) {
     paint.fillStyle = color;
     paint.fillRect(column * cell, row * cell, cell + 0.6, cell + 0.6);
     // 아스키 질감
-    paint.fillStyle = "rgba(255,255,255,.2)";
+    paint.fillStyle = LIGHT_CELLS.includes(letter) ? "rgba(120,100,80,.2)" : "rgba(255,255,255,.2)";
     paint.fillText("+", (column + 0.5) * cell, (row + 0.5) * cell);
   }));
   spriteCache.set(key, art);
   return art;
 }
 
-// 키에 맞춰 (가운데 x, 바닥 y)에 그리고 머리 위 y를 돌려준다.
-function girl(x, ground, tall, { step, moving, phone }) {
-  const cell = Math.max(3, Math.round(tall / 28));
-  const legs = moving ? ["wide", "stand", "pass", "stand"][Math.floor(step / 1.5) % 4] : "stand";
-  const art = pixelSprite(cell, legs, phone);
+// 키에 맞춰 (가운데 x, 바닥 y)에 그리고 머리 위 y를 돌려준다. 걸음은 이동 거리에 맞춘다.
+function girl(x, ground, tall, { distance = 0, moving, phone }) {
+  const cell = Math.max(3, Math.round(tall / 29 * 2) / 2);
+  const pose = moving ? Math.floor(distance / (cell * 3.5)) % GAIT.length : -1;
+  const art = pixelSprite(cell, pose, phone);
   const w = art.width / ratio, h = art.height / ratio;
-  const bob = moving && legs === "pass" ? cell : 0;
-  context.drawImage(art, Math.round(x - w / 2), Math.round(ground - h - bob), w, h);
+  context.drawImage(art, Math.round(x - w / 2), Math.round(ground - h), w, h);
   return ground - h;
 }
 
 // ---------- 거리 ----------
 const groundY = () => height - Math.max(46, height * 0.08);
-const lampHeight = () => Math.min(height * 0.58, width * 1.1);
+const lampHeight = () => Math.min(height * 0.58, width * 1.1) * VIEW;
 const girlHeight = () => lampHeight() * 0.36;
 const stopX = () => width * (width > 700 ? 0.28 : 0.42);
 
@@ -195,8 +246,31 @@ function paintStreet(paint) {
   line(paint, "#6d7194", lamp * 0.018, [[x, ground], [x, top + lamp * 0.05], [x - lamp * 0.03, top + lamp * 0.01], [x - lamp * 0.11, top + lamp * 0.04]]);
   shape(paint, "#ffe2a0", (p) => p.ellipse(x - lamp * 0.11, top + lamp * 0.075, lamp * 0.04, lamp * 0.03, 0, 0, TAU));
   line(paint, "#54587c", lamp * 0.03, [[x - lamp * 0.02, ground], [x + lamp * 0.02, ground]]);
-  line(paint, "#474b70", 5, [[0, ground + 4], [width, ground + 4]]);
-  for (let dash = 20; dash < width; dash += 90) line(paint, "#333757", 4, [[dash, ground + 28], [dash + 34, ground + 28]]);
+}
+
+// 눈 덮인 길과 가로등에 쌓인 눈
+function paintSnow(paint) {
+  const ground = groundY(), lamp = lampHeight(), x = width * 0.82, top = ground - lamp;
+  const cover = paint.createLinearGradient(0, ground, 0, height);
+  cover.addColorStop(0, "#e6eeff");
+  cover.addColorStop(0.35, "#a9b9e2");
+  cover.addColorStop(1, "#56669b");
+  shape(paint, cover, (p) => {
+    p.moveTo(0, height);
+    for (let at_ = 0; at_ <= width + 12; at_ += 12) p.lineTo(at_, ground - 1);
+    p.lineTo(width, height);
+  });
+  // 가로등 아래 따뜻한 불빛, 길에 남은 눈 자국
+  const pool = paint.createRadialGradient(x - lamp * 0.11, ground + 8, 0, x - lamp * 0.11, ground + 8, lamp * 0.36);
+  pool.addColorStop(0, "rgba(255,214,150,.75)");
+  pool.addColorStop(1, "rgba(255,214,150,0)");
+  shape(paint, pool, (p) => p.ellipse(x - lamp * 0.11, ground + 14, lamp * 0.36, 14, 0, 0, TAU));
+  for (let index = 0; index < width / 26; index += 1) {
+    const depth = hash(index, 3);
+    shape(paint, "rgba(70,86,140,.6)", (p) => p.ellipse(hash(index, 5) * width, ground + 14 + depth * (height - ground - 18), 7 + depth * 16, 2.5 + depth * 2, 0, 0, TAU));
+  }
+  shape(paint, "#eef4ff", (p) => p.ellipse(x, ground + 2, lamp * 0.05, lamp * 0.018, 0, 0, TAU));
+  shape(paint, "#eef4ff", (p) => p.ellipse(x - lamp * 0.11, top + lamp * 0.04, lamp * 0.045, lamp * 0.014, 0, 0, TAU));
 }
 
 function write(text, x, y, color, size, align = "left") {
@@ -237,6 +311,7 @@ function drawStars(now, limit) {
 function drawStreet(now) {
   drawStars(now, groundY() - 30);
   context.drawImage(street, 0, 0, width, height);
+  context.drawImage(snow, 0, 0, width, height);
 }
 
 function drawWalk(elapsed, now) {
@@ -245,7 +320,7 @@ function drawWalk(elapsed, now) {
   const progress = Math.min(1, elapsed / WALK_IN);
   const from = -girlHeight() * 0.3;
   const x = from + (stopX() - from) * progress;
-  const top = girl(x, ground, girlHeight(), { step: elapsed / 190, moving: progress < 1, phone: elapsed > PHONE_AT });
+  const top = girl(x, ground, girlHeight(), { distance: x - from, moving: progress < 1, phone: elapsed > PHONE_AT });
   if (elapsed > TALK_AT && elapsed < PHONE_AT) bubble("벌써 12월 31일이네..", elapsed - TALK_AT, x, top - 4);
   if (elapsed > ZOOM_AT) setScene("zoom");
 }
@@ -254,12 +329,12 @@ function drawWalk(elapsed, now) {
 function drawZoom(elapsed, now) {
   drawStreet(now);
   const ground = groundY(), tall = girlHeight();
-  girl(stopX(), ground, tall, { step: 0, moving: false, phone: true });
+  girl(stopX(), ground, tall, { moving: false, phone: true });
   const progress = Math.min(1, elapsed / ZOOM_TIME);
   const ease = progress * progress * (3 - 2 * progress);
   const mix = (a, b) => a + (b - a) * ease;
-  const x = mix(stopX() + tall * 0.12, width - panelWidth - panelGap);
-  const y = mix(ground - tall * 0.7, 0);
+  const x = mix(stopX() + tall * 0.25, width - panelWidth - panelGap);
+  const y = mix(ground - tall * 0.4, 0);
   context.fillStyle = "#0c0a1c";
   context.fillRect(x, y, mix(tall * 0.05, panelWidth), mix(tall * 0.1, height));
   card.hidden = progress < 1;
@@ -270,7 +345,7 @@ function drawLeave(elapsed, now) {
   drawStreet(now);
   const walked = Math.max(0, elapsed - LEAVE_AT);
   const x = start + (width + tall * 0.4 - start) * Math.min(1, walked / leaveTime);
-  const top = girl(x, ground, tall, { step: walked / 190, moving: walked > 0, phone: elapsed < LEAVE_AT - 900 });
+  const top = girl(x, ground, tall, { distance: x - start, moving: walked > 0, phone: elapsed < LEAVE_AT - 900 });
   if (elapsed > 900 && elapsed < LEAVE_AT) bubble("올해도 고생했다...", elapsed - 900, x, top - 4);
   const fade = (walked - leaveTime) / 1200;
   if (fade > 0) {
@@ -283,7 +358,8 @@ function drawLeave(elapsed, now) {
 // ---------- 풍경: 푸른 능선, 탑, 호수 ----------
 const waterY = () => Math.round(height * 0.84);
 // 세로 화면에서는 폭에 맞춰 줄인다. 가로가 넓으면 좌우로 풍경을 잇는다.
-const unit = () => Math.min(height, width * 1.2);
+const skyUnit = () => Math.min(height, width * 1.2); // 불꽃은 화면 위로 잘리지 않게 확대하지 않는다
+const unit = () => skyUnit() * VIEW;
 const at = (offset) => width / 2 + offset * unit();
 
 // 가운데 구도의 능선 높이(수면에서 위로, unit 기준). 바깥은 물결치며 이어진다.
@@ -357,7 +433,7 @@ function paintScenery() {
   });
 
   // 오층탑
-  const cx = at(-0.335), tier = u * 0.027;
+  const cx = Math.max(u * 0.055, at(-0.335)), tier = u * 0.027;
   let y = water - u * 0.035;
   const line = (from, to, at_, color) => { for (let x = from; x <= to; x += 3) dot(x, at_, color); };
   paint.fillStyle = "#05060d";
@@ -395,12 +471,13 @@ function resize() {
   stars = Array.from({ length: Math.round(width * height / 7000) }, () =>
     ({ x: Math.random() * width, y: Math.random() * height, phase: Math.random() * 7 }));
   street = toAscii(width, height, 3.6, paintStreet);
+  snow = toAscii(width, height, 3.6, paintSnow, {}, 0.84, 1.08);
   scenery = paintScenery();
   tinted = document.createElement("canvas");
   tinted.width = scenery.width;
   tinted.height = scenery.height;
   spriteCache.clear();
-  leaveTime = width > 700 ? 7000 : 5000;
+  leaveTime = width > 700 ? 9000 : 5500;
 }
 
 // ---------- 불꽃놀이 ----------
@@ -431,7 +508,7 @@ function glowSprite(color) {
 }
 
 function makeBurst([time, offsetX, lift, size, color], born) {
-  const radius = size * unit();
+  const radius = size * skyUnit();
   const rays = Math.round(Math.max(44, Math.min(120, radius * 0.46)));
   const points = [];
   // 바깥 테두리의 빛줄기와 안쪽에 흩어진 불티
@@ -440,7 +517,7 @@ function makeBurst([time, offsetX, lift, size, color], born) {
     points.push({ angle: ((index % rays) + Math.random() * 0.7) / rays * TAU,
       reach: outer ? 0.9 + Math.random() * 0.14 : 0.2 + Math.random() * 0.65, phase: Math.random() * 7 });
   }
-  return { x: at(offsetX), y: waterY() - lift * unit(), radius, color, born, life: 2.6 + size * 4, points };
+  return { x: width / 2 + offsetX * skyUnit(), y: waterY() - lift * skyUnit(), radius, color, born, life: 2.6 + size * 4, points };
 }
 
 function drawBurst(burst, age) {
@@ -488,7 +565,7 @@ function drawFireworks(elapsed, now) {
   for (const burst of bursts) {
     const age = clock - burst.born;
     if (age < 0) continue;
-    const power = Math.max(0, 1 - age / burst.life) * burst.radius / u * 2.4;
+    const power = Math.max(0, 1 - age / burst.life) * burst.radius / skyUnit() * 2.4;
     burst.color.forEach((value, index) => { light[index] = Math.min(255, light[index] + value * power); });
   }
 
