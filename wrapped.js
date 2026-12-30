@@ -1,6 +1,6 @@
 // 2026 Wrapped 연말결산: 걷기 → 휴대폰 → (결산 자리) → 걸어서 퇴장 → 불꽃놀이
 // 그림은 도형으로 그린 뒤 작은 글자 칸으로 바꿔 아스키 아트로 보여준다.
-import { openStory } from "./wrapped-story.js?v=2";
+import { openStory } from "./wrapped-story.js?v=3";
 const byId = (id) => document.getElementById(id);
 const dialog = byId("wrappedDialog");
 const canvas = byId("wrappedCanvas");
@@ -14,7 +14,7 @@ const WALK_IN = 6500;   // 걸어 들어오는 시간
 const TALK_AT = 7200;   // 첫 말풍선
 const PHONE_AT = 11800; // 휴대폰을 꺼내 본다
 const ZOOM_AT = 13800;
-const ZOOM_TIME = 2200;
+const ZOOM_TIME = 1400;
 const LEAVE_AT = 5600;  // 두 번째 말풍선 뒤 걸어 나간다
 const VIEW = 1.12;      // 1보다 크면 시야가 좁아져 거리와 풍경이 크게 보인다
 
@@ -469,7 +469,8 @@ function resize() {
   canvas.height = height * ratio;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   panelWidth = width > 700 ? Math.min(560, width * 0.46) : width;
-  panelGap = width > 700 ? width * 0.1 : 0;
+  // 좁은 화면에서는 캐릭터를 가리지 않는 만큼만 왼쪽으로 옮긴다.
+  panelGap = width > 700 ? Math.max(0, Math.min(width * 0.15, width - panelWidth - stopX() - girlHeight() * 0.45)) : 0;
   card.style.width = `${panelWidth}px`;
   card.style.right = `${panelGap}px`;
   stars = Array.from({ length: Math.round(width * height / 7000) }, () =>
