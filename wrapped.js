@@ -656,13 +656,13 @@ const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전
 const RISING = 0.38;                                          // 해가 능선 위로 보이기 시작하는 진행도
 const MIDNIGHT = Date.parse("2027-01-01T00:00:00+09:00");   // 0시에는 카운트다운 뒤에 해가 단번에 뜬다.
 const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000;
-// 미리보기: ?preview(버튼), ?preview=sunrise(일출을 30초로), ?preview=midnight(0시 13초 전부터)
+// 미리보기: ?preview(버튼과 자정 테스트 버튼), ?preview=sunrise(일출을 30초로)
 const preview = new URLSearchParams(location.search).get("preview");
-let sunMusic = false;
+let sunMusic = false, midnightTest = false;
 
 function sunTime(elapsed) {
+  if (midnightTest) return MIDNIGHT - 11000 + elapsed;  // 자정 테스트: 11초 전부터
   if (preview === "sunrise") return SUNRISE_AT - DAWN_STARTS + (elapsed / 30000) * (DAWN_STARTS + SUN_SETTLES);
-  if (preview === "midnight") return MIDNIGHT - 13000 + elapsed;
   return Date.now();
 }
 
@@ -680,13 +680,20 @@ function setSunMusic(on) {
   playTrack(on ? "sunrise" : null);
 }
 
-// 0시 직전: 검은 화면에 10초를 센다.
+// 화면 아래쪽에 하얀 글씨를 쓴다.
+function writeBottom(text, lift, size) {
+  context.shadowColor = "rgba(0,0,0,.8)";
+  context.shadowBlur = 8;
+  write(text, width / 2, height - lift, "#fff", size, "center");
+  context.shadowBlur = 0;
+}
+
+// 0시 직전 10초: 자정에 가까워질수록 어두워진다.
 function drawCountdown(since) {
-  context.fillStyle = `rgba(0,0,0,${Math.min(1, (since + COUNTDOWN) / 800)})`;
+  context.fillStyle = `rgba(0,0,0,${(since + COUNTDOWN) / COUNTDOWN})`;
   context.fillRect(0, 0, width, height);
-  const part = 1 - ((-since % 1000) || 1000) / 1000;  // 이번 1초가 지난 정도
-  const size = Math.min(width, height) * (0.34 - 0.06 * Math.min(1, part * 3));
-  write(String(Math.ceil(-since / 1000)), width / 2, height / 2 - size * 0.55, "#fff", size, "center");
+  const size = Math.max(56, Math.min(96, width * 0.18));
+  writeBottom(String(Math.ceil(-since / 1000)), size + 48, size);
 }
 
 // [진행, 하늘 위, 하늘 가운데, 지평선]
@@ -721,20 +728,15 @@ function paintSun() {
 
 function drawSunrise(elapsed, now) {
   const time = sunTime(elapsed), since = time - MIDNIGHT;
-  if (since >= -COUNTDOWN && since < 0) {
-    setSunMusic(false);
-    endActions.hidden = true;
-    drawCountdown(since);
-    return;
-  }
+  const counting = since >= -COUNTDOWN && since < 0;
   const midnight = since >= 0 && since < MIDNIGHT_SHOW;
   const progress = midnight ? 1 : sunriseProgress(time);
   setSunMusic(midnight || (time >= SUNRISE_AT && (time < SUNRISE_AT + SUN_SETTLES || preview === "sunrise")));
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
   // 해는 가운데 골짜기 뒤에서 올라온다.
-  // 0시에는 1.5초 만에 솟아오른다.
-  const climb = midnight ? Math.min(1, since / 1500) : Math.max(0, (progress - 0.35) / 0.65);
+  // 0시에는 4초에 걸쳐 나타난다.
+  const climb = midnight ? Math.min(1, since / 4000) : Math.max(0, (progress - 0.35) / 0.65);
   const sunX = width / 2, sunY = water - u * (-0.07 + 0.43 * climb * (2 - climb));
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
 
@@ -803,9 +805,9 @@ function drawSunrise(elapsed, now) {
     context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
     context.fillRect(0, 0, width, height);
   }
-  // 0시가 되는 순간 확 밝아진다.
-  if (midnight && since < 1400) {
-    context.fillStyle = `rgba(255,244,220,${1 - since / 1400})`;
+  // 0시에는 어둠이 걷히며 해가 나타난다.
+  if (midnight && since < 3000) {
+    context.fillStyle = `rgba(0,0,0,${1 - since / 3000})`;
     context.fillRect(0, 0, width, height);
   }
   // 0시의 해돋이가 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
@@ -814,13 +816,17 @@ function drawSunrise(elapsed, now) {
     context.fillStyle = `rgba(5,6,13,${1 - edge / 2000})`;
     context.fillRect(0, 0, width, height);
   }
+  if (counting) {
+    drawCountdown(since);
+    return;
+  }
   // 해가 뜨기 전에는 남은 시간을 알려 준다.
   const left = Math.ceil((SUNRISE_AT - time) / 1000);
   if (preview !== "sunrise" && !midnight && left > 0) {
     const clock = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map((value) => String(value).padStart(2, "0")).join(":");
     const size = Math.max(14, Math.min(20, width / 24));
-    write("1월 1일 서울 일출 07:47", width / 2, height * 0.16, "#ffd9b0", size, "center");
-    write(clock, width / 2, height * 0.16 + size * 1.7, "#fff", size * 2, "center");
+    writeBottom("1월 1일 서울 일출 07:47", size * 4.6 + 20, size);
+    writeBottom(clock, size * 3 + 20, size * 2);
   }
 }
 
@@ -875,8 +881,9 @@ function start() {
   unlockAudio();
 }
 
-function startSunrise() {
+function startSunrise(test = false) {
   open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
+  midnightTest = test;
   unlockAudio();  // 누른 순간에 깨워 두어야 0시와 일출 때 음악이 나온다.
 }
 
@@ -885,7 +892,9 @@ byId("wrappedDone").addEventListener("click", () => {
   setScene("leave");
   unlockAudio();
 });
-byId("openSunrise").addEventListener("click", startSunrise);
+byId("openSunrise").addEventListener("click", () => startSunrise());
+byId("testMidnight").addEventListener("click", () => startSunrise(true));
+byId("testMidnight").hidden = preview === null;  // 방문자에게는 보이지 않는다.
 byId("wrappedReplay").addEventListener("click", start);
 
 // 두 버튼은 2026년 12월 31일 0시(한국 시각)부터 보인다.
