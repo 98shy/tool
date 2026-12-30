@@ -1,5 +1,6 @@
 .category-home .category-home__shell { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
 .wrapped-launch { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 320px)); align-content: center; justify-content: center; gap: 12px; padding: 24px 0 74px; }
+.wrapped-launch.is-waiting { visibility: hidden; }
 .wrapped-launch button {
   min-width: 0; min-height: 84px; padding: 16px 8px; word-break: keep-all; border: 1px solid #3b2f55; border-radius: 999px; cursor: pointer;
   background: linear-gradient(100deg, #17122b, #3a1d4d 55%, #17122b); color: #ffe6b8;

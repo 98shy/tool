@@ -651,9 +651,18 @@ function drawFireworks(elapsed, now) {
 }
 
 // ---------- 해돋이 ---------- 불꽃놀이와 같은 풍경에서 해가 뜬다.
-const SUNRISE_TIME = 30000;
-// 0(해 뜨기 전 밤) ~ 1(해가 다 뜬 아침). 서울의 일출 시각에 맞출 때는 이 함수만 바꾼다.
-const sunriseProgress = (elapsed) => Math.min(1, elapsed / SUNRISE_TIME);
+const SUNRISE_AT = Date.parse("2027-01-01T07:47:00+09:00");  // 서울의 2027년 첫 일출
+const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전부터 밝아지고, 10분 뒤 다 떠오른다.
+const RISING = 0.38;                                          // 해가 능선 위로 보이기 시작하는 진행도
+const preview = new URLSearchParams(location.search).get("preview");  // 미리보기: ?preview 또는 ?preview=sunrise
+
+// 0(해 뜨기 전 밤) ~ 1(해가 다 뜬 아침). 실제 시각을 따라간다.
+function sunriseProgress(elapsed) {
+  if (preview === "sunrise") return Math.min(1, elapsed / 30000);  // 30초로 빠르게 보기
+  const left = SUNRISE_AT - Date.now();
+  if (left >= 0) return RISING * Math.max(0, 1 - left / DAWN_STARTS);
+  return Math.min(1, RISING + (1 - RISING) * (-left / SUN_SETTLES));
+}
 // [진행, 하늘 위, 하늘 가운데, 지평선]
 const DAWN = [
   [0, [2, 2, 8], [6, 8, 22], [14, 18, 44]],
@@ -758,7 +767,14 @@ function drawSunrise(elapsed, now) {
     context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
     context.fillRect(0, 0, width, height);
   }
-  endActions.hidden = progress < 1;
+  // 해가 뜨기 전에는 남은 시간을 알려 준다.
+  const left = Math.ceil((SUNRISE_AT - Date.now()) / 1000);
+  if (preview !== "sunrise" && left > 0) {
+    const clock = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map((value) => String(value).padStart(2, "0")).join(":");
+    const size = Math.max(14, Math.min(20, width / 24));
+    write("1월 1일 서울 일출 07:47", width / 2, height * 0.16, "#ffd9b0", size, "center");
+    write(clock, width / 2, height * 0.16 + size * 1.7, "#fff", size * 2, "center");
+  }
 }
 
 // ---------- 배경음악 조절 ---------- 소리는 wrapped-audio.js가 낸다.
@@ -819,7 +835,16 @@ byId("wrappedDone").addEventListener("click", () => {
   unlockAudio();
 });
 byId("openSunrise").addEventListener("click", startSunrise);
-byId("wrappedReplay").addEventListener("click", () => (scene === "sunrise" ? startSunrise() : start()));
+byId("wrappedReplay").addEventListener("click", start);
+
+// 두 버튼은 2026년 12월 31일 0시(한국 시각)부터 보인다.
+const OPENS_AT = Date.parse("2026-12-31T00:00:00+09:00");
+function revealLaunch() {
+  const wait = OPENS_AT - Date.now();
+  if (wait <= 0 || preview !== null) document.querySelector(".wrapped-launch").classList.remove("is-waiting");
+  else setTimeout(revealLaunch, Math.min(wait, 60_000));  // 잠든 기기도 늦지 않게 1분마다 다시 본다.
+}
+revealLaunch();
 dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => {
   dialog.close();
 }));
