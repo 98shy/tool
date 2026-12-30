@@ -654,10 +654,10 @@ const sunriseProgress = (elapsed) => Math.min(1, elapsed / SUNRISE_TIME);
 // [진행, 하늘 위, 하늘 가운데, 지평선]
 const DAWN = [
   [0, [2, 2, 8], [6, 8, 22], [14, 18, 44]],
-  [0.3, [8, 10, 34], [34, 30, 78], [118, 62, 108]],
-  [0.55, [24, 34, 82], [112, 74, 128], [242, 124, 92]],
-  [0.75, [58, 92, 156], [196, 138, 148], [255, 176, 96]],
-  [1, [104, 162, 222], [180, 206, 236], [255, 222, 160]],
+  [0.3, [20, 6, 28], [78, 16, 48], [168, 34, 42]],
+  [0.55, [52, 10, 44], [168, 30, 48], [255, 76, 36]],
+  [0.75, [96, 20, 48], [216, 50, 42], [255, 122, 36]],
+  [1, [146, 36, 48], [234, 76, 44], [255, 164, 58]],
 ];
 const sunImage = {};
 let sunRadius = 0;
@@ -670,13 +670,13 @@ function dawnColors(progress) {
 }
 
 function paintSun() {
-  sunRadius = skyUnit() * 0.16;
+  sunRadius = skyUnit() * 0.13;
   const size = sunRadius * 2;
   toAscii(size, size, 3.6, (paint) => {
     const fill = paint.createRadialGradient(sunRadius, sunRadius, 0, sunRadius, sunRadius, sunRadius);
-    fill.addColorStop(0, "#fffdf0");
-    fill.addColorStop(0.65, "#ffe27a");
-    fill.addColorStop(1, "#ffab4a");
+    fill.addColorStop(0, "#fff6d0");
+    fill.addColorStop(0.55, "#ffc23c");
+    fill.addColorStop(1, "#ff5a24");
     shape(paint, fill, (p) => p.arc(sunRadius, sunRadius, sunRadius, 0, TAU));
   }, sunImage, 0.95, 1.12);
 }
@@ -702,15 +702,15 @@ function drawSunrise(elapsed, now) {
   context.globalAlpha = 1;
 
   const halo = context.createRadialGradient(sunX, sunY, 0, sunX, sunY, u * 0.55);
-  halo.addColorStop(0, `rgba(255,224,150,${0.85 * glow})`);
-  halo.addColorStop(0.3, `rgba(255,160,100,${0.35 * glow})`);
-  halo.addColorStop(1, "rgba(255,140,100,0)");
+  halo.addColorStop(0, `rgba(255,180,70,${0.9 * glow})`);
+  halo.addColorStop(0.3, `rgba(255,80,40,${0.5 * glow})`);
+  halo.addColorStop(1, "rgba(220,30,40,0)");
   context.fillStyle = halo;
   context.fillRect(0, 0, width, water);
   if (climb > 0) context.drawImage(sunImage.output, sunX - sunRadius, sunY - sunRadius, sunRadius * 2, sunRadius * 2);
 
   // 천천히 흐르는 구름 띠
-  const cloud = between([46, 40, 92], [255, 214, 190], glow);
+  const cloud = between([66, 24, 60], [255, 150, 96], glow);
   for (let index = 0; index < 46; index += 1) {
     const x = ((hash(index, 61) * (width + 200) + elapsed * 0.006 * (0.5 + hash(index, 62))) % (width + 200)) - 100;
     const y = water - u * (0.3 + hash(index, 63) * 0.3);
@@ -746,7 +746,7 @@ function drawSunrise(elapsed, now) {
       const depth = hash(index, 71);
       const spread = sunRadius * (0.8 + depth * 1.8);
       const x = sunX + (hash(index, 72) - 0.5) * spread * 2 + Math.sin(now / 350 + index) * 4;
-      context.fillStyle = `rgba(255,212,130,${Math.min(1, climb * 2) * (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now / 260 + index * 2.3)))})`;
+      context.fillStyle = `rgba(255,152,70,${Math.min(1, climb * 2) * (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now / 260 + index * 2.3)))})`;
       context.fillRect(x, water + 4 + depth * (height - water - 8), 4 + hash(index, 73) * 9, 1.5);
     }
   }
