@@ -27,6 +27,7 @@ const number = (value) => value.toLocaleString("ko-KR");
 const percent = (wins, losses) => (wins + losses ? `${Math.round(wins / (wins + losses) * 100)}%` : "—");
 const hours = (minutes) => `${number(Math.floor(minutes / 60))}시간 ${minutes % 60}분`;
 const monthDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
+const score = ({ win, draw, loss }) => `${win}승 ${draw ? `${draw}무 ` : ""}${loss}패 · ${percent(win, loss)}`;
 const inYear = (records) => records.filter((record) => String(record.date).startsWith(YEAR))
   .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt ?? 0) - (b.createdAt ?? 0));
 const ranked = (map, score) => [...map].sort(([nameA, a], [nameB, b]) => score(b) - score(a) || nameA.localeCompare(nameB, "ko"));
@@ -55,7 +56,7 @@ function summarizePubg(records) {
       map.get(name)[result] += 1;
     }
   };
-  let total = 0, firsts = 0;
+  let total = 0;
   const played = [];  // 연승·연패 구간을 찾기 위한 수힛 기준 전적
   for (const record of inYear(records)) {
     // 전적 페이지와 같이, 수힛이 상대 팀에 적힌 기록은 그 팀 기준으로 뒤집어 본다.
@@ -72,9 +73,8 @@ function summarizePubg(records) {
     types[record.type] ??= { games: 0, win: 0, draw: 0, loss: 0 };
     types[record.type].games += 1;
     types[record.type][result] += 1;
-    if (own && record.rank === 1) firsts += 1;
     played.push({ date: record.date, type: record.type, result, mates: team.filter((name) => name && !isHost(name)),
-      detail: record.surrendered ? "항복" : !own ? "" : record.rank ? `${record.rank}위`
+      detail: record.surrendered ? "서렌" : !own ? "" : record.rank ? `${record.rank}위`
         : record.score == null ? "" : record.opponentScore != null ? `${record.score}:${record.opponentScore}`
           : record.targetScore != null ? `${record.score}/${record.targetScore}` : "" });
     if (record.type === "bingo") continue;  // 전적 페이지의 팀원 순위처럼 미션빙고는 뺀다.
@@ -99,7 +99,16 @@ function summarizePubg(records) {
     return { name, mine, theirs, games, total: games + mine.draw + theirs.draw, gap: rate(theirs) - rate(mine) };
   }).filter(({ mine, theirs, total }) => mine.win < mine.loss && theirs.win > theirs.loss && total >= MIN_PARTNER_GAMES)
     .sort((a, b) => b.gap - a.gap || b.games - a.games || a.name.localeCompare(b.name, "ko")).slice(0, 3);
-  return { total, types, firsts, winRun: longestRun(played, "win"), lossRun: longestRun(played, "loss"), partners: ranked(mates, (mate) => mate.games).slice(0, 5), best, worst, avoid };
+  const partners = ranked(mates, (mate) => mate.games).slice(0, 5);
+  // 깐부와 함께한 판을 종류별로 나눈다 (순위처럼 미션빙고는 뺀다).
+  const buddyTypes = {};
+  for (const game of played) {
+    if (game.type === "bingo" || !game.mates.includes(partners[0]?.[0])) continue;
+    buddyTypes[game.type] ??= { games: 0, win: 0, draw: 0, loss: 0 };
+    buddyTypes[game.type].games += 1;
+    buddyTypes[game.type][game.result] += 1;
+  }
+  return { total, types, buddyTypes, winRun: longestRun(played, "win"), lossRun: longestRun(played, "loss"), partners, best, worst, avoid };
 }
 
 function summarizeLand(records) {
@@ -219,7 +228,7 @@ const SLIDES = [
       monthChart(live.months), note("월별 방송 시간")];
   } },
   { part: "live", theme: "orange", build: (live) => [eyebrow("올해의 콘텐츠"), title(`1위는 ${live.contents[0][0]}`),
-    ranking(live.contents.slice(0, 4).map(([name, days]) => [name, `${days}일`]))] },
+    ranking(live.contents.slice(0, 4).map(([name, count]) => [name, `${count}회`]))] },
   { part: "live", theme: "pink", build: (live) => [eyebrow("꾸준함의 기록"), big(String(live.streak.days), "일 연속"),
     title(`${monthDay(live.streak.from)}부터 ${monthDay(live.streak.to)}까지`),
     facts(["가장 길었던 하루", `${monthDay(live.longestDay.date)} · ${hours(live.longestDay.minutes)}`],
@@ -231,7 +240,10 @@ const SLIDES = [
       [PUBG_TYPES[type] ?? type, `${counts.games}판 · ${counts.win}승 ${counts.draw ? `${counts.draw}무 ` : ""}${counts.loss}패 · ${percent(counts.win, counts.loss)}`]))] },
   { part: "pubg", theme: "blue", build: (pubg) => [eyebrow("올해의 깐부"), element("h2", "story-hero", pubg.partners[0]?.[0] ?? "—"),
     title(pubg.partners[0] ? `${pubg.partners[0][1].games}판을 같은 팀으로` : "함께한 기록이 없어요"),
-    ranking(pubg.partners.map(([name, mate]) => [name, `${mate.games}판`]))] },
+    ranking(pubg.partners.map(([name, mate]) => [name, `${mate.games}판 · ${score(mate)}`])),
+    pubg.partners[0] ? element("h3", "story-sub", `${pubg.partners[0][0]} · 종류별 전적`) : null,
+    pubg.partners[0] ? log(Object.entries(pubg.buddyTypes).sort(([, a], [, b]) => b.games - a.games)
+      .map(([type, counts]) => [PUBG_TYPES[type] ?? type, `${counts.games}판 · ${score(counts)}`]), "is-single") : null] },
   { part: "pubg", theme: "red", build: (pubg) => [title("우리 자주 만나볼까?"),
     element("h2", "story-hero", pubg.best[0]?.[0] ?? "—"),
     pubg.best.length ? ranking(pubg.best.map(([name, mate]) => [name, `${mate.win}승 ${mate.loss}패 · ${percent(mate.win, mate.loss)}`]))
@@ -243,9 +255,13 @@ const SLIDES = [
     element("h3", "story-sub", "최악의 궁합"),
     pubg.worst.length ? ranking(pubg.worst.map(([name, mate]) => [name, `${mate.win}승 ${mate.loss}패 · ${percent(mate.win, mate.loss)}`]))
       : note("해당하는 사람이 없어요")] },
-  { part: "pubg", theme: "black", build: (pubg) => [eyebrow("빛났던 순간"), big(String(pubg.firsts), "번"),
-    title("기록에 남은 1등"), element("h3", "story-sub", `최다 ${pubg.winRun.games.length}연승`),
-    log(pubg.winRun.games.map((game) => [`${monthDay(game.date)} · ${PUBG_TYPES[game.type] ?? game.type}`, game.mates.join(" · ")]), "is-single")] },
+  { part: "pubg", theme: "black", build: (pubg) => {
+    const { games } = pubg.winRun;
+    if (!games.length) return [eyebrow("빛났던 순간"), title("연승 기록이 없어요")];
+    return [eyebrow("빛났던 순간"), big(String(games.length), "연승"),
+      title(`${monthDay(games[0].date)}부터 ${monthDay(games.at(-1).date)}까지`),
+      log(games.map((game) => [`${monthDay(game.date)} · ${PUBG_TYPES[game.type] ?? game.type}`, game.mates.join(" · ")]), "is-single")];
+  } },
   { part: "pubg", theme: "green", build: (pubg) => {
     const { games, next } = pubg.lossRun;
     if (!games.length) return [eyebrow("버텨낸 시간"), title("연패 기록이 없어요")];
@@ -273,11 +289,13 @@ const SLIDES = [
     return [eyebrow("믿고 보는 챔피언"), image ? portrait(image) : null, element("h2", "story-hero", name),
       title(`${entry.win}승 ${entry.loss}패 · 승률 ${percent(entry.win, entry.loss)}`)];
   } },
-  { part: "lol", theme: "orange", build: (lol) => [eyebrow("가장 많이 만난 밸런스"), element("h2", "story-hero", lol.balances[0]?.[0] ?? "—"),
-    title(lol.balances[0] ? `${lol.balances[0][1].meets}번의 맞대결` : "기록이 없어요"),
-    ranking(lol.balances.map(([name, entry]) => [name, `${entry.meets}번 · ${entry.win}승 ${entry.loss}패`])),
-    lol.balances[0] ? element("h3", "story-sub", `${lol.balances[0][0]} · ${lol.balances[0][1].meets}번의 세부 전적`) : null,
-    lol.balances[0] ? log(lol.balances[0][1].log.map((match) => [monthDay(match.date), `${match.win}승 ${match.loss}패`])) : null] },
+  { part: "lol", theme: "orange", build: (lol) => [eyebrow("가장 많이 만난 밸런스"),
+    title(lol.balances.length ? `상위 ${lol.balances.length}명과의 랜드 전적` : "기록이 없어요"),
+    element("div", "story-versus", ...lol.balances.map(([name, entry], order) => element("section", "",
+      element("b", "", String(order + 1)), element("h3", "", name),
+      element("p", "", `${entry.meets}번 · ${percent(entry.win, entry.loss)}`),
+      element("p", "", `${entry.win}승 ${entry.loss}패`),
+      log(entry.log.map((match) => [shortDate(match.date), `${match.win}승 ${match.loss}패`]), "is-single"))))] },
 
   { theme: "summary", build: () => {
     const { live, pubg, lol } = data;

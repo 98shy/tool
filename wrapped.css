@@ -74,8 +74,14 @@
 .story-log li { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: min(.6cqh, 5px) 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); font-weight: 700; }
 .story-log em { font-style: normal; text-align: right; opacity: .85; }
 .story-log.is-single { grid-template-columns: 1fr; }
-.story-log.is-dense { grid-template-columns: repeat(3, 1fr); column-gap: 8px; font-size: min(2.9cqw, 1.8cqh, 13px); }
+.story-log.is-dense { grid-auto-flow: column; grid-template-rows: repeat(8, auto); grid-template-columns: none; grid-auto-columns: 1fr; column-gap: 8px; font-size: min(2.9cqw, 1.8cqh, 13px); }
 .story-log.is-dense li { gap: 2px; white-space: nowrap; }
+.story-versus { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: start; }
+.story-versus b { color: var(--accent); font-size: 22px; font-weight: 900; }
+.story-versus h3 { margin: 0; font-size: min(4.6cqw, 2.8cqh, 20px); font-weight: 900; white-space: nowrap; }
+.story-versus p { margin: 2px 0 0; font-size: min(3cqw, 1.8cqh, 13px); font-weight: 700; }
+.story-versus .story-log { margin: 8px 0 0; font-size: min(2.8cqw, 1.7cqh, 13px); }
+.story-versus .story-log li { gap: 2px; white-space: nowrap; }
 .story-portrait { width: min(10cqw, 6cqh, 44px); aspect-ratio: 1; border-radius: 8px; }
 .story-slide > .story-portrait { width: min(34cqw, 18cqh, 160px); border-radius: 24px; }
 .story-chart { display: flex; align-items: flex-end; gap: 4px; height: min(24cqh, 190px); }
