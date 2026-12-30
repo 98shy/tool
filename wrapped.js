@@ -1,4 +1,4 @@
-// 2026 Wrapped 연말결산: 걷기 → 휴대폰 → (결산 자리) → 걸어서 퇴장 → 불꽃놀이
+// 2026 Wrapped 연말결산: 걷기 → 휴대폰 → (결산 자리) → 걸어서 퇴장 → 불꽃놀이, 그리고 해돋이
 // 그림은 도형으로 그린 뒤 작은 글자 칸으로 바꿔 아스키 아트로 보여준다.
 import { openStory, preloadStory } from "./wrapped-story.js?v=10";
 const byId = (id) => document.getElementById(id);
@@ -479,6 +479,7 @@ function resize() {
   street = toAscii(width, height, 3.6, paintStreet);
   snow = toAscii(width, height, 3.6, paintSnow, {}, 0.84, 1.08);
   scenery = paintScenery();
+  paintSun();
   tinted = document.createElement("canvas");
   tinted.width = scenery.width;
   tinted.height = scenery.height;
@@ -644,6 +645,117 @@ function drawFireworks(elapsed, now) {
   endActions.hidden = elapsed < 6000;
 }
 
+// ---------- 해돋이 ---------- 불꽃놀이와 같은 풍경에서 해가 뜬다.
+const SUNRISE_TIME = 30000;
+// 0(해 뜨기 전 밤) ~ 1(해가 다 뜬 아침). 서울의 일출 시각에 맞출 때는 이 함수만 바꾼다.
+const sunriseProgress = (elapsed) => Math.min(1, elapsed / SUNRISE_TIME);
+// [진행, 하늘 위, 하늘 가운데, 지평선]
+const DAWN = [
+  [0, [2, 2, 8], [6, 8, 22], [14, 18, 44]],
+  [0.3, [8, 10, 34], [34, 30, 78], [118, 62, 108]],
+  [0.55, [24, 34, 82], [112, 74, 128], [242, 124, 92]],
+  [0.75, [58, 92, 156], [196, 138, 148], [255, 176, 96]],
+  [1, [104, 162, 222], [180, 206, 236], [255, 222, 160]],
+];
+const sunImage = {};
+let sunRadius = 0;
+
+const between = (from, to, amount) => from.map((value, index) => value + (to[index] - value) * amount);
+function dawnColors(progress) {
+  const next = Math.max(1, DAWN.findIndex(([at_]) => at_ >= progress));
+  const [a, ...from] = DAWN[next - 1], [b, ...to] = DAWN[next];
+  return from.map((color, index) => between(color, to[index], (progress - a) / (b - a)));
+}
+
+function paintSun() {
+  sunRadius = skyUnit() * 0.085;
+  const size = sunRadius * 2;
+  toAscii(size, size, 3.6, (paint) => {
+    const fill = paint.createRadialGradient(sunRadius, sunRadius, 0, sunRadius, sunRadius, sunRadius);
+    fill.addColorStop(0, "#fffdf0");
+    fill.addColorStop(0.65, "#ffe27a");
+    fill.addColorStop(1, "#ffab4a");
+    shape(paint, fill, (p) => p.arc(sunRadius, sunRadius, sunRadius, 0, TAU));
+  }, sunImage, 0.95, 1.12);
+}
+
+function drawSunrise(elapsed, now) {
+  const progress = sunriseProgress(elapsed);
+  const water = waterY(), u = unit();
+  const [top, middle, horizon] = dawnColors(progress);
+  // 해는 가운데 골짜기 뒤에서 올라온다.
+  const climb = Math.max(0, (progress - 0.35) / 0.65);
+  const sunX = width / 2, sunY = water - u * (0.04 + 0.34 * climb * (2 - climb));
+  const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
+
+  const sky = context.createLinearGradient(0, 0, 0, water);
+  sky.addColorStop(0, rgb(top));
+  sky.addColorStop(0.6, rgb(middle));
+  sky.addColorStop(1, rgb(horizon));
+  context.fillStyle = sky;
+  context.fillRect(0, 0, width, water);
+
+  context.globalAlpha = Math.max(0, 1 - progress / 0.55);
+  drawStars(now, height * 0.55);
+  context.globalAlpha = 1;
+
+  const halo = context.createRadialGradient(sunX, sunY, 0, sunX, sunY, u * 0.55);
+  halo.addColorStop(0, `rgba(255,224,150,${0.85 * glow})`);
+  halo.addColorStop(0.3, `rgba(255,160,100,${0.35 * glow})`);
+  halo.addColorStop(1, "rgba(255,140,100,0)");
+  context.fillStyle = halo;
+  context.fillRect(0, 0, width, water);
+  if (climb > 0) context.drawImage(sunImage.output, sunX - sunRadius, sunY - sunRadius, sunRadius * 2, sunRadius * 2);
+
+  // 천천히 흐르는 구름 띠
+  const cloud = between([46, 40, 92], [255, 214, 190], glow);
+  for (let index = 0; index < 46; index += 1) {
+    const x = ((hash(index, 61) * (width + 200) + elapsed * 0.006 * (0.5 + hash(index, 62))) % (width + 200)) - 100;
+    const y = water - u * (0.3 + hash(index, 63) * 0.3);
+    write("~-=~-".slice(0, 2 + (hash(index, 64) * 4 | 0)), x, y, `rgba(${cloud.map(Math.round)},${0.12 + 0.35 * glow})`, 13);
+  }
+
+  // 능선에 아침빛이 번진다.
+  const tint = tinted.getContext("2d");
+  tint.globalCompositeOperation = "copy";
+  tint.drawImage(scenery, 0, 0);
+  tint.globalCompositeOperation = "source-atop";
+  tint.fillStyle = `rgba(${horizon.map(Math.round)},${0.3 * glow})`;
+  tint.fillRect(0, 0, tinted.width, tinted.height);
+  context.drawImage(tinted, 0, 0, width, height);
+
+  // 호수에는 하늘색과 해의 윤슬이 비친다.
+  const lake = context.createLinearGradient(0, water, 0, height);
+  lake.addColorStop(0, rgb(horizon, 0.42));
+  lake.addColorStop(1, rgb(top, 0.35));
+  context.fillStyle = lake;
+  context.fillRect(0, water, width, height - water);
+  for (let y = water + 3, row = 0; y < height; y += 5, row += 1) {
+    for (let x = (row % 2) * 4, column = 0; x < width; x += 9, column += 1) {
+      const seed = hash(column, row);
+      const wave = Math.sin(now / 430 + seed * 40 + row);
+      if (seed >= 0.55 || wave <= -0.3) continue;
+      context.fillStyle = `rgba(${middle.map(Math.round)},${0.25 + 0.3 * (wave + 1) / 2})`;
+      context.fillRect(x + wave * 2, y, 3 + seed * 6, 1.5);
+    }
+  }
+  if (climb > 0) {
+    for (let index = 0; index < 150; index += 1) {
+      const depth = hash(index, 71);
+      const spread = sunRadius * (0.8 + depth * 1.8);
+      const x = sunX + (hash(index, 72) - 0.5) * spread * 2 + Math.sin(now / 350 + index) * 4;
+      context.fillStyle = `rgba(255,212,130,${Math.min(1, climb * 2) * (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now / 260 + index * 2.3)))})`;
+      context.fillRect(x, water + 4 + depth * (height - water - 8), 4 + hash(index, 73) * 9, 1.5);
+    }
+  }
+
+  if (elapsed < 1500) {
+    context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
+    context.fillRect(0, 0, width, height);
+  }
+  endActions.hidden = progress < 1;
+}
+
 // ---------- 배경음악 ---------- 불꽃놀이에서만 후반부 구간을 재생한다.
 const music = new Audio("assets/wrapped-bgm.mp3?v=2");
 music.loop = true;
@@ -679,6 +791,7 @@ function draw(now) {
   if (scene === "walk") drawWalk(elapsed, now);
   else if (scene === "zoom") drawZoom(elapsed, now);
   else if (scene === "leave") drawLeave(elapsed, now);
+  else if (scene === "sunrise") drawSunrise(elapsed, now);
   else drawFireworks(elapsed, now);
 }
 
@@ -696,22 +809,32 @@ function setScene(next) {
   }
 }
 
-function start() {
+// 연말결산과 해돋이는 같은 창을 쓴다.
+function open(first, label, description) {
   if (!dialog.open) dialog.showModal();
+  dialog.setAttribute("aria-label", label);
+  canvas.setAttribute("aria-label", description);
   resize();
-  setScene("walk");
-  preloadStory();
+  setScene(first);
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(draw);
+}
+
+function start() {
+  open("walk", "2026 Wrapped 연말결산", "수힛이 걸어가다 12월 31일임을 알고 휴대폰을 본 뒤 걸어가고, 산과 탑, 호수 위로 불꽃놀이가 터지는 아스키 아트");
+  preloadStory();
   unlockMusic();
 }
+
+const startSunrise = () => open("sunrise", "해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
 
 byId("openWrapped").addEventListener("click", start);
 byId("wrappedDone").addEventListener("click", () => {
   setScene("leave");
   unlockMusic();
 });
-byId("wrappedReplay").addEventListener("click", start);
+byId("openSunrise").addEventListener("click", startSunrise);
+byId("wrappedReplay").addEventListener("click", () => (scene === "sunrise" ? startSunrise() : start()));
 dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => {
   music.pause();
   dialog.close();
