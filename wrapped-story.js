@@ -168,7 +168,7 @@ function load() {
     refresh(key);
   };
   return Promise.all([
-    part("live", () => get("assets/wrapped-2026.json?v=3")),
+    part("live", () => get("assets/wrapped-2026.json?v=4")),
     part("pubg", async () => summarizePubg(list(await get(`${API}/pubg/records`)))),
     part("lol", async () => summarizeLand(list(await get(`${API}/records`)))),
     championNames().then((names) => { champions = names; refresh("lol"); }).catch(() => {}),
@@ -262,7 +262,7 @@ const SLIDES = [
   } },
   { part: "live", theme: "orange", build: (live) => [eyebrow("올해의 콘텐츠"), title(`역시 ${live.contents[0][0]} 스트리머였다`),
     ranking(live.contents.slice(0, 4).map(([name, count]) => [name, `${count}회`]))] },
-  { part: "live", theme: "lime", build: (live) => [eyebrow("월별 기록"), title("열두 달, 이렇게 놀았다"),
+  { part: "live", theme: "lime", build: (live) => [eyebrow("월별 기록"), title("2026년, 이렇게 놀았다"),
     element("ul", "story-months", ...live.monthly.map((contents, month) =>
       element("li", "", element("b", "", `${month + 1}월`),
         element("span", "", ...contents.map((name) => element("i", "", name))))))] },

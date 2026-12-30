@@ -100,8 +100,8 @@
 .story-slide .story-part { text-align: center; text-shadow: 0 2px 16px rgba(0, 0, 0, .85); }
 .story-portrait { width: min(10cqw, 6cqh, 44px); aspect-ratio: 1; border-radius: 8px; }
 .story-slide > .story-portrait { width: min(34cqw, 18cqh, 160px); border-radius: 24px; }
-.story-months { width: 100%; padding: 0; list-style: none; text-align: left; font-size: min(3.5cqw, 1.85cqh, 14px); }
-.story-months li { display: flex; align-items: baseline; gap: 8px; padding: min(.5cqh, 5px) 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
+.story-months { width: 100%; padding: 0; list-style: none; text-align: left; font-size: min(3.3cqw, 1.72cqh, 14px); }
+.story-months li { display: flex; align-items: baseline; gap: 8px; padding: min(.3cqh, 5px) 0; line-height: 1.35; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
 .story-months b { flex: none; width: 2.6em; color: var(--accent); font-weight: 900; }
 .story-months span { display: flex; flex-wrap: wrap; column-gap: .35em; font-weight: 700; }
 .story-months i { font-style: normal; white-space: nowrap; }
