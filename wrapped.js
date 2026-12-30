@@ -21,7 +21,7 @@ const VIEW = 1.12;      // 1보다 크면 시야가 좁아져 거리와 풍경�
 let width = 0, height = 0, ratio = 1, panelWidth = 0, panelGap = 0;
 let scene = "walk", sceneStart = 0, frame = 0, leaveTime = 6000;
 let stars = [];
-let street, snow, scenery, tinted;
+let street, snow, scenery, lowScenery, tinted;
 
 const hash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000 / 1000;
 const rgb = ([r, g, b], scale = 1) => `rgb(${r * scale | 0},${g * scale | 0},${b * scale | 0})`;
@@ -380,7 +380,8 @@ function ridgeHeight(x) {
   return ha + (hb - ha) * (offset - a) / (b - a);
 }
 
-function paintScenery() {
+// rise는 산 높이의 배율이다. 해돋이에서는 낮춰서 하늘을 넓게 보여준다.
+function paintScenery(rise = 1) {
   const layer = document.createElement("canvas");
   layer.width = width * ratio;
   layer.height = height * ratio;
@@ -407,7 +408,7 @@ function paintScenery() {
   layers.forEach(({ height: ridge, lit, dark, trees }, layerIndex) => {
     for (let x = 0, column = 0; x < width; x += step, column += 1) {
       const tree = trees * u * hash(column, layerIndex + 40) * (column % 3 === 1 ? 1.7 : 0.6);
-      const top = water - u * ridge(x) - tree;
+      const top = water - u * ridge(x) * rise - tree;
       // 오른쪽으로 내려가는 비탈은 빛을 더 받는다.
       const slope = (ridge(x + 9) - ridge(x - 9)) * u / 18;
       const face = Math.max(0.45, Math.min(1.35, 0.9 + slope * 0.9));
@@ -479,6 +480,7 @@ function resize() {
   street = toAscii(width, height, 3.6, paintStreet);
   snow = toAscii(width, height, 3.6, paintSnow, {}, 0.84, 1.08);
   scenery = paintScenery();
+  lowScenery = paintScenery(0.6);
   paintSun();
   tinted = document.createElement("canvas");
   tinted.width = scenery.width;
@@ -668,7 +670,7 @@ function dawnColors(progress) {
 }
 
 function paintSun() {
-  sunRadius = skyUnit() * 0.085;
+  sunRadius = skyUnit() * 0.16;
   const size = sunRadius * 2;
   toAscii(size, size, 3.6, (paint) => {
     const fill = paint.createRadialGradient(sunRadius, sunRadius, 0, sunRadius, sunRadius, sunRadius);
@@ -685,7 +687,7 @@ function drawSunrise(elapsed, now) {
   const [top, middle, horizon] = dawnColors(progress);
   // 해는 가운데 골짜기 뒤에서 올라온다.
   const climb = Math.max(0, (progress - 0.35) / 0.65);
-  const sunX = width / 2, sunY = water - u * (0.04 + 0.34 * climb * (2 - climb));
+  const sunX = width / 2, sunY = water - u * (-0.07 + 0.43 * climb * (2 - climb));
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
 
   const sky = context.createLinearGradient(0, 0, 0, water);
@@ -718,7 +720,7 @@ function drawSunrise(elapsed, now) {
   // 능선에 아침빛이 번진다.
   const tint = tinted.getContext("2d");
   tint.globalCompositeOperation = "copy";
-  tint.drawImage(scenery, 0, 0);
+  tint.drawImage(lowScenery, 0, 0);
   tint.globalCompositeOperation = "source-atop";
   tint.fillStyle = `rgba(${horizon.map(Math.round)},${0.3 * glow})`;
   tint.fillRect(0, 0, tinted.width, tinted.height);
@@ -826,7 +828,7 @@ function start() {
   unlockMusic();
 }
 
-const startSunrise = () => open("sunrise", "해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
+const startSunrise = () => open("sunrise", "2027 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
 
 byId("openWrapped").addEventListener("click", start);
 byId("wrappedDone").addEventListener("click", () => {
