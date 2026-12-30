@@ -219,6 +219,7 @@ function background(name) {
   const video = element("video", "story-bg");
   video.muted = video.loop = video.playsInline = true;
   video.preload = "auto";
+  video.dataset.movie = name;
   video.poster = `assets/wrapped-bg-${name}.jpg?v=1`;
   const url = `assets/wrapped-bg-${name}.mp4?v=1`;
   // 통째로 받아 두면 카드를 열 때 기다리지 않는다. 받지 못하면 주소로 바로 재생한다.
@@ -248,7 +249,7 @@ const SLIDES = [
   { theme: "cover", build: () => [eyebrow("SUWEET · 2026"), element("h2", "story-hero", "2026", element("br"), "Wrapped"),
     title("수힛의 2026년 돌아보기")] },
 
-  intro("live", "방송"),
+  intro("live", "방송", "live"),
   { part: "live", theme: "green", build: (live) => [eyebrow("올해 방송한 시간"), big(number(Math.floor(live.minutes / 60)), "시간"),
     title(`꼬박 ${Math.floor(live.minutes / 1440)}일을 켜 둔 셈`),
     facts(["방송한 날", `${live.days}일`], ["방송일 하루 평균", hours(Math.round(live.minutes / live.days))])] },
@@ -257,7 +258,7 @@ const SLIDES = [
     return [eyebrow("가장 뜨거웠던 달"), big(String(top + 1), "월"), title(`${hours(live.months[top].minutes)} 방송`),
       monthChart(live.months), note("월별 방송 시간")];
   } },
-  { part: "live", theme: "orange", build: (live) => [eyebrow("올해의 콘텐츠"), title(`1위는 ${live.contents[0][0]}`),
+  { part: "live", theme: "orange", build: (live) => [eyebrow("올해의 콘텐츠"), title(`역시 ${live.contents[0][0]} 스트리머였다`),
     ranking(live.contents.slice(0, 4).map(([name, count]) => [name, `${count}회`]))] },
   { part: "live", theme: "pink", build: (live) => [eyebrow("꾸준함의 기록"), big(String(live.streak.days), "일 연속"),
     title(`${monthDay(live.streak.from)}부터 ${monthDay(live.streak.to)}까지`),
@@ -288,8 +289,8 @@ const SLIDES = [
       : note("해당하는 사람이 없어요")] },
   { part: "pubg", theme: "black", build: (pubg) => {
     const { games } = pubg.winRun;
-    if (!games.length) return [eyebrow("빛났던 순간"), title("연승 기록이 없어요")];
-    return [eyebrow("빛났던 순간"), big(String(games.length), "연승"),
+    if (!games.length) return [eyebrow("빛났던 시간"), title("연승 기록이 없어요")];
+    return [eyebrow("빛났던 시간"), big(String(games.length), "연승"),
       title(`${monthDay(games[0].date)}부터 ${monthDay(games.at(-1).date)}까지`),
       log(games.map((game) => [`${monthDay(game.date)} · ${PUBG_TYPES[game.type] ?? game.type}`, game.mates.join(" · ")]), "is-single")];
   } },

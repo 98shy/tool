@@ -94,6 +94,9 @@
 .wrapped-dialog .story-nav button:disabled { visibility: hidden; }
 .wrapped-dialog .story-nav #wrappedDone { border-color: var(--accent); background: var(--accent); color: var(--bg); }
 
+/* 방송 영상은 얼굴이 위쪽에 있어, 상단 메뉴 아래에서 시작한다. */
+.story-bg[data-movie="live"] { top: 58px; height: calc(100% - 120px - env(safe-area-inset-bottom, 0px)); object-position: center top; -webkit-mask-image: linear-gradient(transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(transparent, #000 3%, #000 97%, transparent); }
+
 /* 영상이 배경인 카드는 무늬를 뺀다. */
 .wrapped-card:has(.story-bg)::before, .wrapped-card:has(.story-bg)::after { display: none; }
 
