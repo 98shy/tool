@@ -1,5 +1,6 @@
 // 2026 Wrapped 연말결산: 걷기 → 휴대폰 → (결산 자리) → 걸어서 퇴장 → 불꽃놀이
 // 그림은 도형으로 그린 뒤 작은 글자 칸으로 바꿔 아스키 아트로 보여준다.
+import { openStory } from "./wrapped-story.js?v=1";
 const byId = (id) => document.getElementById(id);
 const dialog = byId("wrappedDialog");
 const canvas = byId("wrappedCanvas");
@@ -337,7 +338,10 @@ function drawZoom(elapsed, now) {
   const y = mix(ground - tall * 0.4, 0);
   context.fillStyle = "#0c0a1c";
   context.fillRect(x, y, mix(tall * 0.05, panelWidth), mix(tall * 0.1, height));
-  card.hidden = progress < 1;
+  if (progress >= 1 && card.hidden) {
+    card.hidden = false;
+    openStory();
+  }
 }
 
 function drawLeave(elapsed, now) {

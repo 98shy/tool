@@ -1,0 +1,94 @@
+{
+ "asOf": "2026-12-30",
+ "minutes": 156571,
+ "days": 254,
+ "replays": 287,
+ "months": [
+  {
+   "minutes": 13705,
+   "days": 24
+  },
+  {
+   "minutes": 4731,
+   "days": 8
+  },
+  {
+   "minutes": 10963,
+   "days": 19
+  },
+  {
+   "minutes": 14696,
+   "days": 24
+  },
+  {
+   "minutes": 11915,
+   "days": 21
+  },
+  {
+   "minutes": 15712,
+   "days": 23
+  },
+  {
+   "minutes": 13282,
+   "days": 21
+  },
+  {
+   "minutes": 14260,
+   "days": 24
+  },
+  {
+   "minutes": 14257,
+   "days": 22
+  },
+  {
+   "minutes": 15341,
+   "days": 23
+  },
+  {
+   "minutes": 12913,
+   "days": 22
+  },
+  {
+   "minutes": 14791,
+   "days": 23
+  }
+ ],
+ "contents": [
+  [
+   "롤(칼바람)",
+   61
+  ],
+  [
+   "배그 킬내기",
+   57
+  ],
+  [
+   "배그",
+   49
+  ],
+  [
+   "마인크래프트",
+   44
+  ],
+  [
+   "종합게임",
+   42
+  ]
+ ],
+ "longestDay": {
+  "date": "2026-06-10",
+  "minutes": 1406
+ },
+ "streak": {
+  "days": 13,
+  "from": "2026-03-15",
+  "to": "2026-03-27"
+ },
+ "startHour": 20,
+ "weekday": "수",
+ "notices": {
+  "count": 361,
+  "likes": 27415,
+  "comments": 3634
+ }
+}

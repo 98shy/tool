@@ -1,0 +1,299 @@
+// 2026 Wrapped 결산 카드: 방송 · 배틀그라운드 · 리그오브레전드(룽바람)
+// 방송은 SOOP 다시보기·공지를 모아 둔 파일, 나머지는 전적 페이지와 같은 서버의 기록으로 만든다.
+const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
+const DDRAGON = "https://ddragon.leagueoflegends.com";
+const YEAR = "2026";
+const MIN_PARTNER_GAMES = 5;
+const MIN_CHAMPION_GAMES = 3;
+const PARTS = [["live", "방송"], ["pubg", "배그"], ["lol", "룽바람"]];
+const PUBG_TYPES = { factory: "공장", funding: "펀딩", land: "랜드", bingo: "미션빙고" };
+
+const byId = (id) => document.getElementById(id);
+const progress = byId("storyProgress");
+const tabs = byId("storyTabs");
+const slide = byId("storySlide");
+const card = byId("wrappedCard");
+const previousButton = byId("storyPrevious");
+const nextButton = byId("storyNext");
+const doneButton = byId("wrappedDone");
+
+const data = {};  // 파트별 계산 결과. 실패하면 { error: true }
+let index = 0;
+
+const isHost = (name) => ["수힛", "수히"].includes(name.replace(/\s/g, ""));
+const number = (value) => value.toLocaleString("ko-KR");
+const percent = (wins, losses) => (wins + losses ? `${Math.round(wins / (wins + losses) * 100)}%` : "—");
+const hours = (minutes) => `${number(Math.floor(minutes / 60))}시간 ${minutes % 60}분`;
+const monthDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
+const inYear = (records) => records.filter((record) => String(record.date).startsWith(YEAR))
+  .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt ?? 0) - (b.createdAt ?? 0));
+const ranked = (map, score) => [...map].sort(([nameA, a], [nameB, b]) => score(b) - score(a) || nameA.localeCompare(nameB, "ko"));
+
+// ---------- 계산 ----------
+function summarizePubg(records) {
+  const types = {};
+  const mates = new Map();
+  let total = 0, firsts = 0, streak = 0, bestStreak = 0;
+  for (const record of inYear(records)) {
+    // 전적 페이지와 같이, 수힛이 상대 팀에 적힌 기록은 그 팀 기준으로 뒤집어 본다.
+    const sides = record.opponentTeams
+      ? record.opponentTeams.map((members, side) => ({ members,
+        result: record.score > record.opponentScores[side] ? "win" : record.score < record.opponentScores[side] ? "loss" : "draw" }))
+      : [{ members: record.opponents ?? [], result: record.result }];
+    const own = record.team.some(isHost);
+    const hostSide = sides.find((side) => side.members.some(isHost));
+    if (!own && !hostSide) continue;
+    const team = own ? record.team : hostSide.members;
+    const result = own ? record.result : { win: "loss", loss: "win", draw: "draw" }[hostSide.result];
+    total += 1;
+    types[record.type] ??= { games: 0, win: 0, draw: 0, loss: 0 };
+    types[record.type].games += 1;
+    types[record.type][result] += 1;
+    if (own && record.rank === 1) firsts += 1;
+    streak = result === "win" ? streak + 1 : 0;
+    bestStreak = Math.max(bestStreak, streak);
+    for (const name of new Set(team)) {
+      if (!name || isHost(name)) continue;
+      if (!mates.has(name)) mates.set(name, { games: 0, win: 0, loss: 0 });
+      const mate = mates.get(name);
+      mate.games += 1;
+      if (result !== "draw") mate[result] += 1;
+    }
+  }
+  const partners = ranked(mates, (mate) => mate.games);
+  const best = partners.filter(([, mate]) => mate.win && mate.win + mate.loss >= MIN_PARTNER_GAMES)
+    .sort(([, a], [, b]) => b.win / (b.win + b.loss) - a.win / (a.win + a.loss) || b.games - a.games)[0];
+  return { total, types, firsts, bestStreak, partners: partners.slice(0, 5), best };
+}
+
+function summarizeLand(records) {
+  const champions = new Map(), balances = new Map();
+  let wins = 0, losses = 0;
+  const list = inYear(records);
+  for (const record of list) {
+    const win = Math.max(0, Number.parseInt(record.wins, 10) || 0);
+    const loss = Math.max(0, Number.parseInt(record.losses, 10) || 0);
+    wins += win;
+    losses += loss;
+    if (record.balance) {
+      if (!balances.has(record.balance)) balances.set(record.balance, { meets: 0, win: 0, loss: 0 });
+      const balance = balances.get(record.balance);
+      balance.meets += 1;
+      balance.win += win;
+      balance.loss += loss;
+    }
+    for (const champion of Array.isArray(record.champions) ? record.champions : []) {
+      const id = typeof champion === "string" ? champion : champion?.id;
+      if (!id) continue;
+      if (!champions.has(id)) champions.set(id, { games: 0, win: 0, loss: 0 });
+      const entry = champions.get(id);
+      entry.games += 1;
+      if (champion.result === "win" || champion.result === "loss") entry[champion.result] += 1;
+    }
+  }
+  const played = ranked(champions, (champion) => champion.games);
+  const best = played.filter(([, champion]) => champion.win + champion.loss >= MIN_CHAMPION_GAMES)
+    .sort(([, a], [, b]) => b.win / (b.win + b.loss) - a.win / (a.win + a.loss) || b.games - a.games)[0];
+  return { matches: list.length, since: list[0]?.date, wins, losses, champions: played.slice(0, 5), kinds: champions.size, best,
+    balances: ranked(balances, (balance) => balance.meets).slice(0, 3) };
+}
+
+// 챔피언 한글 이름과 그림 주소. 받지 못하면 영문 이름과 빈 칸으로 둔다.
+async function championNames() {
+  const get = async (url) => (await fetch(url, { signal: AbortSignal.timeout(8000) })).json();
+  const version = (await get(`${DDRAGON}/api/versions.json`))[0];
+  const list = (await get(`${DDRAGON}/cdn/${version}/data/ko_KR/champion.json`)).data;
+  return new Map(Object.values(list).map((champion) =>
+    [champion.id, { name: champion.name, image: `${DDRAGON}/cdn/${version}/img/champion/${champion.image.full}` }]));
+}
+
+let champions = new Map();
+function load() {
+  const get = async (url) => {
+    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(response.status);
+    return response.json();
+  };
+  const list = (body) => (Array.isArray(body) ? body : body.records);
+  const part = async (key, work) => {
+    if (data[key] && !data[key].error) return;
+    try { data[key] = await work(); } catch { data[key] = { error: true }; }
+    render();
+  };
+  return Promise.all([
+    part("live", () => get("assets/wrapped-2026.json?v=1")),
+    part("pubg", async () => summarizePubg(list(await get(`${API}/pubg/records`)))),
+    part("lol", async () => summarizeLand(list(await get(`${API}/records`)))),
+    championNames().then((names) => { champions = names; render(); }).catch(() => {}),
+  ]);
+}
+
+// ---------- 화면 조각 ----------
+function element(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children.filter((child) => child !== null && child !== undefined && child !== false));
+  return node;
+}
+const eyebrow = (text) => element("p", "story-eyebrow", text);
+const title = (text) => element("h2", "story-title", text);
+const big = (value, unit) => element("p", "story-big", value, unit ? element("small", "", unit) : null);
+const note = (text) => element("p", "story-note", text);
+const facts = (...rows) => element("dl", "story-facts", ...rows.map(([label, value]) =>
+  element("div", "", element("dt", "", label), element("dd", "", value))));
+const ranking = (items) => element("ol", "story-ranking", ...items.map(([name, value, image], order) =>
+  element("li", "", element("b", "", String(order + 1)), image ? portrait(image) : null,
+    element("span", "", name), element("em", "", value))));
+
+function portrait(url) {
+  const image = element("img", "story-portrait");
+  image.src = url;
+  image.alt = "";
+  return image;
+}
+const champion = (id) => champions.get(id) ?? { name: id };
+
+function monthChart(months) {
+  const top = Math.max(...months.map((month) => month.minutes));
+  return element("div", "story-chart", ...months.map((month, order) => {
+    const bar = element("i", month.minutes === top ? "is-top" : "");
+    bar.style.height = `${month.minutes / top * 100}%`;
+    bar.style.setProperty("--order", order);
+    return element("div", "", element("span", "", bar), element("small", "", String(order + 1)));
+  }));
+}
+
+// ---------- 카드 목록 ----------
+const SLIDES = [
+  { theme: "cover", build: () => [eyebrow("SUWEET · 2026"), element("h2", "story-hero", "2026", element("br"), "Wrapped"),
+    title("수힛의 일 년 돌아보기"),
+    element("div", "story-parts", ...PARTS.map(([part, label]) => {
+      const button = element("button", "", label === "배그" ? "배틀그라운드" : label === "룽바람" ? "리그오브레전드 · 룽바람" : label);
+      button.type = "button";
+      button.addEventListener("click", () => jump(part));
+      return button;
+    })),
+    note("화면 오른쪽을 누르면 다음, 왼쪽을 누르면 이전 카드")] },
+
+  { part: "live", theme: "green", build: (live) => [eyebrow("올해 방송한 시간"), big(number(Math.floor(live.minutes / 60)), "시간"),
+    title(`꼬박 ${Math.floor(live.minutes / 1440)}일을 켜 둔 셈`),
+    facts(["방송한 날", `${live.days}일`], ["다시보기", `${live.replays}개`], ["방송일 하루 평균", hours(Math.round(live.minutes / live.days))])] },
+  { part: "live", theme: "violet", build: (live) => {
+    const top = live.months.reduce((best, month, order) => (month.minutes > live.months[best].minutes ? order : best), 0);
+    return [eyebrow("가장 뜨거웠던 달"), big(String(top + 1), "월"), title(`${hours(live.months[top].minutes)} 방송`),
+      monthChart(live.months), note("월별 방송 시간")];
+  } },
+  { part: "live", theme: "orange", build: (live) => [eyebrow("올해의 콘텐츠"), title(`1위는 ${live.contents[0][0]}`),
+    ranking(live.contents.map(([name, days]) => [name, `${days}일`])), note("공지와 다시보기 제목을 보고 날짜별로 분류한 일수")] },
+  { part: "live", theme: "pink", build: (live) => [eyebrow("꾸준함의 기록"), big(String(live.streak.days), "일 연속"),
+    title(`${monthDay(live.streak.from)}부터 ${monthDay(live.streak.to)}까지`),
+    facts(["가장 길었던 하루", `${monthDay(live.longestDay.date)} · ${hours(live.longestDay.minutes)}`],
+      ["가장 자주 켠 시간", `${live.startHour}시대`], ["가장 많이 켠 요일", `${live.weekday}요일`])] },
+  { part: "live", theme: "lime", build: (live) => [eyebrow("우리가 주고받은 것"), big(number(live.notices.likes), "UP"),
+    title("공지에 쌓인 올해의 UP"),
+    facts(["올린 공지", `${number(live.notices.count)}개`], ["공지에 달린 댓글", `${number(live.notices.comments)}개`]),
+    note(`방송 데이터 기준일 ${monthDay(live.asOf)}`)] },
+
+  { part: "pubg", theme: "yellow", build: (pubg) => [eyebrow("배틀그라운드"), big(number(pubg.total), "판"),
+    title("올해 기록한 킬내기"),
+    ranking(Object.entries(pubg.types).sort(([, a], [, b]) => b.games - a.games).map(([type, counts]) =>
+      [PUBG_TYPES[type] ?? type, `${counts.games}판 · ${counts.win}승 ${counts.draw ? `${counts.draw}무 ` : ""}${counts.loss}패`]))] },
+  { part: "pubg", theme: "blue", build: (pubg) => [eyebrow("올해의 깐부"), element("h2", "story-hero", pubg.partners[0]?.[0] ?? "—"),
+    title(pubg.partners[0] ? `${pubg.partners[0][1].games}판을 같은 팀으로` : "함께한 기록이 없어요"),
+    ranking(pubg.partners.map(([name, mate]) => [name, `${mate.games}판`]))] },
+  { part: "pubg", theme: "red", build: (pubg) => [eyebrow("합이 제일 좋았던 사람"), element("h2", "story-hero", pubg.best?.[0] ?? "—"),
+    title(pubg.best ? `승률 ${percent(pubg.best[1].win, pubg.best[1].loss)}` : "아직 고를 수 없어요"),
+    pubg.best ? facts(["함께한 결과", `${pubg.best[1].win}승 ${pubg.best[1].loss}패`]) : null,
+    note(`같은 팀 ${MIN_PARTNER_GAMES}판 이상 중 승률 1위`)] },
+  { part: "pubg", theme: "black", build: (pubg) => [eyebrow("빛났던 순간"), big(String(pubg.firsts), "번"),
+    title("기록에 남은 1등"), facts(["최다 연승", `${pubg.bestStreak}연승`]), note("순위가 적힌 기록만 셌어요")] },
+
+  { part: "lol", theme: "blue", build: (lol) => [eyebrow("리그오브레전드 · 룽바람"), big(number(lol.wins + lol.losses), "판"),
+    title(`승률 ${percent(lol.wins, lol.losses)}`),
+    facts(["승 · 패", `${lol.wins}승 ${lol.losses}패`], ["룽바람 랜드", `${lol.matches}번`]),
+    note(lol.since ? `${monthDay(lol.since)}부터 남긴 기록 기준` : "아직 기록이 없어요")] },
+  { part: "lol", theme: "violet", build: (lol) => [eyebrow("가장 많이 쓴 챔피언"),
+    title(lol.champions[0] ? champion(lol.champions[0][0]).name : "기록이 없어요"),
+    ranking(lol.champions.map(([id, entry]) => [champion(id).name, `${entry.games}판 · ${percent(entry.win, entry.loss)}`, champion(id).image])),
+    note(`올해 쓴 챔피언 ${lol.kinds}명`)] },
+  { part: "lol", theme: "green", build: (lol) => {
+    if (!lol.best) return [eyebrow("믿고 보는 챔피언"), title("아직 고를 수 없어요")];
+    const [id, entry] = lol.best;
+    const { name, image } = champion(id);
+    return [eyebrow("믿고 보는 챔피언"), image ? portrait(image) : null, element("h2", "story-hero", name),
+      title(`${entry.win}승 ${entry.loss}패 · 승률 ${percent(entry.win, entry.loss)}`), note(`${MIN_CHAMPION_GAMES}판 이상 챔피언 중 승률 1위`)];
+  } },
+  { part: "lol", theme: "orange", build: (lol) => [eyebrow("가장 많이 만난 밸런스"), element("h2", "story-hero", lol.balances[0]?.[0] ?? "—"),
+    title(lol.balances[0] ? `${lol.balances[0][1].meets}번의 맞대결` : "기록이 없어요"),
+    ranking(lol.balances.map(([name, entry]) => [name, `${entry.meets}번 · ${entry.win}승 ${entry.loss}패`]))] },
+
+  { theme: "summary", build: () => {
+    const { live, pubg, lol } = data;
+    const value = (part, work) => (part && !part.error ? work(part) : "—");
+    return [eyebrow("SUWEET · 2026 Wrapped"), title("올해의 수힛"),
+      facts(["방송", value(live, (part) => `${number(Math.floor(part.minutes / 60))}시간 · ${part.days}일`)],
+        ["최애 콘텐츠", value(live, (part) => part.contents[0][0])],
+        ["배틀그라운드", value(pubg, (part) => `${part.total}판 · 1등 ${part.firsts}번`)],
+        ["올해의 깐부", value(pubg, (part) => part.partners[0]?.[0] ?? "—")],
+        ["룽바람", value(lol, (part) => `${part.wins + part.losses}판 · 승률 ${percent(part.wins, part.losses)}`)],
+        ["최다 챔피언", value(lol, (part) => (part.champions[0] ? champion(part.champions[0][0]).name : "—"))]),
+      note("올 한 해도 함께해서 고마웠어요")];
+  } },
+];
+
+// ---------- 넘기기 ----------
+function render() {
+  const current = SLIDES[index];
+  const part = current.part && data[current.part];
+  let children;
+  if (current.part && !part) children = [title("불러오는 중…")];
+  else if (part?.error) children = [title("기록을 불러오지 못했어요"), note("잠시 뒤에 다시 열어 주세요")];
+  else children = current.build(part);
+  card.dataset.theme = current.theme;
+  slide.replaceChildren(...children.filter(Boolean));
+  [...slide.children].forEach((child, order) => child.style.setProperty("--step", order));
+
+  const siblings = current.part ? SLIDES.filter((other) => other.part === current.part) : [];
+  progress.replaceChildren(...siblings.map((other) => element("i", SLIDES.indexOf(other) <= index ? "is-seen" : "")));
+  for (const button of tabs.children) button.setAttribute("aria-pressed", String(button.dataset.part === current.part));
+  previousButton.disabled = index === 0;
+  nextButton.hidden = index === SLIDES.length - 1;
+  doneButton.hidden = index !== SLIDES.length - 1;
+}
+
+function go(next) {
+  const target = Math.max(0, Math.min(SLIDES.length - 1, next));
+  if (target === index) return;
+  index = target;
+  render();
+}
+const jump = (part) => go(SLIDES.findIndex((other) => other.part === part));
+
+for (const [part, label] of PARTS) {
+  const button = element("button", "", label);
+  button.type = "button";
+  button.dataset.part = part;
+  button.addEventListener("click", () => jump(part));
+  tabs.append(button);
+}
+previousButton.addEventListener("click", () => go(index - 1));
+nextButton.addEventListener("click", () => go(index + 1));
+slide.addEventListener("click", (event) => {
+  if (event.target.closest("button")) return;
+  const box = slide.getBoundingClientRect();
+  go(index + (event.clientX - box.left < box.width * 0.3 ? -1 : 1));
+});
+byId("wrappedDialog").addEventListener("keydown", (event) => {
+  if (card.hidden || event.target.closest("input")) return;
+  if (event.key === "ArrowRight") go(index + 1);
+  if (event.key === "ArrowLeft") go(index - 1);
+});
+
+// 처음부터 보여준다. 서버 기록은 열 때마다 새로 받는다.
+export function openStory() {
+  index = 0;
+  delete data.pubg;
+  delete data.lol;
+  render();
+  load();
+}
