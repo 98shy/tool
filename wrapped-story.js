@@ -5,8 +5,7 @@ const DDRAGON = "https://ddragon.leagueoflegends.com";
 const YEAR = "2026";
 const MIN_PARTNER_GAMES = 5;
 const MIN_CHAMPION_GAMES = 3;
-// 파트를 여는 하이라이트 영상이 시작하는 시각(초)
-const LIVE_AT = 219, PUBG_AT = 272, LOL_AT = 126;
+const LIVE_AT = 219;  // 방송 하이라이트 영상이 시작하는 시각(초)
 const PARTS = [["live", "방송"], ["pubg", "배틀그라운드"], ["lol", "리그오브레전드"]];
 // 밸런스 상대는 카드에서 전체 이름으로 보여준다.
 const BALANCE_NAMES = { "연진": "배연진", "예나": "토끼예나", "교용": "애교용" };
@@ -214,26 +213,33 @@ function monthChart(months) {
   }));
 }
 
-// 파트를 여는 카드. 수힛 유튜브(@수힛) 영상을 소리 없이 틀어 둔다.
-function highlight(video, start) {
+// 파트를 여는 카드. 하이라이트 영상을 소리 없이 틀어 둔다.
+// 방송은 수힛 유튜브(@수힛), 배틀그라운드와 리그오브레전드는 매드무비 파일을 쓴다.
+function youtube(id, start) {
   const frame = element("iframe", "story-video");
   frame.title = "수힛 유튜브 하이라이트";
   frame.allow = "autoplay; encrypted-media";
   frame.referrerPolicy = "strict-origin-when-cross-origin";  // 출처가 없으면 유튜브가 재생을 거절한다.
   frame.tabIndex = -1;
-  frame.src = `https://www.youtube-nocookie.com/embed/${video}?${new URLSearchParams(
+  frame.src = `https://www.youtube-nocookie.com/embed/${id}?${new URLSearchParams(
     { autoplay: 1, mute: 1, start, controls: 0, playsinline: 1, rel: 0, disablekb: 1 })}`;
   return frame;
 }
-const intro = (part, number, video, start) => ({ part, theme: "cover", video, build: () => [eyebrow(`PART ${number}`),
-  element("h2", "story-hero story-part", PARTS[number - 1][1]), highlight(video, start)] });
+function movie(src) {
+  const video = element("video", "story-movie");
+  video.muted = video.autoplay = video.loop = video.playsInline = true;
+  video.src = src;
+  return video;
+}
+const intro = (part, label, video) => ({ part, theme: "cover", video: true,
+  build: () => [element("h2", "story-hero story-part", label), video()] });
 
 // ---------- 카드 목록 ----------
 const SLIDES = [
   { theme: "cover", build: () => [eyebrow("SUWEET · 2026"), element("h2", "story-hero", "2026", element("br"), "Wrapped"),
     title("수힛의 2026년 돌아보기")] },
 
-  intro("live", 1, "mHJvXVTQtV0", LIVE_AT),
+  intro("live", "방송", () => youtube("mHJvXVTQtV0", LIVE_AT)),
   { part: "live", theme: "green", build: (live) => [eyebrow("올해 방송한 시간"), big(number(Math.floor(live.minutes / 60)), "시간"),
     title(`꼬박 ${Math.floor(live.minutes / 1440)}일을 켜 둔 셈`),
     facts(["방송한 날", `${live.days}일`], ["방송일 하루 평균", hours(Math.round(live.minutes / live.days))])] },
@@ -249,7 +255,7 @@ const SLIDES = [
     facts(["가장 길었던 하루", `${monthDay(live.longestDay.date)} · ${hours(live.longestDay.minutes)}`],
       ["가장 자주 켠 시간", `${live.startHour}시`], ["가장 많이 켠 요일", `${live.weekday}요일`])] },
 
-  intro("pubg", 2, "N_FKv1VQUQA", PUBG_AT),
+  intro("pubg", "배틀그라운드", () => movie("assets/tool-suweet-highlight.mp4")),
   { part: "pubg", theme: "yellow", build: (pubg) => [eyebrow("배틀그라운드"), big(number(pubg.total), "판"),
     title("올해 기록한 킬내기"),
     ranking(Object.entries(pubg.types).sort(([, a], [, b]) => b.games - a.games).map(([type, counts]) =>
@@ -290,7 +296,7 @@ const SLIDES = [
       next?.result === "win" ? note(`${monthDay(next.date)} ${PUBG_TYPES[next.type] ?? next.type} 승리로 탈출 (${next.mates.join(" · ")})`) : null];
   } },
 
-  intro("lol", 3, "MGveUcOsA8I", LOL_AT),
+  intro("lol", "리그오브레전드", () => movie("assets/tool-rongbaram-highlight.mp4")),
   { part: "lol", theme: "blue", build: (lol) => [eyebrow("리그오브레전드 · 룽바람"), big(number(lol.wins + lol.losses), "판"),
     title(`승률 ${percent(lol.wins, lol.losses)}`),
     facts(["승 · 패", `${lol.wins}승 ${lol.losses}패`], ["룽바람 랜드", `${lol.matches}번`]),
