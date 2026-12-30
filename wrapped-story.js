@@ -5,6 +5,8 @@ const DDRAGON = "https://ddragon.leagueoflegends.com";
 const YEAR = "2026";
 const MIN_PARTNER_GAMES = 5;
 const MIN_CHAMPION_GAMES = 3;
+// 파트를 여는 하이라이트 영상이 시작하는 시각(초)
+const LIVE_AT = 219, PUBG_AT = 272, LOL_AT = 126;
 const PARTS = [["live", "방송"], ["pubg", "배틀그라운드"], ["lol", "리그오브레전드"]];
 // 밸런스 상대는 카드에서 전체 이름으로 보여준다.
 const BALANCE_NAMES = { "연진": "배연진", "예나": "토끼예나", "교용": "애교용" };
@@ -122,12 +124,10 @@ function summarizeLand(records) {
     losses += loss;
     if (record.balance) {
       const name = BALANCE_NAMES[record.balance] ?? record.balance;
-      if (!balances.has(name)) balances.set(name, { meets: 0, win: 0, loss: 0, log: [] });
+      if (!balances.has(name)) balances.set(name, { meets: 0, win: 0, draw: 0, loss: 0 });
       const balance = balances.get(name);
       balance.meets += 1;
-      balance.win += win;
-      balance.loss += loss;
-      balance.log.push({ date: record.date, win, loss });
+      balance[win > loss ? "win" : win < loss ? "loss" : "draw"] += 1;
     }
     for (const champion of Array.isArray(record.champions) ? record.champions : []) {
       const id = typeof champion === "string" ? champion : champion?.id;
@@ -214,11 +214,26 @@ function monthChart(months) {
   }));
 }
 
+// 파트를 여는 카드. 수힛 유튜브(@수힛) 영상을 소리 없이 틀어 둔다.
+function highlight(video, start) {
+  const frame = element("iframe", "story-video");
+  frame.title = "수힛 유튜브 하이라이트";
+  frame.allow = "autoplay; encrypted-media";
+  frame.referrerPolicy = "strict-origin-when-cross-origin";  // 출처가 없으면 유튜브가 재생을 거절한다.
+  frame.tabIndex = -1;
+  frame.src = `https://www.youtube-nocookie.com/embed/${video}?${new URLSearchParams(
+    { autoplay: 1, mute: 1, start, controls: 0, playsinline: 1, rel: 0, disablekb: 1 })}`;
+  return frame;
+}
+const intro = (part, number, video, start) => ({ part, theme: "cover", video, build: () => [eyebrow(`PART ${number}`),
+  element("h2", "story-hero story-part", PARTS[number - 1][1]), highlight(video, start)] });
+
 // ---------- 카드 목록 ----------
 const SLIDES = [
   { theme: "cover", build: () => [eyebrow("SUWEET · 2026"), element("h2", "story-hero", "2026", element("br"), "Wrapped"),
     title("수힛의 2026년 돌아보기")] },
 
+  intro("live", 1, "mHJvXVTQtV0", LIVE_AT),
   { part: "live", theme: "green", build: (live) => [eyebrow("올해 방송한 시간"), big(number(Math.floor(live.minutes / 60)), "시간"),
     title(`꼬박 ${Math.floor(live.minutes / 1440)}일을 켜 둔 셈`),
     facts(["방송한 날", `${live.days}일`], ["방송일 하루 평균", hours(Math.round(live.minutes / live.days))])] },
@@ -234,6 +249,7 @@ const SLIDES = [
     facts(["가장 길었던 하루", `${monthDay(live.longestDay.date)} · ${hours(live.longestDay.minutes)}`],
       ["가장 자주 켠 시간", `${live.startHour}시`], ["가장 많이 켠 요일", `${live.weekday}요일`])] },
 
+  intro("pubg", 2, "N_FKv1VQUQA", PUBG_AT),
   { part: "pubg", theme: "yellow", build: (pubg) => [eyebrow("배틀그라운드"), big(number(pubg.total), "판"),
     title("올해 기록한 킬내기"),
     ranking(Object.entries(pubg.types).sort(([, a], [, b]) => b.games - a.games).map(([type, counts]) =>
@@ -274,6 +290,7 @@ const SLIDES = [
       next?.result === "win" ? note(`${monthDay(next.date)} ${PUBG_TYPES[next.type] ?? next.type} 승리로 탈출 (${next.mates.join(" · ")})`) : null];
   } },
 
+  intro("lol", 3, "MGveUcOsA8I", LOL_AT),
   { part: "lol", theme: "blue", build: (lol) => [eyebrow("리그오브레전드 · 룽바람"), big(number(lol.wins + lol.losses), "판"),
     title(`승률 ${percent(lol.wins, lol.losses)}`),
     facts(["승 · 패", `${lol.wins}승 ${lol.losses}패`], ["룽바람 랜드", `${lol.matches}번`]),
@@ -289,13 +306,13 @@ const SLIDES = [
     return [eyebrow("믿고 보는 챔피언"), image ? portrait(image) : null, element("h2", "story-hero", name),
       title(`${entry.win}승 ${entry.loss}패 · 승률 ${percent(entry.win, entry.loss)}`)];
   } },
-  { part: "lol", theme: "orange", build: (lol) => [eyebrow("가장 많이 만난 밸런스"),
-    title(lol.balances.length ? `상위 ${lol.balances.length}명과의 랜드 전적` : "기록이 없어요"),
-    element("div", "story-versus", ...lol.balances.map(([name, entry], order) => element("section", "",
-      element("b", "", String(order + 1)), element("h3", "", name),
-      element("p", "", `${entry.meets}번 · ${percent(entry.win, entry.loss)}`),
-      element("p", "", `${entry.win}승 ${entry.loss}패`),
-      log(entry.log.map((match) => [shortDate(match.date), `${match.win}승 ${match.loss}패`]), "is-single"))))] },
+  { part: "lol", theme: "orange", build: (lol) => {
+    const versus = ({ meets, win, draw, loss }) => `${meets}전 ${win}승 ${draw ? `${draw}무 ` : ""}${loss}패`;
+    const top = lol.balances[0];
+    return [eyebrow("가장 많이 만난 밸런스"), element("h2", "story-hero", top?.[0] ?? "—"),
+      title(top ? versus(top[1]) : "기록이 없어요"),
+      ranking(lol.balances.map(([name, entry]) => [name, versus(entry)]))];
+  } },
 
   { theme: "summary", build: () => {
     const { live, pubg, lol } = data;
@@ -319,7 +336,8 @@ function render() {
   const current = SLIDES[index];
   const part = current.part && data[current.part];
   let children;
-  if (current.part && !part) children = [title("불러오는 중…")];
+  if (current.video) children = current.build();
+  else if (current.part && !part) children = [title("불러오는 중…")];
   else if (part?.error) children = [title("기록을 불러오지 못했어요"), note("잠시 뒤에 다시 열어 주세요")];
   else children = current.build(part);
   card.dataset.theme = current.theme;
@@ -342,7 +360,7 @@ function render() {
 // 다시 그리면 등장 효과가 반복되므로, 지금 카드가 그 기록을 쓸 때만 그린다.
 function refresh(part) {
   const current = SLIDES[index];
-  if (current.part === part || current.theme === "summary") render();
+  if (!current.video && (current.part === part || current.theme === "summary")) render();
 }
 
 function go(next) {
@@ -372,6 +390,9 @@ byId("wrappedDialog").addEventListener("keydown", (event) => {
   if (event.key === "ArrowRight") go(index + 1);
   if (event.key === "ArrowLeft") go(index - 1);
 });
+
+// 창을 닫으면 영상도 멈춘다.
+byId("wrappedDialog").addEventListener("close", () => slide.replaceChildren());
 
 // 처음부터 보여준다. 서버 기록은 열 때마다 새로 받는다.
 export function openStory() {
