@@ -655,7 +655,8 @@ const SUNRISE_AT = Date.parse("2027-01-01T07:47:00+09:00");  // 서울의 2027�
 const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전부터 밝아지고, 10분 뒤 다 떠오른다.
 const RISING = 0.38;                                          // 해가 능선 위로 보이기 시작하는 진행도
 const MIDNIGHT = Date.parse("2027-01-01T00:00:00+09:00");   // 0시에는 카운트다운 뒤에 해가 단번에 뜬다.
-const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000;
+const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000, MUSIC_LEAD = 3000;  // 0시의 곡은 3초 먼저 시작한다.
+const seoulClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 // 미리보기: ?preview(버튼과 자정 테스트 버튼), ?preview=sunrise(일출을 30초로)
 const preview = new URLSearchParams(location.search).get("preview");
 let sunMusic = false, midnightTest = false;
@@ -731,7 +732,7 @@ function drawSunrise(elapsed, now) {
   const counting = since >= -COUNTDOWN && since < 0;
   const midnight = since >= 0 && since < MIDNIGHT_SHOW;
   const progress = midnight ? 1 : sunriseProgress(time);
-  setSunMusic(midnight || (time >= SUNRISE_AT && (time < SUNRISE_AT + SUN_SETTLES || preview === "sunrise")));
+  setSunMusic((since >= -MUSIC_LEAD && since < MIDNIGHT_SHOW) || (time >= SUNRISE_AT && (time < SUNRISE_AT + SUN_SETTLES || preview === "sunrise")));
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
   // 해는 가운데 골짜기 뒤에서 올라온다.
@@ -815,13 +816,11 @@ function drawSunrise(elapsed, now) {
     drawCountdown(since);
     return;
   }
-  // 해가 뜨기 전에는 남은 시간을 알려 준다.
-  const left = Math.ceil((SUNRISE_AT - time) / 1000);
-  if (preview !== "sunrise" && !midnight && left > 0) {
-    const clock = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map((value) => String(value).padStart(2, "0")).join(":");
+  // 해가 뜨기 전에는 지금 시각(한국)을 초까지 보여준다.
+  if (preview !== "sunrise" && !midnight && time < SUNRISE_AT) {
     const size = Math.max(14, Math.min(20, width / 24));
     writeTop("1월 1일 서울 일출 07:47", 0, size);
-    writeTop(clock, size * 1.7, size * 2);
+    writeTop(seoulClock.format(time), size * 1.7, size * 2);
   }
 }
 
