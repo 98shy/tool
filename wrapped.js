@@ -680,11 +680,11 @@ function setSunMusic(on) {
   playTrack(on ? "sunrise" : null);
 }
 
-// 화면 아래쪽에 하얀 글씨를 쓴다.
-function writeBottom(text, lift, size) {
+// 화면 위쪽에 하얀 글씨를 쓴다.
+function writeTop(text, offset, size) {
   context.shadowColor = "rgba(0,0,0,.8)";
   context.shadowBlur = 8;
-  write(text, width / 2, height - lift, "#fff", size, "center");
+  write(text, width / 2, height * 0.16 + offset, "#fff", size, "center");
   context.shadowBlur = 0;
 }
 
@@ -693,7 +693,7 @@ function drawCountdown(since) {
   context.fillStyle = `rgba(0,0,0,${(since + COUNTDOWN) / COUNTDOWN})`;
   context.fillRect(0, 0, width, height);
   const size = Math.max(56, Math.min(96, width * 0.18));
-  writeBottom(String(Math.ceil(-since / 1000)), size + 48, size);
+  writeTop(String(Math.ceil(-since / 1000)), 0, size);
 }
 
 // [진행, 하늘 위, 하늘 가운데, 지평선]
@@ -735,8 +735,8 @@ function drawSunrise(elapsed, now) {
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
   // 해는 가운데 골짜기 뒤에서 올라온다.
-  // 0시에는 4초에 걸쳐 나타난다.
-  const climb = midnight ? Math.min(1, since / 4000) : Math.max(0, (progress - 0.35) / 0.65);
+  // 0시에는 떠오르는 움직임 없이 다 뜬 자리에 있다.
+  const climb = midnight ? 1 : Math.max(0, (progress - 0.35) / 0.65);
   const sunX = width / 2, sunY = water - u * (-0.07 + 0.43 * climb * (2 - climb));
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
 
@@ -805,10 +805,14 @@ function drawSunrise(elapsed, now) {
     context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
     context.fillRect(0, 0, width, height);
   }
-  // 0시에는 어둠이 걷히며 해가 나타난다.
-  if (midnight && since < 3000) {
-    context.fillStyle = `rgba(0,0,0,${1 - since / 3000})`;
+  // 0시에는 어둠 속에서 해가 먼저 서서히 나타나고, 뒤이어 풍경이 천천히 드러난다.
+  if (midnight && since < 7000) {
+    const dark = 1 - Math.min(1, Math.max(0, since - 2000) / 5000);
+    context.fillStyle = `rgba(0,0,0,${dark})`;
     context.fillRect(0, 0, width, height);
+    context.globalAlpha = dark * Math.min(1, since / 3000);
+    context.drawImage(sunImage.output, sunX - sunRadius, sunY - sunRadius, sunRadius * 2, sunRadius * 2);
+    context.globalAlpha = 1;
   }
   // 0시의 해돋이가 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
   const edge = Math.abs(since - MIDNIGHT_SHOW);
@@ -825,8 +829,8 @@ function drawSunrise(elapsed, now) {
   if (preview !== "sunrise" && !midnight && left > 0) {
     const clock = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map((value) => String(value).padStart(2, "0")).join(":");
     const size = Math.max(14, Math.min(20, width / 24));
-    writeBottom("1월 1일 서울 일출 07:47", size * 4.6 + 20, size);
-    writeBottom(clock, size * 3 + 20, size * 2);
+    writeTop("1월 1일 서울 일출 07:47", 0, size);
+    writeTop(clock, size * 1.7, size * 2);
   }
 }
 
