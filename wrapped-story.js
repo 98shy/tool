@@ -212,14 +212,34 @@ function monthChart(months) {
   }));
 }
 
-// 파트를 여는 카드. 매드무비가 있는 파트는 영상을 소리 없이 카드 배경으로 깐다.
-function background(src) {
+// 파트를 여는 카드. 매드무비가 있는 파트는 (끊김 없이 반복되는 19초짜리) 영상을 소리 없이 카드 배경으로 깐다.
+const videos = new Map();  // 한 번 만든 배경 영상은 다시 쓴다.
+function background(name) {
+  if (videos.has(name)) return videos.get(name);
   const video = element("video", "story-bg");
-  video.muted = video.autoplay = video.loop = video.playsInline = true;
-  video.src = src;
+  video.muted = video.loop = video.playsInline = true;
+  video.preload = "auto";
+  video.poster = `assets/wrapped-bg-${name}.jpg?v=1`;
+  const url = `assets/wrapped-bg-${name}.mp4?v=1`;
+  // 통째로 받아 두면 카드를 열 때 기다리지 않는다. 받지 못하면 주소로 바로 재생한다.
+  fetch(url).then((response) => (response.ok ? response.blob() : Promise.reject()))
+    .then((blob) => URL.createObjectURL(blob), () => url)
+    .then((source) => {
+      video.src = source;
+      if (video.isConnected) video.play().catch(() => {});
+    });
+  videos.set(name, video);
   return video;
 }
-const stopBackground = () => card.querySelector(".story-bg")?.remove();
+function stopBackground() {
+  const video = card.querySelector(".story-bg");
+  video?.pause();
+  video?.remove();
+}
+// 걸어오는 장면 동안 미리 받는다.
+export function preloadStory() {
+  for (const slide of SLIDES) if (slide.movie) background(slide.movie);
+}
 const intro = (part, label, movie) => ({ part, theme: "cover", intro: true, movie,
   build: () => [element("h2", "story-hero story-part", label)] });
 
@@ -244,7 +264,7 @@ const SLIDES = [
     facts(["가장 길었던 하루", `${monthDay(live.longestDay.date)} · ${hours(live.longestDay.minutes)}`],
       ["가장 자주 켠 시간", `${live.startHour}시`], ["가장 많이 켠 요일", `${live.weekday}요일`])] },
 
-  intro("pubg", "배틀그라운드", "assets/tool-suweet-highlight.mp4"),
+  intro("pubg", "배틀그라운드", "pubg"),
   { part: "pubg", theme: "yellow", build: (pubg) => [eyebrow("배틀그라운드"), big(number(pubg.total), "판"),
     title("올해 기록한 킬내기"),
     ranking(Object.entries(pubg.types).sort(([, a], [, b]) => b.games - a.games).map(([type, counts]) =>
@@ -285,7 +305,7 @@ const SLIDES = [
       next?.result === "win" ? note(`${monthDay(next.date)} ${PUBG_TYPES[next.type] ?? next.type} 승리로 탈출 (${next.mates.join(" · ")})`) : null];
   } },
 
-  intro("lol", "리그오브레전드", "assets/tool-rongbaram-highlight.mp4"),
+  intro("lol", "리그오브레전드", "lol"),
   { part: "lol", theme: "blue", build: (lol) => [eyebrow("리그오브레전드 · 룽바람"), big(number(lol.wins + lol.losses), "판"),
     title(`승률 ${percent(lol.wins, lol.losses)}`),
     facts(["승 · 패", `${lol.wins}승 ${lol.losses}패`], ["룽바람 랜드", `${lol.matches}번`]),
@@ -338,7 +358,12 @@ function render() {
   card.dataset.theme = current.theme;
   slide.replaceChildren(...children.filter(Boolean));
   stopBackground();
-  if (current.movie) card.prepend(background(current.movie));
+  if (current.movie) {
+    const video = background(current.movie);
+    card.prepend(video);
+    if (video.currentTime) video.currentTime = 0;
+    video.play().catch(() => {});
+  }
   [...slide.children].forEach((child, order) => child.style.setProperty("--step", order));
 
   const siblings = current.part ? SLIDES.filter((other) => other.part === current.part) : [];

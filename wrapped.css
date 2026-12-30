@@ -77,9 +77,9 @@
 .story-log.is-dense { grid-auto-flow: column; grid-template-rows: repeat(8, auto); grid-template-columns: none; grid-auto-columns: 1fr; column-gap: 8px; font-size: min(2.9cqw, 1.8cqh, 13px); }
 .story-log.is-dense li { gap: 2px; white-space: nowrap; }
 .story-slide .story-part { font-size: min(11cqw, 8cqh, 60px); white-space: nowrap; }
-.story-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; pointer-events: none; animation: story-fade .6s ease-out; }
+/* 수힛 캠이 영상 오른쪽 아래에 있어 그쪽을 기준으로 자르고, 아래 버튼에 가리지 않게 그 위에서 끝낸다. */
+.story-bg { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% - 62px - env(safe-area-inset-bottom, 0px)); object-fit: cover; object-position: right bottom; opacity: .55; pointer-events: none; -webkit-mask-image: linear-gradient(#000 97%, transparent); mask-image: linear-gradient(#000 97%, transparent); }
 .story-slide .story-part { text-align: center; text-shadow: 0 2px 16px rgba(0, 0, 0, .85); }
-@keyframes story-fade { from { opacity: 0; } }
 .story-portrait { width: min(10cqw, 6cqh, 44px); aspect-ratio: 1; border-radius: 8px; }
 .story-slide > .story-portrait { width: min(34cqw, 18cqh, 160px); border-radius: 24px; }
 .story-chart { display: flex; align-items: flex-end; gap: 4px; height: min(24cqh, 190px); }
@@ -93,6 +93,9 @@
 .wrapped-dialog #storyPrevious, .wrapped-dialog #storyNext { padding-block: 6px; font-size: 22px; }
 .wrapped-dialog .story-nav button:disabled { visibility: hidden; }
 .wrapped-dialog .story-nav #wrappedDone { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+
+/* 영상이 배경인 카드는 무늬를 뺀다. */
+.wrapped-card:has(.story-bg)::before, .wrapped-card:has(.story-bg)::after { display: none; }
 
 @keyframes story-rise { from { opacity: 0; transform: translateY(18px); } }
 @keyframes story-grow { from { transform: scaleY(0); } }
