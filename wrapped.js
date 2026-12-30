@@ -805,12 +805,11 @@ function drawSunrise(elapsed, now) {
     context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
     context.fillRect(0, 0, width, height);
   }
-  // 0시에는 어둠 속에서 해가 먼저 서서히 나타나고, 뒤이어 풍경이 천천히 드러난다.
-  if (midnight && since < 7000) {
-    const dark = 1 - Math.min(1, Math.max(0, since - 2000) / 5000);
-    context.fillStyle = `rgba(0,0,0,${dark})`;
+  // 0시에는 어둠 속에서 해가 먼저 서서히 나타나고, 3초 뒤 풍경이 한번에 나타난다.
+  if (midnight && since < 3000) {
+    context.fillStyle = "#000";
     context.fillRect(0, 0, width, height);
-    context.globalAlpha = dark * Math.min(1, since / 3000);
+    context.globalAlpha = since / 3000;
     context.drawImage(sunImage.output, sunX - sunRadius, sunY - sunRadius, sunRadius * 2, sunRadius * 2);
     context.globalAlpha = 1;
   }
