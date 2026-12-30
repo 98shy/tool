@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="styles.css?v=156" />
     <link rel="stylesheet" href="ladder.css?v=10" />
     <link rel="stylesheet" href="ball-draw.css?v=14" />
-    <link rel="stylesheet" href="wrapped.css?v=18" />
-    <script type="module" src="wrapped.js?v=22"></script>
+    <link rel="stylesheet" href="wrapped.css?v=19" />
+    <script type="module" src="wrapped.js?v=23"></script>
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
     <script type="module" src="ball-draw.js?v=19"></script>
@@ -131,7 +131,8 @@
         <button id="wrappedReplay" type="button" aria-label="다시 보기">↻</button>
       </div>
       <div id="wrappedMusic" class="wrapped-music" hidden>
-        <label>🔊<input id="wrappedVolume" type="range" min="0" max="100" value="30" aria-label="배경음악 크기" /></label>
+        <button id="wrappedMute" type="button" aria-pressed="false" aria-label="음소거">🔊</button>
+        <input id="wrappedVolume" type="range" min="0" max="100" value="30" aria-label="배경음악 크기" />
       </div>
       <button class="wrapped-close" type="button" data-close-wrapped aria-label="연말결산 닫기">×</button>
     </dialog>

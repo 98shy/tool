@@ -1,6 +1,7 @@
 // 2026 Wrapped 연말결산: 걷기 → 휴대폰 → (결산 자리) → 걸어서 퇴장 → 불꽃놀이, 그리고 해돋이
 // 그림은 도형으로 그린 뒤 작은 글자 칸으로 바꿔 아스키 아트로 보여준다.
-import { openStory, preloadStory } from "./wrapped-story.js?v=10";
+import { openStory, preloadStory } from "./wrapped-story.js?v=11";
+import { unlockAudio, playTrack } from "./wrapped-audio.js?v=1";
 const byId = (id) => document.getElementById(id);
 const dialog = byId("wrappedDialog");
 const canvas = byId("wrappedCanvas");
@@ -21,7 +22,7 @@ const VIEW = 1.12;      // 1보다 크면 시야가 좁아져 거리와 풍경�
 let width = 0, height = 0, ratio = 1, panelWidth = 0, panelGap = 0;
 let scene = "walk", sceneStart = 0, frame = 0, leaveTime = 6000;
 let stars = [];
-let street, snow, scenery, lowScenery, tinted;
+let street, snow, scenery, tinted;
 
 const hash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000 / 1000;
 const rgb = ([r, g, b], scale = 1) => `rgb(${r * scale | 0},${g * scale | 0},${b * scale | 0})`;
@@ -341,6 +342,9 @@ function drawZoom(elapsed, now) {
   context.fillRect(x, y, mix(tall * 0.05, panelWidth), mix(tall * 0.1, height));
   if (progress >= 1 && card.hidden) {
     card.hidden = false;
+    // 카드가 열린 동안에는 음량 조절을 카드 아래쪽에 둔다.
+    storyNav.insertBefore(musicControl, byId("wrappedDone"));
+    musicControl.hidden = false;
     openStory();
   }
 }
@@ -351,7 +355,7 @@ function drawLeave(elapsed, now) {
   const walked = Math.max(0, elapsed - LEAVE_AT);
   const x = start + (width + tall * 0.4 - start) * Math.min(1, walked / leaveTime);
   const top = girl(x, ground, tall, { distance: x - start, moving: walked > 0, phone: elapsed < LEAVE_AT - 900 });
-  if (elapsed > 900 && elapsed < LEAVE_AT) bubble("올해도 고생했다...", elapsed - 900, x, top - 4);
+  if (elapsed > 900 && elapsed < LEAVE_AT) bubble("올해도 고생했다..", elapsed - 900, x, top - 4);
   const fade = (walked - leaveTime) / 1200;
   if (fade > 0) {
     context.fillStyle = `rgba(5,6,13,${Math.min(1, fade)})`;
@@ -380,7 +384,7 @@ function ridgeHeight(x) {
   return ha + (hb - ha) * (offset - a) / (b - a);
 }
 
-// rise는 산 높이의 배율이다. 해돋이에서는 낮춰서 하늘을 넓게 보여준다.
+// rise는 산 높이의 배율이다. 낮춰서 하늘을 넓게 보여준다.
 function paintScenery(rise = 1) {
   const layer = document.createElement("canvas");
   layer.width = width * ratio;
@@ -479,8 +483,7 @@ function resize() {
     ({ x: Math.random() * width, y: Math.random() * height, phase: Math.random() * 7 }));
   street = toAscii(width, height, 3.6, paintStreet);
   snow = toAscii(width, height, 3.6, paintSnow, {}, 0.84, 1.08);
-  scenery = paintScenery();
-  lowScenery = paintScenery(0.6);
+  scenery = paintScenery(0.6);
   paintSun();
   tinted = document.createElement("canvas");
   tinted.width = scenery.width;
@@ -720,7 +723,7 @@ function drawSunrise(elapsed, now) {
   // 능선에 아침빛이 번진다.
   const tint = tinted.getContext("2d");
   tint.globalCompositeOperation = "copy";
-  tint.drawImage(lowScenery, 0, 0);
+  tint.drawImage(scenery, 0, 0);
   tint.globalCompositeOperation = "source-atop";
   tint.fillStyle = `rgba(${horizon.map(Math.round)},${0.3 * glow})`;
   tint.fillRect(0, 0, tinted.width, tinted.height);
@@ -758,30 +761,9 @@ function drawSunrise(elapsed, now) {
   endActions.hidden = progress < 1;
 }
 
-// ---------- 배경음악 ---------- 불꽃놀이에서만 후반부 구간을 재생한다.
-const music = new Audio("assets/wrapped-bgm.mp3?v=2");
-music.loop = true;
-music.preload = "none";
-const volume = byId("wrappedVolume");
+// ---------- 배경음악 조절 ---------- 소리는 wrapped-audio.js가 낸다.
 const musicControl = byId("wrappedMusic");
-
-// 일부 휴대폰은 누른 순간에 한 번 재생해 둔 소리만 나중에 틀 수 있다.
-function unlockMusic() {
-  music.muted = true;
-  music.play().then(() => {
-    if (scene !== "fireworks") music.pause();
-    music.muted = false;
-  }).catch(() => { music.muted = false; });
-}
-
-function playMusic() {
-  music.currentTime = 0;
-  music.volume = Number(volume.value) / 100;
-  music.muted = false;
-  music.play().catch(() => {});
-}
-
-volume.addEventListener("input", () => { music.volume = Number(volume.value) / 100; });
+const storyNav = card.querySelector(".story-nav");
 
 function draw(now) {
   frame = requestAnimationFrame(draw);
@@ -800,9 +782,10 @@ function draw(now) {
 function setScene(next) {
   scene = next;
   sceneStart = 0;
+  // 결산 카드의 곡은 카드가 고른다. 여기서는 불꽃놀이 곡을 틀거나 끈다.
+  playTrack(next === "fireworks" ? "fireworks" : null);
   musicControl.hidden = next !== "fireworks";
-  if (next === "fireworks") playMusic();
-  else music.pause();
+  dialog.append(musicControl);
   card.hidden = true;
   endActions.hidden = true;
   if (next === "fireworks") {
@@ -825,7 +808,7 @@ function open(first, label, description) {
 function start() {
   open("walk", "2026 Wrapped 연말결산", "수힛이 걸어가다 12월 31일임을 알고 휴대폰을 본 뒤 걸어가고, 산과 탑, 호수 위로 불꽃놀이가 터지는 아스키 아트");
   preloadStory();
-  unlockMusic();
+  unlockAudio();
 }
 
 const startSunrise = () => open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
@@ -833,16 +816,15 @@ const startSunrise = () => open("sunrise", "2027 방구석 해돋이", "산과 �
 byId("openWrapped").addEventListener("click", start);
 byId("wrappedDone").addEventListener("click", () => {
   setScene("leave");
-  unlockMusic();
+  unlockAudio();
 });
 byId("openSunrise").addEventListener("click", startSunrise);
 byId("wrappedReplay").addEventListener("click", () => (scene === "sunrise" ? startSunrise() : start()));
 dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => {
-  music.pause();
   dialog.close();
 }));
 dialog.addEventListener("close", () => {
   cancelAnimationFrame(frame);
-  music.pause();
+  playTrack(null);
 });
 addEventListener("resize", () => { if (dialog.open) resize(); });

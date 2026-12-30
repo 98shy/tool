@@ -1,5 +1,7 @@
 // 2026 Wrapped 결산 카드: 방송 · 배틀그라운드 · 리그오브레전드(룽바람)
 // 방송은 SOOP 다시보기·공지를 모아 둔 파일, 나머지는 전적 페이지와 같은 서버의 기록으로 만든다.
+import { playTrack } from "./wrapped-audio.js?v=1";
+
 const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
 const DDRAGON = "https://ddragon.leagueoflegends.com";
 const YEAR = "2026";
@@ -246,7 +248,7 @@ const intro = (part, label, movie) => ({ part, theme: "cover", intro: true, movi
 
 // ---------- 카드 목록 ----------
 const SLIDES = [
-  { theme: "cover", build: () => [eyebrow("SUWEET · 2026"), element("h2", "story-hero", "2026", element("br"), "Wrapped"),
+  { theme: "sky", build: () => [eyebrow("SUWEET · 2026"), element("h2", "story-hero", "2026", element("br"), "Wrapped"),
     title("수힛의 2026년 돌아보기")] },
 
   intro("live", "방송", "live"),
@@ -375,6 +377,8 @@ function render() {
     button.setAttribute("aria-pressed", String(button.dataset.part === current.part));
     button.disabled = !seenAll;
   }
+  // 파트 카드는 파트의 곡을, 첫 카드와 마지막 결산은 같은 곡을 튼다.
+  if (byId("wrappedDialog").open && !card.hidden) playTrack(current.part ?? "ment");
   previousButton.disabled = index === 0;
   nextButton.hidden = index === SLIDES.length - 1;
   doneButton.hidden = index !== SLIDES.length - 1;
