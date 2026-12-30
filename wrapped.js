@@ -828,7 +828,7 @@ function start() {
   unlockMusic();
 }
 
-const startSunrise = () => open("sunrise", "2027 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
+const startSunrise = () => open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
 
 byId("openWrapped").addEventListener("click", start);
 byId("wrappedDone").addEventListener("click", () => {
