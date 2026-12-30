@@ -1,6 +1,6 @@
 // 2026 Wrapped 연말결산: 걷기 → 휴대폰 → (결산 자리) → 걸어서 퇴장 → 불꽃놀이
 // 그림은 도형으로 그린 뒤 작은 글자 칸으로 바꿔 아스키 아트로 보여준다.
-import { openStory } from "./wrapped-story.js?v=3";
+import { openStory } from "./wrapped-story.js?v=4";
 const byId = (id) => document.getElementById(id);
 const dialog = byId("wrappedDialog");
 const canvas = byId("wrappedCanvas");
@@ -169,7 +169,8 @@ function turnFace(lines) {
 const WAVE = [0, 1, 1, 0, -1, -1];
 function addWaves(lines) {
   const rows = lines.map((text) => [...text.padEnd(22, ".")]);
-  for (let row = 5; row <= 20; row += 1) {
+  // 6번째 줄부터 그려야 머리 윗부분 밖으로 삐져나오지 않는다.
+  for (let row = 6; row <= 20; row += 1) {
     const shift = WAVE[row % WAVE.length];
     const thick = row > 18 ? 2 : row > 9 ? 4 : 3;
     for (const [start, outer] of [[(row < 10 ? 4 : 3) + shift, 0], [(row < 10 ? 18 : 17) - shift, thick - 1]]) {

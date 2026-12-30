@@ -70,6 +70,12 @@
 .story-ranking b { width: 1.2em; flex: none; color: var(--accent); font-size: 1.3em; }
 .story-ranking span { flex: 1; min-width: 0; }
 .story-ranking em { flex: none; font-style: normal; font-size: .75em; opacity: .85; }
+.story-log { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 0; list-style: none; font-size: min(3.4cqw, 1.9cqh, 14px); }
+.story-log li { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: min(.6cqh, 5px) 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); font-weight: 700; }
+.story-log em { font-style: normal; text-align: right; opacity: .85; }
+.story-log.is-single { grid-template-columns: 1fr; }
+.story-log.is-dense { grid-template-columns: repeat(3, 1fr); column-gap: 8px; font-size: min(2.9cqw, 1.8cqh, 13px); }
+.story-log.is-dense li { gap: 2px; white-space: nowrap; }
 .story-portrait { width: min(10cqw, 6cqh, 44px); aspect-ratio: 1; border-radius: 8px; }
 .story-slide > .story-portrait { width: min(34cqw, 18cqh, 160px); border-radius: 24px; }
 .story-chart { display: flex; align-items: flex-end; gap: 4px; height: min(24cqh, 190px); }
