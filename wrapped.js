@@ -899,12 +899,14 @@ byId("wrappedDone").addEventListener("click", () => {
 byId("openSunrise").addEventListener("click", () => startSunrise());
 byId("wrappedReplay").addEventListener("click", start);
 
-// 두 버튼은 2026년 12월 31일 0시(한국 시각)부터 보인다.
+// 두 버튼은 한국 시각으로 2026년 12월 31일 0시부터 2027년 1월 1일 밤 12시까지만 보인다.
 const OPENS_AT = Date.parse("2026-12-31T00:00:00+09:00");
+const CLOSES_AT = Date.parse("2027-01-02T00:00:00+09:00");
 function revealLaunch() {
-  const wait = OPENS_AT - Date.now();
-  if (wait <= 0) document.querySelector(".wrapped-launch").classList.remove("is-waiting");
-  else setTimeout(revealLaunch, Math.min(wait, 60_000));  // 잠든 기기도 늦지 않게 1분마다 다시 본다.
+  const now = Date.now();
+  document.querySelector(".wrapped-launch").classList.toggle("is-waiting", now < OPENS_AT || now >= CLOSES_AT);
+  // 잠든 기기도 늦지 않게 1분마다 다시 본다.
+  if (now < CLOSES_AT) setTimeout(revealLaunch, Math.min((now < OPENS_AT ? OPENS_AT : CLOSES_AT) - now, 60_000));
 }
 revealLaunch();
 dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => {
