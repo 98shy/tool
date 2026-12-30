@@ -1,7 +1,7 @@
 // 2026 Wrapped 연말결산: 걷기 → 휴대폰 → (결산 자리) → 걸어서 퇴장 → 불꽃놀이, 그리고 해돋이
 // 그림은 도형으로 그린 뒤 작은 글자 칸으로 바꿔 아스키 아트로 보여준다.
-import { openStory, preloadStory } from "./wrapped-story.js?v=11";
-import { unlockAudio, playTrack } from "./wrapped-audio.js?v=1";
+import { openStory, preloadStory } from "./wrapped-story.js?v=12";
+import { unlockAudio, playTrack } from "./wrapped-audio.js?v=2";
 const byId = (id) => document.getElementById(id);
 const dialog = byId("wrappedDialog");
 const canvas = byId("wrappedCanvas");
@@ -654,15 +654,41 @@ function drawFireworks(elapsed, now) {
 const SUNRISE_AT = Date.parse("2027-01-01T07:47:00+09:00");  // 서울의 2027년 첫 일출
 const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전부터 밝아지고, 10분 뒤 다 떠오른다.
 const RISING = 0.38;                                          // 해가 능선 위로 보이기 시작하는 진행도
-const preview = new URLSearchParams(location.search).get("preview");  // 미리보기: ?preview 또는 ?preview=sunrise
+const MIDNIGHT = Date.parse("2027-01-01T00:00:00+09:00");   // 0시에는 카운트다운 뒤에 해가 단번에 뜬다.
+const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000;
+// 미리보기: ?preview(버튼), ?preview=sunrise(일출을 30초로), ?preview=midnight(0시 13초 전부터)
+const preview = new URLSearchParams(location.search).get("preview");
+let sunMusic = false;
 
-// 0(해 뜨기 전 밤) ~ 1(해가 다 뜬 아침). 실제 시각을 따라간다.
-function sunriseProgress(elapsed) {
-  if (preview === "sunrise") return Math.min(1, elapsed / 30000);  // 30초로 빠르게 보기
-  const left = SUNRISE_AT - Date.now();
+function sunTime(elapsed) {
+  if (preview === "sunrise") return SUNRISE_AT - DAWN_STARTS + (elapsed / 30000) * (DAWN_STARTS + SUN_SETTLES);
+  if (preview === "midnight") return MIDNIGHT - 13000 + elapsed;
+  return Date.now();
+}
+
+// 0(해 뜨기 전 밤) ~ 1(해가 다 뜬 아침). 일출 시각을 따라간다.
+function sunriseProgress(time) {
+  const left = SUNRISE_AT - time;
   if (left >= 0) return RISING * Math.max(0, 1 - left / DAWN_STARTS);
   return Math.min(1, RISING + (1 - RISING) * (-left / SUN_SETTLES));
 }
+
+// 배경음악은 0시의 해돋이와 실제 일출 때만 나온다.
+function setSunMusic(on) {
+  if (on === sunMusic) return;
+  sunMusic = on;
+  playTrack(on ? "sunrise" : null);
+}
+
+// 0시 직전: 검은 화면에 10초를 센다.
+function drawCountdown(since) {
+  context.fillStyle = `rgba(0,0,0,${Math.min(1, (since + COUNTDOWN) / 800)})`;
+  context.fillRect(0, 0, width, height);
+  const part = 1 - ((-since % 1000) || 1000) / 1000;  // 이번 1초가 지난 정도
+  const size = Math.min(width, height) * (0.34 - 0.06 * Math.min(1, part * 3));
+  write(String(Math.ceil(-since / 1000)), width / 2, height / 2 - size * 0.55, "#fff", size, "center");
+}
+
 // [진행, 하늘 위, 하늘 가운데, 지평선]
 const DAWN = [
   [0, [2, 2, 8], [6, 8, 22], [14, 18, 44]],
@@ -694,11 +720,21 @@ function paintSun() {
 }
 
 function drawSunrise(elapsed, now) {
-  const progress = sunriseProgress(elapsed);
+  const time = sunTime(elapsed), since = time - MIDNIGHT;
+  if (since >= -COUNTDOWN && since < 0) {
+    setSunMusic(false);
+    endActions.hidden = true;
+    drawCountdown(since);
+    return;
+  }
+  const midnight = since >= 0 && since < MIDNIGHT_SHOW;
+  const progress = midnight ? 1 : sunriseProgress(time);
+  setSunMusic(midnight || (time >= SUNRISE_AT && (time < SUNRISE_AT + SUN_SETTLES || preview === "sunrise")));
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
   // 해는 가운데 골짜기 뒤에서 올라온다.
-  const climb = Math.max(0, (progress - 0.35) / 0.65);
+  // 0시에는 1.5초 만에 솟아오른다.
+  const climb = midnight ? Math.min(1, since / 1500) : Math.max(0, (progress - 0.35) / 0.65);
   const sunX = width / 2, sunY = water - u * (-0.07 + 0.43 * climb * (2 - climb));
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
 
@@ -767,9 +803,20 @@ function drawSunrise(elapsed, now) {
     context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
     context.fillRect(0, 0, width, height);
   }
+  // 0시가 되는 순간 확 밝아진다.
+  if (midnight && since < 1400) {
+    context.fillStyle = `rgba(255,244,220,${1 - since / 1400})`;
+    context.fillRect(0, 0, width, height);
+  }
+  // 0시의 해돋이가 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
+  const edge = Math.abs(since - MIDNIGHT_SHOW);
+  if (edge < 2000) {
+    context.fillStyle = `rgba(5,6,13,${1 - edge / 2000})`;
+    context.fillRect(0, 0, width, height);
+  }
   // 해가 뜨기 전에는 남은 시간을 알려 준다.
-  const left = Math.ceil((SUNRISE_AT - Date.now()) / 1000);
-  if (preview !== "sunrise" && left > 0) {
+  const left = Math.ceil((SUNRISE_AT - time) / 1000);
+  if (preview !== "sunrise" && !midnight && left > 0) {
     const clock = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map((value) => String(value).padStart(2, "0")).join(":");
     const size = Math.max(14, Math.min(20, width / 24));
     write("1월 1일 서울 일출 07:47", width / 2, height * 0.16, "#ffd9b0", size, "center");
@@ -800,7 +847,8 @@ function setScene(next) {
   sceneStart = 0;
   // 결산 카드의 곡은 카드가 고른다. 여기서는 불꽃놀이 곡을 틀거나 끈다.
   playTrack(next === "fireworks" ? "fireworks" : null);
-  musicControl.hidden = next !== "fireworks";
+  sunMusic = false;
+  musicControl.hidden = next !== "fireworks" && next !== "sunrise";
   dialog.append(musicControl);
   card.hidden = true;
   endActions.hidden = true;
@@ -827,7 +875,10 @@ function start() {
   unlockAudio();
 }
 
-const startSunrise = () => open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
+function startSunrise() {
+  open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
+  unlockAudio();  // 누른 순간에 깨워 두어야 0시와 일출 때 음악이 나온다.
+}
 
 byId("openWrapped").addEventListener("click", start);
 byId("wrappedDone").addEventListener("click", () => {
