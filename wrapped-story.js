@@ -168,7 +168,7 @@ function load() {
     refresh(key);
   };
   return Promise.all([
-    part("live", () => get("assets/wrapped-2026.json?v=4")),
+    part("live", () => get("assets/wrapped-2026.json?v=5")),
     part("pubg", async () => summarizePubg(list(await get(`${API}/pubg/records`)))),
     part("lol", async () => summarizeLand(list(await get(`${API}/records`)))),
     championNames().then((names) => { champions = names; refresh("lol"); }).catch(() => {}),
