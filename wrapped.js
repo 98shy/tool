@@ -735,7 +735,7 @@ function drawSunrise(elapsed, now) {
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
   // 해는 가운데 골짜기 뒤에서 올라온다.
-  // 0시에는 떠오르는 움직임 없이 다 뜬 자리에 있다.
+  // 0시에는 검은 화면에서 해와 풍경이 한꺼번에 나타난다. 해는 다 뜬 자리에 있다.
   const climb = midnight ? 1 : Math.max(0, (progress - 0.35) / 0.65);
   const sunX = width / 2, sunY = water - u * (-0.07 + 0.43 * climb * (2 - climb));
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
@@ -804,14 +804,6 @@ function drawSunrise(elapsed, now) {
   if (elapsed < 1500) {
     context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
     context.fillRect(0, 0, width, height);
-  }
-  // 0시에는 어둠 속에서 해가 먼저 서서히 나타나고, 3초 뒤 풍경이 한번에 나타난다.
-  if (midnight && since < 3000) {
-    context.fillStyle = "#000";
-    context.fillRect(0, 0, width, height);
-    context.globalAlpha = since / 3000;
-    context.drawImage(sunImage.output, sunX - sunRadius, sunY - sunRadius, sunRadius * 2, sunRadius * 2);
-    context.globalAlpha = 1;
   }
   // 0시의 해돋이가 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
   const edge = Math.abs(since - MIDNIGHT_SHOW);
