@@ -361,7 +361,25 @@ function drawLeave(elapsed, now) {
     context.fillStyle = `rgba(5,6,13,${Math.min(1, fade)})`;
     context.fillRect(0, 0, width, height);
   }
-  if (fade > 1.2) setScene("fireworks");
+  if (fade > 1.2) setScene("farewell");
+}
+
+// 불꽃놀이 앞의 작별 인사: 한 글자씩 적었다가 다시 지운다.
+const FAREWELL = [..."안녕..2026년.."];
+const TYPE_STEP = 220, ERASE_STEP = 120, FAREWELL_HOLD = 1600, FAREWELL_REST = 600;
+const TYPED_AT = FAREWELL.length * TYPE_STEP;                   // 다 적은 때
+const ERASE_AT = TYPED_AT + FAREWELL_HOLD;                      // 지우기 시작하는 때
+const ERASED_AT = ERASE_AT + FAREWELL.length * ERASE_STEP;      // 다 지운 때
+function drawFarewell(elapsed) {
+  const shown = elapsed < ERASE_AT ? Math.min(FAREWELL.length, Math.floor(elapsed / TYPE_STEP))
+    : Math.max(0, FAREWELL.length - Math.floor((elapsed - ERASE_AT) / ERASE_STEP));
+  const size = Math.max(24, Math.min(44, width / 14));
+  context.font = `${size}px ${FONT}`;
+  const left = (width - context.measureText(FAREWELL.join("")).width) / 2;  // 글자가 밀리지 않게 왼쪽 끝을 고정한다.
+  const text = FAREWELL.slice(0, shown).join("");
+  const cursor = elapsed < ERASED_AT && Math.floor(elapsed / 400) % 2 === 0 ? "_" : "";
+  write(text + cursor, left, height * 0.45, "#fff", size);
+  if (elapsed > ERASED_AT + FAREWELL_REST) setScene("fireworks");
 }
 
 // ---------- 풍경: 푸른 능선, 탑, 호수 ----------
@@ -830,6 +848,7 @@ function draw(now) {
   if (scene === "walk") drawWalk(elapsed, now);
   else if (scene === "zoom") drawZoom(elapsed, now);
   else if (scene === "leave") drawLeave(elapsed, now);
+  else if (scene === "farewell") drawFarewell(elapsed);
   else if (scene === "sunrise") drawSunrise(elapsed, now);
   else drawFireworks(elapsed, now);
 }
