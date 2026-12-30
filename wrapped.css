@@ -44,6 +44,7 @@
 .story-progress i.is-seen { opacity: 1; }
 .story-tabs { position: relative; z-index: 1; display: flex; gap: 6px; padding: 14px 14px 0; }
 .wrapped-dialog .story-tabs button { padding: 7px 12px; border-color: currentColor; background: transparent; color: var(--ink); font-size: 13px; }
+.wrapped-dialog .story-tabs button:disabled { cursor: default; }
 .wrapped-dialog .story-tabs button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 
 .story-slide {
@@ -75,8 +76,6 @@
 .story-chart span { flex: 1; display: flex; align-items: flex-end; }
 .story-chart i { width: 100%; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--ink) 45%, transparent); transform-origin: bottom; animation: story-grow .7s ease-out both; animation-delay: calc(.3s + var(--order) * 50ms); }
 .story-chart i.is-top { background: var(--accent); }
-.story-parts { display: grid; gap: 10px; }
-.wrapped-dialog .story-parts button { padding: min(2.2cqh, 16px); border: 0; background: var(--ink); color: var(--bg); font-size: 16px; }
 
 .story-nav { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 8px 14px max(14px, env(safe-area-inset-bottom)); }
 .wrapped-dialog .story-nav button { min-width: 48px; border-color: currentColor; background: transparent; color: var(--ink); }
@@ -88,6 +87,7 @@
 @keyframes story-grow { from { transform: scaleY(0); } }
 @keyframes story-spin { to { transform: rotate(360deg); } }
 @media (max-width: 700px) { .story-tabs { padding-right: 66px; } }
+@media (max-width: 380px) { .story-tabs { gap: 4px; padding-left: 8px; } .wrapped-dialog .story-tabs button { padding-inline: 9px; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .story-slide > *, .story-chart i, .wrapped-card::before { animation: none; } }
 
 .wrapped-end { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 68px; }

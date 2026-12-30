@@ -5,7 +5,9 @@ const DDRAGON = "https://ddragon.leagueoflegends.com";
 const YEAR = "2026";
 const MIN_PARTNER_GAMES = 5;
 const MIN_CHAMPION_GAMES = 3;
-const PARTS = [["live", "방송"], ["pubg", "배그"], ["lol", "룽바람"]];
+const PARTS = [["live", "방송"], ["pubg", "배틀그라운드"], ["lol", "리그오브레전드"]];
+// 밸런스 상대는 카드에서 전체 이름으로 보여준다.
+const BALANCE_NAMES = { "연진": "배연진", "예나": "토끼예나", "교용": "애교용" };
 const PUBG_TYPES = { factory: "공장", funding: "펀딩", land: "랜드", bingo: "미션빙고" };
 
 const byId = (id) => document.getElementById(id);
@@ -76,8 +78,9 @@ function summarizeLand(records) {
     wins += win;
     losses += loss;
     if (record.balance) {
-      if (!balances.has(record.balance)) balances.set(record.balance, { meets: 0, win: 0, loss: 0 });
-      const balance = balances.get(record.balance);
+      const name = BALANCE_NAMES[record.balance] ?? record.balance;
+      if (!balances.has(name)) balances.set(name, { meets: 0, win: 0, loss: 0 });
+      const balance = balances.get(name);
       balance.meets += 1;
       balance.win += win;
       balance.loss += loss;
@@ -121,7 +124,7 @@ function load() {
     render();
   };
   return Promise.all([
-    part("live", () => get("assets/wrapped-2026.json?v=1")),
+    part("live", () => get("assets/wrapped-2026.json?v=2")),
     part("pubg", async () => summarizePubg(list(await get(`${API}/pubg/records`)))),
     part("lol", async () => summarizeLand(list(await get(`${API}/records`)))),
     championNames().then((names) => { champions = names; render(); }).catch(() => {}),
@@ -166,14 +169,7 @@ function monthChart(months) {
 // ---------- 카드 목록 ----------
 const SLIDES = [
   { theme: "cover", build: () => [eyebrow("SUWEET · 2026"), element("h2", "story-hero", "2026", element("br"), "Wrapped"),
-    title("수힛의 일 년 돌아보기"),
-    element("div", "story-parts", ...PARTS.map(([part, label]) => {
-      const button = element("button", "", label === "배그" ? "배틀그라운드" : label === "룽바람" ? "리그오브레전드 · 룽바람" : label);
-      button.type = "button";
-      button.addEventListener("click", () => jump(part));
-      return button;
-    })),
-    note("화면 오른쪽을 누르면 다음, 왼쪽을 누르면 이전 카드")] },
+    title("수힛의 2026년 돌아보기")] },
 
   { part: "live", theme: "green", build: (live) => [eyebrow("올해 방송한 시간"), big(number(Math.floor(live.minutes / 60)), "시간"),
     title(`꼬박 ${Math.floor(live.minutes / 1440)}일을 켜 둔 셈`),
@@ -184,29 +180,24 @@ const SLIDES = [
       monthChart(live.months), note("월별 방송 시간")];
   } },
   { part: "live", theme: "orange", build: (live) => [eyebrow("올해의 콘텐츠"), title(`1위는 ${live.contents[0][0]}`),
-    ranking(live.contents.map(([name, days]) => [name, `${days}일`])), note("공지와 다시보기 제목을 보고 날짜별로 분류한 일수")] },
+    ranking(live.contents.map(([name, days]) => [name, `${days}일`]))] },
   { part: "live", theme: "pink", build: (live) => [eyebrow("꾸준함의 기록"), big(String(live.streak.days), "일 연속"),
     title(`${monthDay(live.streak.from)}부터 ${monthDay(live.streak.to)}까지`),
     facts(["가장 길었던 하루", `${monthDay(live.longestDay.date)} · ${hours(live.longestDay.minutes)}`],
-      ["가장 자주 켠 시간", `${live.startHour}시대`], ["가장 많이 켠 요일", `${live.weekday}요일`])] },
-  { part: "live", theme: "lime", build: (live) => [eyebrow("우리가 주고받은 것"), big(number(live.notices.likes), "UP"),
-    title("공지에 쌓인 올해의 UP"),
-    facts(["올린 공지", `${number(live.notices.count)}개`], ["공지에 달린 댓글", `${number(live.notices.comments)}개`]),
-    note(`방송 데이터 기준일 ${monthDay(live.asOf)}`)] },
+      ["가장 자주 켠 시간", `${live.startHour}시`], ["가장 많이 켠 요일", `${live.weekday}요일`])] },
 
   { part: "pubg", theme: "yellow", build: (pubg) => [eyebrow("배틀그라운드"), big(number(pubg.total), "판"),
     title("올해 기록한 킬내기"),
     ranking(Object.entries(pubg.types).sort(([, a], [, b]) => b.games - a.games).map(([type, counts]) =>
-      [PUBG_TYPES[type] ?? type, `${counts.games}판 · ${counts.win}승 ${counts.draw ? `${counts.draw}무 ` : ""}${counts.loss}패`]))] },
+      [PUBG_TYPES[type] ?? type, `${counts.games}판 · ${counts.win}승 ${counts.draw ? `${counts.draw}무 ` : ""}${counts.loss}패 · ${percent(counts.win, counts.loss)}`]))] },
   { part: "pubg", theme: "blue", build: (pubg) => [eyebrow("올해의 깐부"), element("h2", "story-hero", pubg.partners[0]?.[0] ?? "—"),
     title(pubg.partners[0] ? `${pubg.partners[0][1].games}판을 같은 팀으로` : "함께한 기록이 없어요"),
     ranking(pubg.partners.map(([name, mate]) => [name, `${mate.games}판`]))] },
   { part: "pubg", theme: "red", build: (pubg) => [eyebrow("합이 제일 좋았던 사람"), element("h2", "story-hero", pubg.best?.[0] ?? "—"),
     title(pubg.best ? `승률 ${percent(pubg.best[1].win, pubg.best[1].loss)}` : "아직 고를 수 없어요"),
-    pubg.best ? facts(["함께한 결과", `${pubg.best[1].win}승 ${pubg.best[1].loss}패`]) : null,
-    note(`같은 팀 ${MIN_PARTNER_GAMES}판 이상 중 승률 1위`)] },
+    pubg.best ? facts(["함께한 결과", `${pubg.best[1].win}승 ${pubg.best[1].loss}패`]) : null] },
   { part: "pubg", theme: "black", build: (pubg) => [eyebrow("빛났던 순간"), big(String(pubg.firsts), "번"),
-    title("기록에 남은 1등"), facts(["최다 연승", `${pubg.bestStreak}연승`]), note("순위가 적힌 기록만 셌어요")] },
+    title("기록에 남은 1등"), facts(["최다 연승", `${pubg.bestStreak}연승`])] },
 
   { part: "lol", theme: "blue", build: (lol) => [eyebrow("리그오브레전드 · 룽바람"), big(number(lol.wins + lol.losses), "판"),
     title(`승률 ${percent(lol.wins, lol.losses)}`),
@@ -255,7 +246,11 @@ function render() {
 
   const siblings = current.part ? SLIDES.filter((other) => other.part === current.part) : [];
   progress.replaceChildren(...siblings.map((other) => element("i", SLIDES.indexOf(other) <= index ? "is-seen" : "")));
-  for (const button of tabs.children) button.setAttribute("aria-pressed", String(button.dataset.part === current.part));
+  // 파트 바로가기는 마지막 결산 카드에서만 누를 수 있고, 다른 카드에서는 지금 위치만 표시한다.
+  for (const button of tabs.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.part === current.part));
+    button.disabled = current.theme !== "summary";
+  }
   previousButton.disabled = index === 0;
   nextButton.hidden = index === SLIDES.length - 1;
   doneButton.hidden = index !== SLIDES.length - 1;
