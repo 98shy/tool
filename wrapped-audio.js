@@ -2,6 +2,7 @@
 // 파일은 "앞머리 1.5초 + 반복 본체 + 여유 1초"로 만들어 두어, 1.5초부터 loopEnd까지 돌리면 이음매가 없다.
 const LOOP_START = 1.5;
 const FADE_IN = 1.2, FADE_OUT = 0.9;
+const SLOW = { wait: { fadeIn: 3, fadeOut: 4 } };  // 기다리는 곡은 천천히 들어오고 나간다.
 const TRACKS = {
   ment: 57,        // 옥상달빛 「수고했어, 오늘도」 1:58~2:55 — 첫 카드와 마지막 결산
   live: 31,        // 소연 「퇴사할게여」 0:36~1:07
@@ -9,6 +10,7 @@ const TRACKS = {
   lol: 106,        // Mrs. GREEN APPLE 「Brand New」 1:45~3:31
   fireworks: 77,   // RADWIMPS 「夕星」 3:26~4:43
   sunrise: 56,     // WENDY 「Before Sunrise」 2:08~3:04 — 0시와 일출
+  wait: 264,       // 선우정아 「도망가자」(Instrumental) 전체 — 해돋이를 기다리는 동안
 };
 
 const control = document.getElementById("wrappedMusic");
@@ -34,7 +36,8 @@ export function unlockAudio() {
     master.connect(context.destination);
   }
   if (context.state !== "running") context.resume().catch(() => {});
-  for (const name of Object.keys(TRACKS)) load(name);
+  // 긴 곡(wait)은 해돋이 화면에서 틀 때 받는다.
+  for (const name of Object.keys(TRACKS)) if (name !== "wait") load(name);
 }
 
 function load(name) {
@@ -47,23 +50,24 @@ function load(name) {
   return buffer;
 }
 
-function fadeOut() {
+function fadeOut(quick) {
   if (!playing) return;
-  const { source, gain } = playing;
+  const { name, source, gain } = playing;
+  const seconds = quick ? FADE_OUT : SLOW[name]?.fadeOut ?? FADE_OUT;
   const now = context.currentTime;
   gain.gain.cancelScheduledValues(now);
   gain.gain.setValueAtTime(gain.gain.value, now);
-  gain.gain.linearRampToValueAtTime(0, now + FADE_OUT);
-  source.stop(now + FADE_OUT);
+  gain.gain.linearRampToValueAtTime(0, now + seconds);
+  source.stop(now + seconds);
   playing = null;
 }
 
-// name의 곡으로 바꾼다. null이면 끈다. 같은 곡이면 이어서 튼다.
-export function playTrack(name) {
+// name의 곡으로 바꾼다. null이면 끈다. 같은 곡이면 이어서 튼다. quick이면 느린 곡도 바로 줄인다.
+export function playTrack(name, quick = true) {
   if (name === current) return;
   current = name;
   if (!context) return;
-  fadeOut();
+  fadeOut(quick);
   if (!name) return;
   load(name).then((buffer) => {
     if (current !== name || playing) return;  // 받는 동안 다른 파트로 넘어갔다.
@@ -75,7 +79,7 @@ export function playTrack(name) {
     const gain = context.createGain();
     const now = context.currentTime;
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(1, now + FADE_IN);
+    gain.gain.linearRampToValueAtTime(1, now + (SLOW[name]?.fadeIn ?? FADE_IN));
     source.connect(gain).connect(master);
     source.start();
     playing = { name, source, gain };

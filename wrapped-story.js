@@ -1,6 +1,6 @@
 // 2026 Wrapped 결산 카드: 방송 · 배틀그라운드 · 리그오브레전드(룽바람)
 // 방송은 SOOP 다시보기·공지를 모아 둔 파일, 나머지는 전적 페이지와 같은 서버의 기록으로 만든다.
-import { playTrack } from "./wrapped-audio.js?v=2";
+import { playTrack } from "./wrapped-audio.js?v=3";
 
 const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
 const DDRAGON = "https://ddragon.leagueoflegends.com";
@@ -168,7 +168,7 @@ function load() {
     refresh(key);
   };
   return Promise.all([
-    part("live", () => get("assets/wrapped-2026.json?v=5")),
+    part("live", () => get("assets/wrapped-2026.json?v=6")),
     part("pubg", async () => summarizePubg(list(await get(`${API}/pubg/records`)))),
     part("lol", async () => summarizeLand(list(await get(`${API}/records`)))),
     championNames().then((names) => { champions = names; refresh("lol"); }).catch(() => {}),
