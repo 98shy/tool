@@ -705,9 +705,8 @@ function drawMidnight(since, now) {
 
 // ---------- 해돋이 ---------- 불꽃놀이와 같은 풍경에서 해가 뜬다.
 const SUNRISE_AT = Date.parse("2027-01-01T07:47:00+09:00");  // 서울의 2027년 첫 일출
-const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전부터 밝아지고, 10분 뒤 다 떠오른다.
+const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전부터 밝아지고, 일출 곡은 10분 동안 나온다.
 const RISING = 0.38;                                          // 일출 시각의 하늘 밝기
-const FIRST_LIGHT = 20000;                                    // 일출 뒤 해가 산 위로 올라서는 시간
 const MIDNIGHT = Date.parse("2027-01-01T00:00:00+09:00");   // 0시에는 카운트다운 뒤에 불꽃놀이가 터진다.
 const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000, MUSIC_LEAD = 4000;  // 0시의 곡은 4초 먼저 시작한다.
 const seoulClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -717,7 +716,7 @@ let sunMusic = null;
 function sunriseProgress(time) {
   const left = SUNRISE_AT - time;
   if (left >= 0) return RISING * Math.max(0, 1 - left / DAWN_STARTS);
-  return Math.min(1, RISING + (1 - RISING) * (-left / SUN_SETTLES));
+  return 1;  // 카운트다운이 끝나면 곧바로 아침이다.
 }
 
 // 0시의 불꽃놀이와 실제 일출에는 일출 곡, 그 밖에는 기다리는 곡. 두 때의 10초 전에 기다리는 곡을 서서히 끈다.
@@ -802,9 +801,9 @@ function drawSunrise(elapsed, now) {
   const progress = sunriseProgress(time);
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
-  // 해는 일출 시각부터 가운데 골짜기 뒤에서 올라온다. 처음 20초에 산 위로 올라서고, 남은 시간에 천천히 더 뜬다.
-  const settle = Math.min(1, Math.max(0, (dawn - FIRST_LIGHT) / (SUN_SETTLES - FIRST_LIGHT)));
-  const lift = dawn < 0 ? 0 : 0.03 + 0.15 * Math.min(1, dawn / FIRST_LIGHT) + 0.18 * settle * (2 - settle);  // 수면에서 해 중심까지
+  // 일출 전에는 해가 산 위로 서서히 올라오고, 일출 시각의 카운트다운이 끝나면 다 뜬 해가 한꺼번에 나타난다.
+  const early = Math.max(0, 1 + dawn / DAWN_STARTS);
+  const lift = dawn < 0 ? 0.2 * early : 0.36;  // 수면에서 해 중심까지
   const climb = lift / 0.36;  // 0(아직 안 뜸) ~ 1(다 뜸)
   const sunX = width / 2, sunY = water - u * lift;
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
