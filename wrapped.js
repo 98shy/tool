@@ -706,7 +706,8 @@ function drawMidnight(since, now) {
 // ---------- 해돋이 ---------- 불꽃놀이와 같은 풍경에서 해가 뜬다.
 const SUNRISE_AT = Date.parse("2027-01-01T07:47:00+09:00");  // 서울의 2027년 첫 일출
 const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전부터 밝아지고, 10분 뒤 다 떠오른다.
-const RISING = 0.38;                                          // 해가 능선 위로 보이기 시작하는 진행도
+const RISING = 0.38;                                          // 일출 시각의 하늘 밝기
+const FIRST_LIGHT = 20000;                                    // 일출 뒤 해가 산 위로 올라서는 시간
 const MIDNIGHT = Date.parse("2027-01-01T00:00:00+09:00");   // 0시에는 카운트다운 뒤에 불꽃놀이가 터진다.
 const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000, MUSIC_LEAD = 4000;  // 0시의 곡은 4초 먼저 시작한다.
 const seoulClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -801,9 +802,11 @@ function drawSunrise(elapsed, now) {
   const progress = sunriseProgress(time);
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
-  // 해는 가운데 골짜기 뒤에서 올라온다.
-  const climb = Math.max(0, (progress - 0.35) / 0.65);
-  const sunX = width / 2, sunY = water - u * (-0.07 + 0.43 * climb * (2 - climb));
+  // 해는 일출 시각부터 가운데 골짜기 뒤에서 올라온다. 처음 20초에 산 위로 올라서고, 남은 시간에 천천히 더 뜬다.
+  const settle = Math.min(1, Math.max(0, (dawn - FIRST_LIGHT) / (SUN_SETTLES - FIRST_LIGHT)));
+  const lift = dawn < 0 ? 0 : 0.03 + 0.15 * Math.min(1, dawn / FIRST_LIGHT) + 0.18 * settle * (2 - settle);  // 수면에서 해 중심까지
+  const climb = lift / 0.36;  // 0(아직 안 뜸) ~ 1(다 뜸)
+  const sunX = width / 2, sunY = water - u * lift;
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
 
   const sky = context.createLinearGradient(0, 0, 0, water);
