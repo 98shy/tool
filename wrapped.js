@@ -900,7 +900,14 @@ function drawSunrise(elapsed, now) {
   if (dawn < 0) {
     const size = Math.max(14, Math.min(20, width / 24));
     writeTop("1월 1일 일출 예정 시간 07:47", 0, size);
-    writeTop(`현재 시각 ${seoulClock.format(time)}`, size * 1.7, size * 2);
+    // 시각은 화면 가운데 두고, 작은 이름표를 그 왼쪽에 아랫줄을 맞춰 붙인다.
+    const now = seoulClock.format(time), label = size * 0.8;
+    writeTop(now, size * 1.7, size * 2);
+    const left = width / 2 - context.measureText(now).width / 2;  // 방금 쓴 시각의 글꼴로 잰다.
+    context.shadowColor = "rgba(0,0,0,.8)";
+    context.shadowBlur = 8;
+    write("현재 시각", left - label * 0.7, height * 0.16 + size * 1.7 + (size * 2 - label) * 0.8, "#fff", label, "right");
+    context.shadowBlur = 0;
   }
 }
 
