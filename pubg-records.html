@@ -6,11 +6,12 @@
     <meta name="description" content="배틀그라운드 킬내기 전적" />
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=182" />
+    <link rel="stylesheet" href="styles.css?v=183" />
     <link rel="stylesheet" href="pubg-records.css?v=43" />
     <script src="champion-search.js?v=1" defer></script>
     <script src="pubg-records.js?v=41" defer></script>
     <script type="module" src="category-cats.js?v=18"></script>
+    <script src="year-tabs.js?v=1" defer></script>
   </head>
   <body class="history-page pubg-records-page">
     <main class="history-page__shell">
@@ -20,7 +21,7 @@
       </nav>
       <p id="pubgLoadStatus" class="history-load-status" role="status">전적을 불러오는 중입니다.</p>
 
-      <div class="history-year"><label for="pubgYear">연도</label><select id="pubgYear"><option value="">전체 연도</option></select></div>
+      <div class="history-year"><select id="pubgYear" hidden><option value="">전체 연도</option></select></div>
 
       <section class="history-summary" data-cat-record aria-labelledby="pubgBalanceTitle">
         <h2 id="pubgBalanceTitle" class="history-section-title">밸런스 전적</h2>
