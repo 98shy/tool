@@ -712,6 +712,16 @@ const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000, MUSIC_LEAD = 4000;  // 0시
 const seoulClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 let sunMusic = null;
 
+// [일출까지의 초, 해의 높이]
+const SUN_PATH = [[-1800, 0], [-180, 0.1], [-60, 0.18], [0, 0.3], [60, 0.36], [600, 0.42]];
+function sunLift(seconds) {
+  const next = SUN_PATH.findIndex(([when]) => when > seconds);
+  if (next === 0) return 0;
+  if (next < 0) return SUN_PATH.at(-1)[1];
+  const [a, from] = SUN_PATH[next - 1], [b, to] = SUN_PATH[next];
+  return from + (to - from) * (seconds - a) / (b - a);
+}
+
 // 0(해 뜨기 전 밤) ~ 1(해가 다 뜬 아침). 일출 시각을 따라간다.
 function sunriseProgress(time) {
   const left = SUNRISE_AT - time;
@@ -801,10 +811,9 @@ function drawSunrise(elapsed, now) {
   const progress = sunriseProgress(time);
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
-  // 일출 전에는 해가 산 위로 서서히 올라오고, 일출 시각의 카운트다운이 끝나면 다 뜬 해가 한꺼번에 나타난다.
-  const early = Math.max(0, 1 + dawn / DAWN_STARTS);
-  const lift = dawn < 0 ? 0.2 * early : 0.36;  // 수면에서 해 중심까지
-  const climb = lift / 0.36;  // 0(아직 안 뜸) ~ 1(다 뜸)
+  // 해는 일출 전부터 카운트다운을 지나 그 뒤까지 멈추지 않고 올라간다. 일출이 가까울수록 빨라진다.
+  const lift = sunLift(dawn / 1000);  // 수면에서 해 중심까지
+  const climb = Math.min(1, lift / 0.3);  // 0(아직 안 뜸) ~ 1(다 뜸)
   const sunX = width / 2, sunY = water - u * lift;
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
 
