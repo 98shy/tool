@@ -1,6 +1,9 @@
 const encoder = new TextEncoder();
 const recordId = (value) => typeof value === "string" && /^[a-z0-9-]{1,80}$/i.test(value);
 const championId = /^[a-z][a-z0-9]{0,39}$/i;
+// 룽바람 전적에 줄여 적은 이름은 읽을 때 정식 이름으로 보여준다. 저장된 값은 그대로 둔다.
+const LAND_NAMES = new Map(Object.entries({ 연진: "배연진", 예나: "토끼예나", 교용: "애교용", 나닝: "박나닝", 시원: "짱시원", 혜미: "유혜미" }));
+const fullNames = (text) => text.replace(/[^\s,\/·+&]+/g, (name) => LAND_NAMES.get(name) ?? name);
 
 async function readBody(request) {
   const reader = request.body?.getReader();
@@ -205,6 +208,7 @@ export class LandRecords {
         const record = JSON.parse(data);
         // 점수·등수 없이 옮겨 온 전적은 저장된 승패를 그대로 쓴다.
         if (isPlacementType(record.type, record.landFormat) && (record.rank !== null || record.surrendered)) record.result = placementResult(record.rank, record.surrendered);
+        if (!record.type && record.balance) record.balance = fullNames(record.balance);  // 배틀그라운드 전적은 type이 있다.
         return { ...record, id, createdAt: created_at, updatedAt: updated_at };
       }));
   }
