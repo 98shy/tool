@@ -1,7 +1,7 @@
 // 2026 Wrapped 연말결산: 걷기 → 휴대폰 → (결산 자리) → 걸어서 퇴장 → 불꽃놀이, 그리고 해돋이
 // 그림은 도형으로 그린 뒤 작은 글자 칸으로 바꿔 아스키 아트로 보여준다.
-import { openStory, preloadStory } from "./wrapped-story.js?v=17";
-import { unlockAudio, playTrack } from "./wrapped-audio.js?v=4";
+import { openStory, preloadStory } from "./wrapped-story.js?v=18";
+import { unlockAudio, playTrack } from "./wrapped-audio.js?v=5";
 const byId = (id) => document.getElementById(id);
 const dialog = byId("wrappedDialog");
 const canvas = byId("wrappedCanvas");
@@ -709,7 +709,7 @@ const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전
 const RISING = 0.38;                                          // 일출 시각의 하늘 밝기
 const MIDNIGHT = Date.parse("2027-01-01T00:00:00+09:00");   // 0시에는 카운트다운 뒤에 불꽃놀이가 터진다.
 const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000;
-const MIDNIGHT_LEAD = 3000, SUNRISE_LEAD = 4000;               // 곡을 먼저 시작하는 시간
+const MIDNIGHT_LEAD = 7000, SUNRISE_LEAD = 4000;               // 곡을 먼저 시작하는 시간
 const seoulClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 let sunMusic = null;
 
@@ -733,7 +733,7 @@ function sunriseProgress(time) {
 // 0시의 불꽃놀이와 실제 일출에는 각자의 곡, 그 밖에는 기다리는 곡. 두 때의 10초 전에 기다리는 곡을 서서히 끈다.
 function sunTrack(time) {
   const near = (moment, lead, length) => time >= moment - lead && time < moment + length;
-  if (near(MIDNIGHT, MIDNIGHT_LEAD, MIDNIGHT_SHOW)) return "midnight";
+  if (near(MIDNIGHT, MIDNIGHT_LEAD, MIDNIGHT_SHOW)) return "serenade";
   if (near(SUNRISE_AT, SUNRISE_LEAD, SUN_SETTLES)) return "sunrise";
   const soon = (moment) => time >= moment - COUNTDOWN && time < moment;
   return soon(MIDNIGHT) || soon(SUNRISE_AT) ? null : "wait";
