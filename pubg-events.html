@@ -7,15 +7,14 @@
     <title>배틀그라운드 대회 성적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=186" />
-    <link rel="stylesheet" href="pubg-events.css?v=1" />
-    <script src="pubg-events.js?v=2" defer></script>
+    <link rel="stylesheet" href="pubg-events.css?v=2" />
+    <script src="pubg-events.js?v=3" defer></script>
     <script type="module" src="category-cats.js?v=21"></script>
     <script src="year-tabs.js?v=1" defer></script>
   </head>
   <body class="history-page pubg-events-page">
     <main class="history-page__shell">
       <nav class="main-return" aria-label="사이트 이동">
-        <a href="pubg-records.html">전적</a>
         <a href="./">메인으로</a>
         <div class="history-year"><select id="eventYear" hidden><option value="">전체 연도</option></select></div>
       </nav>
@@ -28,7 +27,7 @@
 
       <section class="history-card" aria-labelledby="eventListTitle">
         <h2 id="eventListTitle" class="history-section-title">대회별 기록</h2>
-        <p class="event-note">순위는 대회 영상의 종합 순위 기준이며, 팬 투표 순위와 일차별 순위는 넣지 않았습니다.</p>
+        <p class="event-note">순위는 종합 순위 기준입니다. 진행 중인 대회의 중간 순위는 최고·평균 순위에 넣지 않습니다.</p>
         <ol id="eventList" class="event-list"></ol>
         <p id="eventEmpty" class="history-empty" hidden>이 연도에 참가한 대회가 없습니다.</p>
       </section>

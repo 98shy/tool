@@ -14,7 +14,7 @@
 
   let events;
   try {
-    const response = await fetch("assets/pubg-events.json?v=2");
+    const response = await fetch("assets/pubg-events.json?v=3");
     if (!response.ok) throw new Error(response.status);
     events = await response.json();
   } catch {
@@ -23,10 +23,10 @@
   }
   status.hidden = true;
 
-  const row = ({ month, name, team, leader, members, result, status: state }) => {
+  const row = ({ name, team, leader, members, result, status: state }) => {
     const item = make("li", "event");
     const head = make("div", "event__head");
-    head.append(make("span", "event__date", month.replace("-", ".")), make("strong", "event__name", name));
+    head.append(make("strong", "event__name", name));
 
     const roster = make("div", "event__team");
     const title = make("span", "event__team-name", team);
@@ -38,6 +38,7 @@
       const rank = make("strong", result.rank <= 3 ? "event__rank is-top" : "event__rank", `${result.rank}위`);
       if (result.teams) rank.append(make("small", "", ` / ${result.teams}팀`));
       score.append(rank);
+      if (result.ongoing) score.append(make("span", "event__unknown", "진행 중"));
     } else {
       score.append(make("span", "event__unknown", state));
     }
@@ -55,10 +56,13 @@
 
   const render = () => {
     const shown = events.filter(({ month }) => month.startsWith(year.value));
-    const ranks = shown.flatMap(({ result }) => result?.rank ? [result.rank] : []);
+    // 진행 중인 대회의 중간 순위는 최고·평균 순위에 넣지 않는다.
+    const ranks = shown.flatMap(({ result }) => result?.rank && !result.ongoing ? [result.rank] : []);
+    const average = ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length;
     stats.replaceChildren(
       stat("참가 대회", `${shown.length}개`),
       stat("최고 종합 순위", ranks.length ? `${Math.min(...ranks)}위` : "-"),
+      stat("평균 종합 순위", ranks.length ? `${Number(average.toFixed(1))}위` : "-"),
       stat("팀장 참가", `${shown.filter(({ leader }) => leader).length}회`),
     );
     list.replaceChildren(...shown.map(row));

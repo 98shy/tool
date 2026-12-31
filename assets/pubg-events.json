@@ -13,7 +13,13 @@
    "김하니",
    "김군"
   ],
-  "status": "진행 중"
+  "result": {
+   "rank": 14,
+   "teams": 16,
+   "summary": "총점 18",
+   "detail": "1일차 종합 · 순위 점수 8 · 킬 점수 10",
+   "ongoing": true
+  }
  },
  {
   "month": "2026-01",
@@ -97,7 +103,7 @@
   "team": "뮤지성거인",
   "leader": false,
   "members": [
-   "pkmuse",
+   "뮤즈",
    "뜨뜨뜨뜨",
    "쪼이"
   ],
@@ -114,7 +120,7 @@
   "team": "BTS98",
   "leader": false,
   "members": [
-   "blackwalk",
+   "블랙워크",
    "태양권",
    "DG98"
   ],
@@ -149,7 +155,7 @@
   "leader": false,
   "members": [
    "심슨",
-   "BJ우뚝",
+   "우뚝",
    "제경"
   ],
   "result": {
@@ -165,8 +171,8 @@
   "team": "오더해 시뵹새야",
   "leader": true,
   "members": [
-   "부엉이님",
-   "러아님",
+   "부엉이",
+   "러아",
    "걸뽀"
   ],
   "status": "결승 16팀에 없음"
@@ -208,7 +214,7 @@
   "members": [
    "맛종욱",
    "심슨",
-   "비제이지상"
+   "이지상"
   ],
   "result": {
    "rank": 2,
@@ -224,7 +230,7 @@
   "leader": false,
   "members": [
    "로자르",
-   "승하TV",
+   "승하",
    "칸칸"
   ],
   "result": {
@@ -241,7 +247,7 @@
   "leader": false,
   "members": [
    "로자르",
-   "승하TV",
+   "승하",
    "칸칸"
   ],
   "result": {
