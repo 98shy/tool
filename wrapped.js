@@ -577,19 +577,32 @@ function drawBurst(burst, age) {
   }
 }
 
-function drawFireworks(elapsed, now) {
-  const water = waterY(), u = unit();
-  const seconds = elapsed / 1000;
-  const speed = calm.matches ? 0.6 : 0.85;
-  // 정해진 순서대로 쏘아 올린다.
-  const clock = seconds * speed;
+const fireworkSpeed = () => (calm.matches ? 0.6 : 0.85);
+
+// 정해진 순서대로 쏘아 올린다. from은 순서를 시작하는 때다.
+function launch(clock, from = 0) {
   while (true) {
     const round = Math.floor(showClock / SHOW.length), item = SHOW[showClock % SHOW.length];
-    const time = round * SHOW_LENGTH + item[0];
+    const time = from + round * SHOW_LENGTH + item[0];
     if (clock < time) break;
-    bursts.push(makeBurst(item, time + RISE));
+    if (clock - time < 8) bursts.push(makeBurst(item, time + RISE));  // 이미 지나간 불꽃은 건너뛴다.
     showClock += 1;
   }
+}
+
+function drawRocket(burst, age) {
+  const rise = burst.rise ?? RISE;
+  if (age < -rise) return;
+  const water = waterY(), y = water - (water - burst.y) * Math.sin((1 + age / rise) * Math.PI / 2);
+  const thick = burst.rise ? 4 : 2;
+  for (let trail = 0; trail < (burst.rise ? 14 : 9); trail += 1) {
+    context.fillStyle = `rgba(255,214,150,${Math.max(0, (burst.rise ? 1 : 0.8) - trail * (burst.rise ? 0.068 : 0.085))})`;
+    context.fillRect(burst.x - thick / 2, y + trail * 6, thick, 4);
+  }
+}
+
+function paintShow(clock, now) {
+  const water = waterY();
   bursts = bursts.filter((burst) => clock < burst.born + burst.life);
   const light = [0, 0, 0];
   for (const burst of bursts) {
@@ -611,14 +624,7 @@ function drawFireworks(elapsed, now) {
   for (const burst of bursts) {
     const age = clock - burst.born;
     if (age >= 0) drawBurst(burst, age);
-    else {
-      const rising = 1 + age / RISE;
-      const y = water - (water - burst.y) * Math.sin(rising * Math.PI / 2);
-      for (let trail = 0; trail < 9; trail += 1) {
-        context.fillStyle = `rgba(255,214,150,${0.8 - trail * 0.085})`;
-        context.fillRect(burst.x - 1, y + trail * 6, 2, 4);
-      }
-    }
+    else drawRocket(burst, age);
   }
   context.globalCompositeOperation = "source-over";
 
@@ -661,6 +667,12 @@ function drawFireworks(elapsed, now) {
   }
   context.globalCompositeOperation = "source-over";
 
+}
+
+function drawFireworks(elapsed, now) {
+  const clock = elapsed / 1000 * fireworkSpeed();
+  launch(clock);
+  paintShow(clock, now);
   if (elapsed < 2000) {
     context.fillStyle = `rgba(5,6,13,${1 - elapsed / 2000})`;
     context.fillRect(0, 0, width, height);
@@ -668,11 +680,34 @@ function drawFireworks(elapsed, now) {
   endActions.hidden = elapsed < 6000;
 }
 
+// 0시의 불꽃놀이: 카운트다운 동안 큰 불꽃 하나가 올라가 0시 정각에 터지고, 이어서 연말결산의 순서를 쏜다.
+const FINALE_RISE = 3, FINALE_PAUSE = 1.6;  // 큰 불꽃이 올라가는 시간(초), 터진 뒤 다음 불꽃까지의 사이
+let finale = false;
+function prepareFinale() {
+  if (finale) return;
+  finale = true;
+  showClock = 0;
+  bursts = [[0, 0, 0.5, 0.4, GOLD], [0, 0, 0.5, 0.25, PINK], [0, 0, 0.5, 0.12, BLUE]].map((item) => makeBurst(item, 0));
+  bursts[0].rise = FINALE_RISE * fireworkSpeed();  // 올라가는 줄기는 하나만 그린다.
+  bursts[1].rise = bursts[2].rise = 0.001;
+}
+
+function drawMidnight(since, now) {
+  prepareFinale();
+  const clock = since / 1000 * fireworkSpeed();
+  launch(clock, FINALE_PAUSE);
+  paintShow(clock, now);
+  if (since < 700) {  // 터지는 순간의 섬광
+    context.fillStyle = `rgba(255,236,200,${0.45 * (1 - since / 700)})`;
+    context.fillRect(0, 0, width, height);
+  }
+}
+
 // ---------- 해돋이 ---------- 불꽃놀이와 같은 풍경에서 해가 뜬다.
 const SUNRISE_AT = Date.parse("2027-01-01T07:47:00+09:00");  // 서울의 2027년 첫 일출
 const DAWN_STARTS = 30 * 60000, SUN_SETTLES = 10 * 60000;    // 일출 30분 전부터 밝아지고, 10분 뒤 다 떠오른다.
 const RISING = 0.38;                                          // 해가 능선 위로 보이기 시작하는 진행도
-const MIDNIGHT = Date.parse("2027-01-01T00:00:00+09:00");   // 0시에는 카운트다운 뒤에 해가 단번에 뜬다.
+const MIDNIGHT = Date.parse("2027-01-01T00:00:00+09:00");   // 0시에는 카운트다운 뒤에 불꽃놀이가 터진다.
 const MIDNIGHT_SHOW = 10 * 60000, COUNTDOWN = 10000, MUSIC_LEAD = 4000;  // 0시의 곡은 4초 먼저 시작한다.
 const seoulClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 let sunMusic = null;
@@ -684,7 +719,7 @@ function sunriseProgress(time) {
   return Math.min(1, RISING + (1 - RISING) * (-left / SUN_SETTLES));
 }
 
-// 0시의 해돋이와 실제 일출에는 일출 곡, 그 밖에는 기다리는 곡. 두 때의 10초 전에 기다리는 곡을 서서히 끈다.
+// 0시의 불꽃놀이와 실제 일출에는 일출 곡, 그 밖에는 기다리는 곡. 두 때의 10초 전에 기다리는 곡을 서서히 끈다.
 function sunTrack(time) {
   const near = (moment, length) => time >= moment - MUSIC_LEAD && time < moment + length;
   if (near(MIDNIGHT, MIDNIGHT_SHOW) || near(SUNRISE_AT, SUN_SETTLES)) return "sunrise";
@@ -705,12 +740,14 @@ function writeTop(text, offset, size) {
   context.shadowBlur = 0;
 }
 
-// 0시 직전 10초: 자정에 가까워질수록 어두워진다.
-function drawCountdown(since) {
+// 0시와 일출의 직전 10초: 가까워질수록 어두워진다. blink면 숫자가 바뀔 때마다 깜빡인다.
+function drawCountdown(since, blink = false) {
   context.fillStyle = `rgba(0,0,0,${(since + COUNTDOWN) / COUNTDOWN})`;
   context.fillRect(0, 0, width, height);
+  const count = Math.ceil(-since / 1000);
+  if (blink && count * 1000 + since >= 600) return;  // 1초마다 0.6초 켜지고 0.4초 꺼진다.
   const size = Math.max(56, Math.min(96, width * 0.18));
-  writeTop(String(Math.ceil(-since / 1000)), 0, size);
+  writeTop(String(count), 0, size);
 }
 
 // [진행, 하늘 위, 하늘 가운데, 지평선]
@@ -744,16 +781,30 @@ function paintSun() {
 }
 
 function drawSunrise(elapsed, now) {
-  const time = Date.now(), since = time - MIDNIGHT;
-  const counting = since >= -COUNTDOWN && since < 0;
-  const midnight = since >= 0 && since < MIDNIGHT_SHOW;
-  const progress = midnight ? 1 : sunriseProgress(time);
+  const time = Date.now(), since = time - MIDNIGHT, dawn = time - SUNRISE_AT;
   setSunMusic(sunTrack(time));
+  // 0시 앞뒤로는 불꽃놀이가 화면을 맡고, 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
+  const edge = Math.abs(since - MIDNIGHT_SHOW);
+  const shade = () => {
+    if (elapsed < 1500) {
+      context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
+      context.fillRect(0, 0, width, height);
+    }
+    if (edge < 2000) {
+      context.fillStyle = `rgba(5,6,13,${1 - edge / 2000})`;
+      context.fillRect(0, 0, width, height);
+    }
+  };
+  if (since >= 0 && since < MIDNIGHT_SHOW) {
+    drawMidnight(since, now);
+    shade();
+    return;
+  }
+  const progress = sunriseProgress(time);
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
   // 해는 가운데 골짜기 뒤에서 올라온다.
-  // 0시에는 검은 화면에서 해와 풍경이 한꺼번에 나타난다. 해는 다 뜬 자리에 있다.
-  const climb = midnight ? 1 : Math.max(0, (progress - 0.35) / 0.65);
+  const climb = Math.max(0, (progress - 0.35) / 0.65);
   const sunX = width / 2, sunY = water - u * (-0.07 + 0.43 * climb * (2 - climb));
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
 
@@ -818,22 +869,24 @@ function drawSunrise(elapsed, now) {
     }
   }
 
-  if (elapsed < 1500) {
-    context.fillStyle = `rgba(5,6,13,${1 - elapsed / 1500})`;
-    context.fillRect(0, 0, width, height);
+  shade();
+  if (since >= -COUNTDOWN && since < 0) {
+    drawCountdown(since, true);
+    // 어두워지는 화면 위로 큰 불꽃이 올라간다.
+    if (since >= -FINALE_RISE * 1000) {
+      prepareFinale();
+      context.globalCompositeOperation = "lighter";
+      drawRocket(bursts[0], since / 1000 * fireworkSpeed());
+      context.globalCompositeOperation = "source-over";
+    }
+    return;
   }
-  // 0시의 해돋이가 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
-  const edge = Math.abs(since - MIDNIGHT_SHOW);
-  if (edge < 2000) {
-    context.fillStyle = `rgba(5,6,13,${1 - edge / 2000})`;
-    context.fillRect(0, 0, width, height);
-  }
-  if (counting) {
-    drawCountdown(since);
+  if (dawn >= -COUNTDOWN && dawn < 0) {
+    drawCountdown(dawn);
     return;
   }
   // 해가 뜨기 전에는 지금 시각(한국)을 초까지 보여준다.
-  if (!midnight && time < SUNRISE_AT) {
+  if (dawn < 0) {
     const size = Math.max(14, Math.min(20, width / 24));
     writeTop("1월 1일 일출 예정 시간 07:47", 0, size);
     writeTop(seoulClock.format(time), size * 1.7, size * 2);
@@ -869,7 +922,8 @@ function setScene(next) {
   dialog.append(musicControl);
   card.hidden = true;
   endActions.hidden = true;
-  if (next === "fireworks") {
+  finale = false;
+  if (next === "fireworks" || next === "sunrise") {
     bursts = [];
     showClock = 0;
   }
