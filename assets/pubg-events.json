@@ -1,0 +1,249 @@
+[
+ {
+  "month": "2027-01",
+  "name": "2027 멸망전 시즌1",
+  "team": "수힛 팀",
+  "leader": false,
+  "members": [
+   "토시",
+   "도토리묵",
+   "조혜원",
+   "도아죠",
+   "설이",
+   "김하니",
+   "김군"
+  ],
+  "status": "진행 중"
+ },
+ {
+  "month": "2026-01",
+  "name": "2026 Winter Survival",
+  "team": "TEAM 수힛",
+  "leader": false,
+  "members": [
+   "하울",
+   "유지",
+   "수피",
+   "백도아",
+   "꿀탱탱",
+   "아르",
+   "민결희"
+  ],
+  "result": {
+   "rank": 15,
+   "teams": 16,
+   "summary": "총점 9",
+   "detail": "일차별 0 · 0 · 9 · 0 / 킬 점수 57"
+  }
+ },
+ {
+  "month": "2025-07",
+  "name": "2025 멸망전 시즌2",
+  "team": "TEAM 수힛",
+  "leader": true,
+  "members": [
+   "아칸",
+   "에스카",
+   "배연진",
+   "빙밍",
+   "여우비",
+   "야무지",
+   "남연희"
+  ],
+  "result": {
+   "rank": 7,
+   "teams": 8,
+   "summary": "총점 31",
+   "detail": "일차별 15 · 5 · 0 · 11 / 97킬"
+  }
+ },
+ {
+  "month": "2022-08",
+  "name": "2022 BJ멸망전 시즌1",
+  "team": "수수한민박",
+  "leader": false,
+  "members": [
+   "태민98",
+   "수피",
+   "깨박"
+  ],
+  "result": {
+   "rank": 8,
+   "teams": 16,
+   "summary": "총점 49",
+   "detail": "순위 점수 16 · 킬 31 (보너스 +2)"
+  }
+ },
+ {
+  "month": "2021-10",
+  "name": "2021 올스타전",
+  "team": "피알수없에오",
+  "leader": false,
+  "members": [
+   "조경훈",
+   "에오",
+   "피키"
+  ],
+  "result": {
+   "rank": 9,
+   "teams": 16,
+   "summary": "총점 40",
+   "detail": "순위 점수 17 · 킬 점수 23"
+  }
+ },
+ {
+  "month": "2021-06",
+  "name": "2021 시즌1",
+  "team": "뮤지성거인",
+  "leader": false,
+  "members": [
+   "pkmuse",
+   "뜨뜨뜨뜨",
+   "쪼이"
+  ],
+  "result": {
+   "rank": 10,
+   "teams": 16,
+   "summary": "총점 19",
+   "detail": "순위 점수 5 · 킬 14"
+  }
+ },
+ {
+  "month": "2020-12",
+  "name": "2020 올스타전",
+  "team": "BTS98",
+  "leader": false,
+  "members": [
+   "blackwalk",
+   "태양권",
+   "DG98"
+  ],
+  "status": "종합 순위 확인 안 됨"
+ },
+ {
+  "month": "2020-10",
+  "name": "2020 시즌2",
+  "team": "씹선비들",
+  "leader": false,
+  "members": [
+   "태양권",
+   "박프로",
+   "아칸"
+  ],
+  "result": {
+   "rank": 3,
+   "teams": 16,
+   "summary": "총점 33",
+   "detail": "킬 점수 21 (보너스 +2)"
+  }
+ },
+ {
+  "month": "2020-05",
+  "name": "2020 시즌1",
+  "team": "제수씨의 뚝씸",
+  "leader": false,
+  "members": [
+   "심슨",
+   "BJ우뚝",
+   "제경"
+  ],
+  "result": {
+   "rank": 12,
+   "teams": 16,
+   "summary": "총점 17",
+   "detail": "킬 점수 10 (보너스 +2)"
+  }
+ },
+ {
+  "month": "2019-12",
+  "name": "2019 시즌3",
+  "team": "오더해 시뵹새야",
+  "leader": true,
+  "members": [
+   "부엉이님",
+   "러아님",
+   "걸뽀"
+  ],
+  "status": "결승 16팀에 없음"
+ },
+ {
+  "month": "2019-11",
+  "name": "2019 미라마 데스 레이스",
+  "team": "TEAM 전하",
+  "leader": false,
+  "members": [
+   "전하",
+   "재스나",
+   "토끼예나"
+  ],
+  "status": "종합 순위 없음 (라운드별 시상)"
+ },
+ {
+  "month": "2019-08",
+  "name": "2019 시즌2",
+  "team": "양세bye",
+  "leader": false,
+  "members": [
+   "킴성태",
+   "조경훈",
+   "빠뽀"
+  ],
+  "result": {
+   "rank": 14,
+   "teams": 16,
+   "summary": "총점 11",
+   "detail": "11킬"
+  }
+ },
+ {
+  "month": "2019-05",
+  "name": "2019 올스타전",
+  "team": "상금받고뒷풀이",
+  "leader": false,
+  "members": [
+   "맛종욱",
+   "심슨",
+   "비제이지상"
+  ],
+  "result": {
+   "rank": 2,
+   "teams": 16,
+   "summary": "총점 43",
+   "detail": "라운드 순위 점수 1 · 10 · 5 · 1 / 킬 점수 26"
+  }
+ },
+ {
+  "month": "2019-05",
+  "name": "2019 한일 BJ멸망전",
+  "team": "로켓단",
+  "leader": false,
+  "members": [
+   "로자르",
+   "승하TV",
+   "칸칸"
+  ],
+  "result": {
+   "rank": 3,
+   "teams": 16,
+   "summary": "총점 30",
+   "detail": "라운드 순위 점수 0 · 4 · 4 / 킬 점수 22"
+  }
+ },
+ {
+  "month": "2019-04",
+  "name": "2019 시즌1",
+  "team": "로켓단",
+  "leader": false,
+  "members": [
+   "로자르",
+   "승하TV",
+   "칸칸"
+  ],
+  "result": {
+   "rank": 3,
+   "teams": 16,
+   "summary": "총점 38",
+   "detail": "라운드 순위 점수 0 · 10 · 3 · 0 / 킬 점수 23 (사전 점수 +2)"
+  }
+ }
+]

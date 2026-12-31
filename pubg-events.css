@@ -1,0 +1,25 @@
+/* 배틀그라운드 대회 성적 */
+.event-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.event-stats > div { padding: 12px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 6px; text-align: center; }
+.event-stats dt { color: var(--muted); font-size: 12px; font-weight: 700; }
+.event-stats dd { margin: 4px 0 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.event-note { margin: -4px 0 12px; color: var(--muted); font-size: 12px; }
+.event-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.event { display: grid; grid-template-columns: minmax(190px, 1.1fr) minmax(0, 2fr) minmax(200px, 1.1fr); align-items: center; gap: 6px 14px; padding: 12px 14px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+.event > div { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.event__date, .event__detail, .event__unknown { color: var(--muted); font-size: 12px; }
+.event__team-name { font-weight: 800; }
+.event__leader { margin-inline-start: 6px; color: var(--teal); font-size: 11px; font-style: normal; }
+.event__result { justify-items: end; text-align: end; font-variant-numeric: tabular-nums; }
+.event__rank { font-size: 20px; }
+.event__rank.is-top { color: var(--teal); }
+.event__rank small { color: var(--muted); font-size: 12px; }
+@media (max-width: 700px) {
+  .event { grid-template-columns: minmax(0, 1fr); }
+  .event__result { justify-items: start; text-align: start; }
+}
+/* 연도가 많아 좁은 화면에서는 탭을 한 줄 통째로 쓰고 줄바꿈한다. */
+@media (max-width: 600px) {
+  .pubg-events-page .history-year { flex-basis: 100%; }
+  .pubg-events-page .history-year__tabs { flex-wrap: wrap; border-radius: 18px; }
+}

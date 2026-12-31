@@ -276,7 +276,9 @@ function updateRoute() {
       ? Math.min(rect.right, recordReturn.getBoundingClientRect().left - 14)
       : rect.right;
     const tabs = platform === recordPlatform ? yearTabs?.getBoundingClientRect() : null;
-    const leftEdge = tabs?.width ? Math.min(rightEdge, tabs.right + 8) : rect.left;
+    // 탭이 첫 버튼과 같은 줄에 있을 때만 그 사이로 좁힌다.
+    const beside = tabs?.width && recordReturn && tabs.bottom > recordReturn.getBoundingClientRect().top;
+    const leftEdge = beside ? Math.min(rightEdge, tabs.right + 8) : rect.left;
     const availableWidth = rightEdge - leftEdge;
     const padding = isMixerRoute ? 16 + Math.max(0, (availableWidth - 600) / 2) : 7;
     const inset = Math.min(availableWidth / 2, catWidth / 2 + padding);
