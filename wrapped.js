@@ -899,7 +899,7 @@ function drawSunrise(elapsed, now) {
   // 해가 뜨기 전에는 지금 시각(한국)을 초까지 보여준다.
   if (dawn < 0) {
     const size = Math.max(14, Math.min(20, width / 24));
-    writeTop("1월 1일 일출 예정 시간 07:47", 0, size);
+    writeTop("일출 예정 시간 07:47", 0, size);
     // 시각은 화면 가운데 두고, 작은 이름표를 그 왼쪽에 아랫줄을 맞춰 붙인다.
     const now = seoulClock.format(time), label = size * 0.8;
     writeTop(now, size * 1.7, size * 2);
