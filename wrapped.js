@@ -740,14 +740,12 @@ function writeTop(text, offset, size) {
   context.shadowBlur = 0;
 }
 
-// 0시와 일출의 직전 10초: 가까워질수록 어두워진다. blink면 숫자가 바뀔 때마다 깜빡인다.
-function drawCountdown(since, blink = false) {
+// 0시와 일출의 직전 10초: 가까워질수록 어두워진다.
+function drawCountdown(since) {
   context.fillStyle = `rgba(0,0,0,${(since + COUNTDOWN) / COUNTDOWN})`;
   context.fillRect(0, 0, width, height);
-  const count = Math.ceil(-since / 1000);
-  if (blink && count * 1000 + since >= 600) return;  // 1초마다 0.6초 켜지고 0.4초 꺼진다.
   const size = Math.max(56, Math.min(96, width * 0.18));
-  writeTop(String(count), 0, size);
+  writeTop(String(Math.ceil(-since / 1000)), 0, size);
 }
 
 // [진행, 하늘 위, 하늘 가운데, 지평선]
@@ -871,7 +869,7 @@ function drawSunrise(elapsed, now) {
 
   shade();
   if (since >= -COUNTDOWN && since < 0) {
-    drawCountdown(since, true);
+    drawCountdown(since);
     // 어두워지는 화면 위로 큰 불꽃이 올라간다.
     if (since >= -FINALE_RISE * 1000) {
       prepareFinale();
