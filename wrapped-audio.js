@@ -9,7 +9,8 @@ const TRACKS = {
   pubg: 114,       // ONE OK ROCK 「Renegades」 2:07~4:01
   lol: 106,        // Mrs. GREEN APPLE 「Brand New」 1:45~3:31
   fireworks: 77,   // RADWIMPS 「夕星」 3:26~4:43
-  sunrise: 56,     // WENDY 「Before Sunrise」 2:08~3:04 — 0시와 일출
+  sunrise: 56,     // WENDY 「Before Sunrise」 2:08~3:04 — 일출
+  midnight: 119,   // WENDY 「Daydream」 2:23~끝 — 0시의 불꽃놀이
   wait: 264,       // 선우정아 「도망가자」(Instrumental) 전체 — 해돋이를 기다리는 동안
 };
 
