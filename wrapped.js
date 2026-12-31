@@ -713,7 +713,7 @@ const seoulClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", ho
 let sunMusic = null;
 
 // [일출까지의 초, 해의 높이]
-const SUN_PATH = [[-1800, 0], [-180, 0.1], [-60, 0.18], [0, 0.3], [60, 0.36], [600, 0.42]];
+const SUN_PATH = [[-1800, 0], [-180, 0.15], [-60, 0.24], [-10, 0.285], [0, 0.3]];
 function sunLift(seconds) {
   const next = SUN_PATH.findIndex(([when]) => when > seconds);
   if (next === 0) return 0;
@@ -811,7 +811,7 @@ function drawSunrise(elapsed, now) {
   const progress = sunriseProgress(time);
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
-  // 해는 일출 전부터 카운트다운을 지나 그 뒤까지 멈추지 않고 올라간다. 일출이 가까울수록 빨라진다.
+  // 해는 일출 전부터 카운트다운 내내 올라가 일출 시각의 높이에 천천히 닿고, 그 뒤에는 머문다.
   const lift = sunLift(dawn / 1000);  // 수면에서 해 중심까지
   const climb = Math.min(1, lift / 0.3);  // 0(아직 안 뜸) ~ 1(다 뜸)
   const sunX = width / 2, sunY = water - u * lift;
