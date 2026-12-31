@@ -900,7 +900,7 @@ function drawSunrise(elapsed, now) {
   if (dawn < 0) {
     const size = Math.max(14, Math.min(20, width / 24));
     writeTop("1월 1일 일출 예정 시간 07:47", 0, size);
-    writeTop(seoulClock.format(time), size * 1.7, size * 2);
+    writeTop(`현재 시각 ${seoulClock.format(time)}`, size * 1.7, size * 2);
   }
 }
 
