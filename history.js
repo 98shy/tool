@@ -14,6 +14,7 @@ const ui = {
   empty: document.querySelector("#historyEmpty"),
   emptyTitle: document.querySelector("#historyEmptyTitle"),
   emptyGuide: document.querySelector("#historyEmptyGuide"),
+  year: document.querySelector("#historyYear"),
   month: document.querySelector("#historyMonth"),
   listTotals: document.querySelector("#historyListTotals"),
   resultChart: document.querySelector("#historyResultChart"),
@@ -185,7 +186,7 @@ function updateChampionStatsPreview() {
 
 ui.championStatsSearch.addEventListener("input", () => {
   championStatsRows = CHAMPION_STATS_ROW_STEP;
-  renderChampionStats(sharedRecords ?? []);
+  renderChampionStats(yearRecords());
 });
 
 ui.championStatsToggle.addEventListener("click", () => {
@@ -322,7 +323,7 @@ ui.balanceMore.addEventListener("click", () => {
   const collapse = ui.balanceMore.dataset.action === "collapse";
   const nextGroupIndex = balanceListLimit;
   balanceListLimit = collapse ? BALANCE_PAGE_SIZE : balanceListLimit + BALANCE_PAGE_SIZE;
-  renderBalanceSummary(sharedRecords ?? []);
+  renderBalanceSummary(yearRecords());
   if (!collapse) ui.balanceSummary.children[nextGroupIndex]?.querySelector(".history-summary__balance").focus();
 });
 
@@ -355,18 +356,32 @@ function recordMonth(record) {
 function renderMonthOptions(records) {
   const selected = ui.month.value;
   const months = new Set(records.map(recordMonth));
-  if (selected) months.add(selected);
+  if (selected && selected.startsWith(ui.year.value)) months.add(selected);
   const options = [...months].sort().reverse().map((month) => {
     const [year, number] = month.split("-");
     return new Option(`${year}년 ${Number(number)}월`, month);
   });
   ui.month.replaceChildren(new Option("전체 기간", ""), ...options);
-  ui.month.value = selected;
+  ui.month.value = months.has(selected) ? selected : "";
   ui.month.disabled = !months.size;
 }
 
+// 연도를 고르면 화면의 모든 통계와 목록이 그 해의 기록만 쓴다.
+function yearRecords() {
+  return (sharedRecords ?? []).filter((record) => selectedDate(record).startsWith(ui.year.value));
+}
+
+function renderYearOptions() {
+  const selected = ui.year.value;
+  const years = new Set((sharedRecords ?? []).map(selectedDate).map((date) => date.slice(0, 4)));
+  years.add(String(new Date().getFullYear()));
+  ui.year.replaceChildren(new Option("전체 연도", ""), ...[...years].sort().reverse().map((value) => new Option(`${value}년`, value)));
+  ui.year.value = selected;
+}
+
 function renderHistory() {
-  const records = sharedRecords ?? [];
+  renderYearOptions();
+  const records = yearRecords();
   renderMonthOptions(records);
   renderHistoryList(records);
   if (sharedRecords) renderBalanceSummary(records);
@@ -506,15 +521,16 @@ function renderHistoryList(records) {
   ui.list.replaceChildren(fragment);
   ui.listMore.hidden = visibleRecords.length <= historyListLimit;
   ui.empty.hidden = sharedRecords === null || visibleRecords.length !== 0;
-  ui.emptyTitle.textContent = month ? "이 달에 저장된 랜드 전적이 없습니다." : "아직 저장된 랜드 전적이 없습니다.";
-  ui.emptyGuide.hidden = !!month;
+  ui.emptyTitle.textContent = month ? "이 달에 저장된 랜드 전적이 없습니다."
+    : ui.year.value ? "선택한 연도에 저장된 랜드 전적이 없습니다." : "아직 저장된 랜드 전적이 없습니다.";
+  ui.emptyGuide.hidden = !!(month || ui.year.value);
   renderLatestSavedAt(visibleRecords);
 }
 
 ui.listMore.addEventListener("click", () => {
   const nextRowIndex = historyListLimit;
   historyListLimit += HISTORY_PAGE_SIZE;
-  renderHistoryList(sharedRecords ?? []);
+  renderHistoryList(yearRecords());
   const nextRow = ui.list.children[nextRowIndex];
   if (nextRow) {
     nextRow.tabIndex = -1;
@@ -522,9 +538,17 @@ ui.listMore.addEventListener("click", () => {
   }
 });
 
+ui.year.addEventListener("change", () => {
+  ui.month.value = "";
+  historyListLimit = HISTORY_PAGE_SIZE;
+  balanceListLimit = BALANCE_PAGE_SIZE;
+  championStatsRows = CHAMPION_STATS_ROW_STEP;
+  renderHistory();
+});
+
 ui.month.addEventListener("change", () => {
   historyListLimit = HISTORY_PAGE_SIZE;
-  const records = sharedRecords ?? [];
+  const records = yearRecords();
   renderMonthOptions(records);
   renderHistoryList(records);
 });
@@ -761,6 +785,7 @@ async function saveManaged(payload) {
     if (!response) return;
     sharedRecords = await response.json();
     ui.loadStatus.hidden = true;
+    if (payload.action === "add") ui.year.value = "";  // 방금 추가한 기록이 보이게 한다.
     renderHistory();
     closeManage();
   } catch {

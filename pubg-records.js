@@ -23,6 +23,7 @@ const editor = byId("pubgEditor");
 const fields = editor.elements;
 const status = byId("pubgDialogStatus");
 const loadStatus = byId("pubgLoadStatus");
+const year = byId("pubgYear");
 const month = byId("pubgMonth");
 const typeFilter = byId("pubgTypeFilter");
 const ownTeam = byId("pubgOwnTeam");
@@ -90,13 +91,26 @@ function displayDate(value, { weekday = true } = {}) {
   return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${weekday ? ` (${WEEKDAYS[date.getUTCDay()]})` : ""}`;
 }
 
+// 연도를 고르면 화면의 모든 통계와 목록이 그 해의 기록만 쓴다.
+function yearRecords() {
+  return (records ?? []).filter(({ date }) => date.startsWith(year.value));
+}
+
+function renderYearOptions() {
+  const selected = year.value;
+  const years = new Set((records ?? []).map(({ date }) => date).map((date) => date.slice(0, 4)));
+  years.add(String(new Date().getFullYear()));
+  year.replaceChildren(new Option("전체 연도", ""), ...[...years].sort().reverse().map((value) => new Option(`${value}년`, value)));
+  year.value = selected;
+}
+
 function filteredRecords() {
-  return (records ?? []).filter(({ date }) => !month.value || date.slice(0, 7) === month.value);
+  return yearRecords().filter(({ date }) => !month.value || date.slice(0, 7) === month.value);
 }
 
 function render() {
   const selectedMonth = month.value;
-  const months = [...new Set((records ?? []).map(({ date }) => date.slice(0, 7)))].sort().reverse();
+  const months = [...new Set(yearRecords().map(({ date }) => date.slice(0, 7)))].sort().reverse();
   month.replaceChildren(new Option("전체 기간", ""), ...months.map((value) => new Option(monthLabel(value), value)));
   month.value = months.includes(selectedMonth) ? selectedMonth : "";
   month.disabled = !months.length;
@@ -104,7 +118,7 @@ function render() {
   const visible = typeFilter.value ? filtered.filter(({ type }) => type === typeFilter.value) : filtered;
   list.replaceChildren(...visible.slice(0, listLimit).map(recordRow));
   byId("pubgListEmpty").hidden = records === null || visible.length > 0;
-  byId("pubgListEmpty").textContent = month.value || typeFilter.value
+  byId("pubgListEmpty").textContent = year.value || month.value || typeFilter.value
     ? "선택한 조건의 킬내기 전적이 없습니다."
     : "저장된 배틀그라운드 전적이 없습니다.";
   listMore.hidden = visible.length <= listLimit;
@@ -561,8 +575,10 @@ document.addEventListener("keydown", (event) => {
 });
 
 function renderSharedRecords() {
-  renderBalances(records);
-  const insightRecords = records.filter(({ type }) => type !== "bingo");
+  renderYearOptions();
+  const scoped = yearRecords();
+  renderBalances(scoped);
+  const insightRecords = scoped.filter(({ type }) => type !== "bingo");
   renderChemistry(insightRecords);
   renderLosingStreak(insightRecords);
   renderAllTeammates(insightRecords);
@@ -858,6 +874,7 @@ async function saveChange(record) {
   ++requestVersion;
   records = data;
   if (action === "add") {
+    year.value = "";
     month.value = "";
     typeFilter.value = "";
     listLimit = PAGE_SIZE;
@@ -871,6 +888,12 @@ async function saveChange(record) {
 dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
 dialog.addEventListener("close", () => { credential = ""; });
 dialog.querySelectorAll("[data-close-pubg]").forEach((button) => button.addEventListener("click", () => dialog.close()));
+year.addEventListener("change", () => {
+  month.value = "";
+  listLimit = PAGE_SIZE;
+  balanceLimit = BALANCE_SIZE;
+  if (records) renderSharedRecords();
+});
 month.addEventListener("change", () => {
   listLimit = PAGE_SIZE;
   render();
@@ -894,7 +917,7 @@ balanceMore.addEventListener("click", () => {
   const collapse = balanceMore.dataset.action === "collapse";
   const nextGroupIndex = balanceLimit;
   balanceLimit = collapse ? BALANCE_SIZE : balanceLimit + BALANCE_SIZE;
-  renderBalances(records ?? []);
+  renderBalances(yearRecords());
   if (!collapse) byId("pubgBalances").children[nextGroupIndex]?.querySelector("summary").focus();
 });
 document.addEventListener("click", (event) => {
