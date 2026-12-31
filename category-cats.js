@@ -4,6 +4,7 @@ const landToolbar = document.querySelector("[data-cat-toolbar]");
 const recordPlatform = document.querySelector("[data-cat-record]");
 const recordReturn = !landTitle && recordPlatform?.parentElement.querySelector(".main-return :is(a, button)");
 const roamingPlatform = landToolbar ?? recordPlatform;
+const yearTabs = document.querySelector(".history-year");  // 전적 페이지: 고양이는 이 탭과 첫 버튼 사이에서만 논다.
 const isMixerRoute = recordPlatform?.hasAttribute("data-cat-mixer");
 const platforms = landTitle
   ? [landTitle, landToolbar, recordPlatform]
@@ -274,12 +275,14 @@ function updateRoute() {
     const rightEdge = platform === recordPlatform && recordReturn
       ? Math.min(rect.right, recordReturn.getBoundingClientRect().left - 14)
       : rect.right;
-    const availableWidth = rightEdge - rect.left;
+    const tabs = platform === recordPlatform ? yearTabs?.getBoundingClientRect() : null;
+    const leftEdge = tabs?.width ? Math.min(rightEdge, tabs.right + 8) : rect.left;
+    const availableWidth = rightEdge - leftEdge;
     const padding = isMixerRoute ? 16 + Math.max(0, (availableWidth - 600) / 2) : 7;
     const inset = Math.min(availableWidth / 2, catWidth / 2 + padding);
     const rim = rect.top - origin.top;
     const y = isMixerRoute ? Math.max(catBaseline, rim - 3) : rim;
-    return [{ platform, left: rect.left - origin.left + inset, right: rightEdge - origin.left - inset, y }];
+    return [{ platform, left: leftEdge - origin.left + inset, right: rightEdge - origin.left - inset, y }];
   }).sort((a, b) => a.y - b.y || a.left - b.left);
 
   if (nextRoute.length === route.length && nextRoute.every((stop, index) => {
@@ -363,6 +366,7 @@ prepareSprites();
 const layoutObserver = new ResizeObserver(updateRoute);
 for (const platform of platforms) layoutObserver.observe(platform);
 if (recordReturn) layoutObserver.observe(recordReturn);
+if (yearTabs) layoutObserver.observe(yearTabs);
 if (isMixerRoute) layoutObserver.observe(recordPlatform.parentElement);
 layoutObserver.observe(layer.parentElement);
 window.addEventListener("resize", updateRoute);
