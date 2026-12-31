@@ -2,7 +2,7 @@
  {
   "month": "2027-01",
   "name": "2027 멸망전 시즌1",
-  "team": "수힛 팀",
+  "team": "TEAM 토시",
   "leader": false,
   "members": [
    "토시",
@@ -19,7 +19,7 @@
   "month": "2026-01",
   "name": "2026 Winter Survival",
   "team": "TEAM 수힛",
-  "leader": false,
+  "leader": true,
   "members": [
    "하울",
    "유지",
@@ -52,7 +52,7 @@
   ],
   "result": {
    "rank": 7,
-   "teams": 8,
+   "teams": 16,
    "summary": "총점 31",
    "detail": "일차별 15 · 5 · 0 · 11 / 97킬"
   }
@@ -118,7 +118,12 @@
    "태양권",
    "DG98"
   ],
-  "status": "종합 순위 확인 안 됨"
+  "result": {
+   "rank": 1,
+   "teams": 16,
+   "summary": "총점 61",
+   "detail": "라운드 순위표 합산 · 2위 48점"
+  }
  },
  {
   "month": "2020-10",
