@@ -4,7 +4,7 @@
   const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
   const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", sudden: "서든어택", hitcha: "힛차", off: "휴방", outdoor: "야외방송", collab: "합동방송" };
   const NAMED = ["pubg", "lol", "game", "minecraft", "sudden"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
-  const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고" };
+  const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고 킬내기" };
   const CELL_LIMIT = 3;
   const byId = (id) => document.getElementById(id);
   const make = (tag, className, text) => {
