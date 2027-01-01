@@ -1,7 +1,7 @@
 [
  {
   "month": "2027-01",
-  "name": "2027 멸망전 시즌1",
+  "name": "2027 배틀그라운드 멸망전 시즌1",
   "team": "TEAM 토시",
   "leader": false,
   "members": [
@@ -23,7 +23,7 @@
  },
  {
   "month": "2026-01",
-  "name": "2026 Winter Survival",
+  "name": "2026 배틀그라운드 멸망전 Winter Survival",
   "team": "TEAM 수힛",
   "leader": true,
   "members": [
@@ -44,7 +44,7 @@
  },
  {
   "month": "2025-07",
-  "name": "2025 멸망전 시즌2",
+  "name": "2025 배틀그라운드 멸망전 시즌2",
   "team": "TEAM 수힛",
   "leader": true,
   "members": [
@@ -65,7 +65,7 @@
  },
  {
   "month": "2022-08",
-  "name": "2022 BJ멸망전 시즌1",
+  "name": "2022 배틀그라운드 BJ멸망전 시즌1",
   "team": "수수한민박",
   "leader": false,
   "members": [
@@ -82,7 +82,7 @@
  },
  {
   "month": "2021-10",
-  "name": "2021 올스타전",
+  "name": "2021 성남 e스포츠 페스티벌 - 배틀그라운드 BJ멸망전 올스타전",
   "team": "피알수없에오",
   "leader": false,
   "members": [
@@ -99,7 +99,7 @@
  },
  {
   "month": "2021-06",
-  "name": "2021 시즌1",
+  "name": "2021 PUBG 배틀그라운드 BJ멸망전 시즌1",
   "team": "뮤지성거인",
   "leader": false,
   "members": [
@@ -116,7 +116,7 @@
  },
  {
   "month": "2020-12",
-  "name": "2020 올스타전",
+  "name": "2020 배틀그라운드 BJ멸망전 올스타전",
   "team": "BTS98",
   "leader": false,
   "members": [
@@ -133,7 +133,7 @@
  },
  {
   "month": "2020-10",
-  "name": "2020 시즌2",
+  "name": "2020 PUBG 배틀그라운드 BJ멸망전 시즌2",
   "team": "씹선비들",
   "leader": false,
   "members": [
@@ -150,7 +150,7 @@
  },
  {
   "month": "2020-05",
-  "name": "2020 시즌1",
+  "name": "2020 배틀그라운드 BJ멸망전 시즌1",
   "team": "제수씨의 뚝씸",
   "leader": false,
   "members": [
@@ -167,7 +167,7 @@
  },
  {
   "month": "2019-12",
-  "name": "2019 시즌3",
+  "name": "2019 KT 배틀그라운드 BJ멸망전 시즌3",
   "team": "오더해 시뵹새야",
   "leader": true,
   "members": [
@@ -179,7 +179,7 @@
  },
  {
   "month": "2019-11",
-  "name": "2019 미라마 데스 레이스",
+  "name": "2019 A LA MUERTE VAMOS - 미라마 데스 레이스",
   "team": "TEAM 전하",
   "leader": false,
   "members": [
@@ -191,7 +191,7 @@
  },
  {
   "month": "2019-08",
-  "name": "2019 시즌2",
+  "name": "2019 배틀그라운드 BJ멸망전 시즌2",
   "team": "양세bye",
   "leader": false,
   "members": [
@@ -208,7 +208,7 @@
  },
  {
   "month": "2019-05",
-  "name": "2019 올스타전",
+  "name": "2019 배틀그라운드 BJ올스타전",
   "team": "상금받고뒷풀이",
   "leader": false,
   "members": [
@@ -225,7 +225,7 @@
  },
  {
   "month": "2019-05",
-  "name": "2019 한일 BJ멸망전",
+  "name": "2019 배틀그라운드 한일 BJ멸망전",
   "team": "로켓단",
   "leader": false,
   "members": [
@@ -242,7 +242,7 @@
  },
  {
   "month": "2019-04",
-  "name": "2019 시즌1",
+  "name": "2019 배틀그라운드 BJ멸망전 시즌1",
   "team": "로켓단",
   "leader": false,
   "members": [
