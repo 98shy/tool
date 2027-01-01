@@ -791,7 +791,7 @@ function paintSun() {
 }
 
 function drawSunrise(elapsed, now) {
-  const time = Date.now() + sunOffset, since = time - MIDNIGHT, dawn = time - SUNRISE_AT;
+  const time = sunTime(), since = time - MIDNIGHT, dawn = time - SUNRISE_AT;
   setSunMusic(sunTrack(time));
   // 0시 앞뒤로는 불꽃놀이가 화면을 맡고, 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
   const edge = Math.abs(since - MIDNIGHT_SHOW);
@@ -906,7 +906,7 @@ function drawSunrise(elapsed, now) {
     const left = width / 2 - context.measureText(now).width / 2;  // 방금 쓴 시각의 글꼴로 잰다.
     context.shadowColor = "rgba(0,0,0,.8)";
     context.shadowBlur = 8;
-    write(sunOffset ? "그날 시각" : "현재 시각", left - label * 0.7, height * 0.16 + size * 1.7 + (size * 2 - label) * 0.8, "#fff", label, "right");
+    write(sunOffset || sunLapse ? "그날 시각" : "현재 시각", left - label * 0.7, height * 0.16 + size * 1.7 + (size * 2 - label) * 0.8, "#fff", label, "right");
     context.shadowBlur = 0;
   }
 }
@@ -968,9 +968,25 @@ function start() {
 const REPLAY_AFTER = 10 * 60_000, REPLAY_LEAD = 20_000;
 let sunOffset = 0;
 
+// 빨리 감기: 일출 30분 전부터 카운트다운 직전까지를 LAPSE 동안 보여준다. 해가 같은 속도로 오르도록 높이에서 시각을 거꾸로 구한다.
+const LAPSE = 20_000;
+let sunLapse = 0;  // 빨리 감기를 시작한 순간
+
+function sunTime() {
+  if (!sunLapse) return Date.now() + sunOffset;
+  const passed = Date.now() - sunLapse;
+  if (passed >= LAPSE) return SUNRISE_AT - COUNTDOWN + passed - LAPSE;
+  const countdownFrom = -COUNTDOWN / 1000;
+  const lift = sunLift(countdownFrom) * passed / LAPSE;
+  const next = SUN_PATH.findIndex(([, height]) => height > lift);
+  const [a, low] = SUN_PATH[next - 1], [b, high] = SUN_PATH[next];
+  return SUNRISE_AT + (a + (b - a) * (lift - low) / (high - low)) * 1000;
+}
+
 // from을 주면 그 순간의 20초 전부터 다시 보여준다.
-function startSunrise(from) {
+function startSunrise(from, lapse = false) {
   const now = Date.now();
+  sunLapse = lapse ? now : 0;
   sunOffset = from ? from - REPLAY_LEAD - now
     : now < SUNRISE_AT + REPLAY_AFTER ? 0 : SUNRISE_AT - REPLAY_LEAD - now;
   open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
@@ -1005,7 +1021,7 @@ if (countdownAt) {
   button.textContent = "▶ 카운트다운 시작";
   button.addEventListener("click", () => {
     gate.close();
-    startSunrise(countdownAt);
+    startSunrise(countdownAt, countdownAt === SUNRISE_AT);  // 일출은 해가 오르는 과정을 빨리 감아 보여준다.
   });
   gate.append(button);
   document.body.append(gate);
