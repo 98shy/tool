@@ -127,6 +127,12 @@ function normalizeSchedule(value) {
   }
   // 힛차는 분류가 아니라 체크 표시다. 예전 화면이 분류로 보내면 표시로 바꿔 받는다.
   if (category === "hitcha") return { date, category: "pubg", title: "", hitcha: true };
+  // 휴방은 시작일(date)부터 종료일(until)까지의 기간이다.
+  if (value.off === true) {
+    const { until } = value;
+    return isRecordDate(until) && until >= date && Date.parse(until) - Date.parse(date) <= 92 * 86_400_000
+      ? { date, category: "pubg", title: "", off: true, until } : null;
+  }
   const mark = value.hitcha === true ? { hitcha: true } : {};
   if (FIXED_CATEGORIES.includes(category)) return { date, category, title: "", ...mark };
   if (!NAMED_CATEGORIES.includes(category) || typeof title !== "string" || title.trim().length > 40 ||
@@ -156,6 +162,13 @@ async function validToken(password, token) {
   return Number.isSafeInteger(expires) && expires > Date.now() && sameText(token, await scheduleToken(password, expires));
 }
 
+// 2026년 방송국 공지(https://www.sooplive.com/station/suhee0051)에서 확인한 힛차. 일정표에 한 번만 넣는다.
+// "오늘까지 힛차"의 전날처럼 공지에 날짜가 따로 없는 날은 다시보기가 없는 것까지 확인했다.
+// 넣은 뒤에는 보통 일정과 같아서 고치거나 지울 수 있고, 지워도 다시 생기지 않는다.
+const NOTICE_HITCHA = "hitcha-2026-notices";
+const NOTICE_HITCHA_DAYS = ("01-05 01-08 01-18 01-26 02-08 04-06 04-13 04-19 04-20 04-26 05-10 05-20 05-21 05-24 06-13 06-18 06-19 06-27 07-06 07-07 " +
+  "07-24 07-30 08-14 08-16 08-24 08-25 09-18 10-04 10-09 10-18 11-04 11-12 11-13 11-22 11-23 11-29 12-04 12-15 12-20 12-21").split(" ").map((day) => `2026-${day}`);
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -177,7 +190,7 @@ export default {
 
     if (publicRead) {
       const database = env.LAND_RECORDS.get(env.LAND_RECORDS.idFromName(databaseName));
-      const reply = await database.fetch("https://records.internal/records");
+      const reply = await database.fetch(`https://records.internal/records${schedule ? "?schedule" : ""}`);
       return new Response(reply.body, { status: reply.status, headers: { ...headers, "Content-Type": "application/json" } });
     }
     if (origin !== env.SITE_ORIGIN) return empty(403);
@@ -231,7 +244,20 @@ export class LandRecords {
     this.sql.exec("CREATE TABLE IF NOT EXISTS land_records (id TEXT PRIMARY KEY, date TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, data TEXT NOT NULL)");
   }
 
+  addNoticeHitcha() {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS applied (name TEXT PRIMARY KEY)");
+    this.storage.transactionSync(() => {
+      if (!this.sql.exec("INSERT OR IGNORE INTO applied (name) VALUES (?)", NOTICE_HITCHA).rowsWritten) return;
+      for (const date of NOTICE_HITCHA_DAYS) {
+        const time = Date.parse(date);
+        this.sql.exec("INSERT OR IGNORE INTO land_records (id, date, created_at, updated_at, data) VALUES (?, ?, ?, ?, ?)",
+          `hitcha-${date}`, date, time, time, JSON.stringify({ date, category: "pubg", title: "", hitcha: true }));
+      }
+    });
+  }
+
   async fetch(request) {
+    if (new URL(request.url).search === "?schedule") this.addNoticeHitcha();
     if (request.method === "POST") {
       const { action, id, updatedAt, record, records } = await request.json();
       const now = Date.now();

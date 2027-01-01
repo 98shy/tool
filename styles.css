@@ -856,9 +856,11 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   border-radius: 2px;
   font: 700 16px/1 "Noto Sans KR", sans-serif;
 }
-.history-summary__result--win { color: #fff; background: #13805f; }
-.history-summary__result--draw { color: #fff; background: #a87408; }
-.history-summary__result--loss { color: #fff; background: #c0392b; }
+/* 승패: 색 테두리의 동그란 표시 */
+.history-summary__detail .history-summary__result { justify-self: center; width: 28px; height: 28px; min-height: 0; border: 2px solid currentColor; border-radius: 50%; font-size: 13px; font-weight: 900; }
+.history-summary__result--win { color: #13805f; background: #dcf2e9; }
+.history-summary__result--draw { color: #98690a; background: #f8edd0; }
+.history-summary__result--loss { color: #c0392b; background: #fbe4e1; }
 .history-summary__empty { margin: 0; padding: 15px 10px; color: var(--muted); font-size: 11px; text-align: center; }
 .history-card { padding: 20px; background: rgba(255, 253, 248, .96); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .history-champion-stats { margin: 16px 0; }

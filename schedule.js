@@ -2,7 +2,7 @@
 // 전적은 복사해 두지 않고 열 때마다 읽으므로, 전적을 고치거나 지우면 달력도 따라간다.
 (() => {
   const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
-  const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", sudden: "서든어택", hitcha: "힛차", outdoor: "야외방송", collab: "합동방송" };
+  const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", sudden: "서든어택", hitcha: "힛차", off: "휴방", outdoor: "야외방송", collab: "합동방송" };
   const NAMED = ["pubg", "lol", "game", "minecraft", "sudden"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
   const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고" };
   const CELL_LIMIT = 3;
@@ -25,9 +25,11 @@
 
   // 그날의 순서는 category "order"인 항목에 일정 열쇠 목록으로 저장한다.
   const orderOf = (date) => schedules.find((entry) => entry.category === "order" && entry.date === date);
+  // 휴방은 시작일(date)부터 종료일(until)까지 모든 날에 보인다.
+  const covers = (entry, date) => entry.date === date || (entry.off === true && entry.date < date && date <= entry.until);
   function entriesOn(date) {
     const entries = [
-      ...schedules.filter((entry) => entry.date === date && entry.category !== "order")
+      ...schedules.filter((entry) => entry.category !== "order" && covers(entry, date))
         .sort((a, b) => a.createdAt - b.createdAt)
         .map(describeSchedule),
       ...records.filter((entry) => entry.date === date),
@@ -48,16 +50,17 @@
 
   // 힛차는 분류와 따로 체크한다. 일정명 없이 체크만 하면 힛차 일정이고, 나머지는 힛차 표시가 덧붙는다.
   function describeSchedule(entry) {
+    if (entry.off === true) return { ...entry, key: entry.id, hitcha: false, style: "off", name: CATEGORIES.off };
     const hitcha = entry.hitcha === true || entry.category === "hitcha";
     const style = entry.category === "hitcha" || (hitcha && !entry.title && NAMED.includes(entry.category)) ? "hitcha" : entry.category;
     return { ...entry, key: entry.id, hitcha, style, name: entry.title || CATEGORIES[style] };
   }
 
   // 아직 오지 않은 날의 일정은 "예정", 당일부터는 순서대로 1부·2부다.
-  // 힛차는 방송 순서가 아니라서 어느 쪽도 붙이지 않고 세지도 않는다.
+  // 힛차와 휴방은 방송 순서가 아니라서 어느 쪽도 붙이지 않고 세지도 않는다.
   function partsOf(entries) {
     let part = 0;
-    return entries.map(({ style, date }) => (style === "hitcha" ? "" : date > today ? "예정" : `${(part += 1)}부`));
+    return entries.map(({ style, date }) => (style === "hitcha" || style === "off" ? "" : date > today ? "예정" : `${(part += 1)}부`));
   }
 
   // 같은 날 같은 종류의 전적은 한 일정으로 묶는다.
@@ -164,8 +167,8 @@
       const chips = [...cell.querySelectorAll(".calendar-chip")];
       const more = cell.querySelector(".calendar-more");
       let shown = narrow.matches ? Math.min(chips.length, CELL_LIMIT) : chips.length;
-      // 접을 때는 힛차를 남기고 다른 일정부터 접는다.
-      const kept = [...chips].sort((a, b) => b.classList.contains("is-hitcha") - a.classList.contains("is-hitcha"));
+      // 접을 때는 힛차·휴방을 남기고 다른 일정부터 접는다.
+      const kept = [...chips].sort((a, b) => b.matches(".is-hitcha, .is-off") - a.matches(".is-hitcha, .is-off"));
       const apply = () => {
         kept.forEach((chip, index) => { chip.hidden = index >= shown; });
         more.hidden = shown === chips.length;
@@ -178,6 +181,8 @@
       }
     }
   }
+
+  const shortDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`;
 
   function renderDay() {
     const [, month, day] = selected.split("-").map(Number);
@@ -193,7 +198,7 @@
     const monthCount = schedules.filter((entry) => entry.date.startsWith(shownMonth) && entry.category !== "order" &&
       (entry.hitcha === true || entry.category === "hitcha")).length;
     byId("scheduleHitchaCount").replaceChildren(
-      make("span", "calendar-chip is-hitcha", `${Number(shownMonth.slice(5))}월 힛차`), make("strong", "", `${monthCount}개`));
+      make("span", "calendar-chip is-hitcha", CATEGORIES.hitcha), make("strong", "", `${monthCount}개`));
     const button = (label, name, onClick) => {
       const node = make("button", "mixer-button mixer-button--secondary", label);
       node.type = "button";
@@ -226,6 +231,7 @@
         item.classList.add("is-sortable");
       }
       item.append(head);
+      if (entry.off && entry.until > entry.date) item.append(make("span", "day-entry__range", `${shortDay(entry.date)} – ${shortDay(entry.until)}`));
       // 분류 이름이 곧 일정명이면 한 번만 쓴다.
       if (entry.name !== CATEGORIES[entry.style]) item.append(make("strong", "day-entry__name", entry.name));
 
@@ -235,7 +241,7 @@
         const count = (result) => games.filter((game) => game.result === result).length;
         const list = make("ul", "game-list");
         list.append(...games.map(({ result, text, balance }) => {
-          const row = make("li", "game-row");
+          const row = make("li", `game-row is-${result}`);
           const body = make("div", "game-body");
           body.append(make("span", "game-text", text));
           if (balance.length) {
@@ -255,7 +261,7 @@
         // 지우기 전 확인은 그 일정 카드 안에서 받는다.
         const remove = button("삭제", `${entry.name} 삭제 확인`, () => void save());
         remove.classList.add("is-danger");
-        actions.append(make("span", "day-entry__confirm", "이 일정을 삭제할까요?"),
+        actions.append(make("span", "day-entry__confirm", entry.off && entry.until > entry.date ? "휴방 기간 전체를 삭제할까요?" : "이 일정을 삭제할까요?"),
           button("취소", "삭제 취소", () => { closePanel(); renderDay(); }), remove);
         item.classList.add("is-confirming");
       } else {
@@ -285,22 +291,29 @@
   const passwordInput = passwordForm.elements.password;
   const editor = byId("scheduleEditorForm");
   const status = byId("schedulePanelStatus");
-  const { date: dateInput, category: categoryInput, title: titleInput, hitcha: hitchaInput } = editor.elements;
+  const { date: dateInput, category: categoryInput, title: titleInput, hitcha: hitchaInput, off: offInput, until: untilInput } = editor.elements;
   let operation;
   let confirming = "";  // 삭제를 확인받고 있는 일정
   let busy = false;
 
-  function toggleTitle() {
-    const named = NAMED.includes(categoryInput.value) && !hitchaInput.checked;
+  function toggleFields() {
+    const off = offInput.checked;
+    const named = !off && !hitchaInput.checked && NAMED.includes(categoryInput.value);
     byId("scheduleTitleField").hidden = !named;
     titleInput.disabled = !named;  // 숨긴 칸이 저장을 막지 않게 한다.
+    byId("scheduleCategoryField").hidden = off;
+    byId("scheduleUntilField").hidden = !off;
+    untilInput.disabled = !off;
+    byId("scheduleDateLabel").textContent = off ? "시작일" : "날짜";
+    untilInput.min = dateInput.value;
+    if (off && (!untilInput.value || untilInput.value < dateInput.value)) untilInput.value = dateInput.value;
   }
 
   function showPanel(title, form) {
     panel.hidden = false;
     byId("schedulePanelTitle").textContent = title;
     for (const node of [passwordForm, editor]) node.hidden = node !== form;
-    byId("scheduleHitchaField").hidden = form !== editor;
+    byId("scheduleChecks").hidden = form !== editor;
     status.textContent = "";
     panel.scrollIntoView({ block: "nearest" });
   }
@@ -340,10 +353,12 @@
     dateInput.value = entry?.date ?? date;
     categoryInput.value = entry && entry.category !== "hitcha" ? entry.category : "pubg";
     hitchaInput.checked = entry?.hitcha ?? false;
+    offInput.checked = entry?.off ?? false;
+    untilInput.value = entry?.until ?? "";
     titleInput.value = entry?.title ?? "";
-    toggleTitle();
+    toggleFields();
     showPanel(action === "add" ? "일정 추가" : "일정 수정", editor);
-    (titleInput.disabled ? categoryInput : titleInput).focus();
+    (offInput.checked ? dateInput : titleInput.disabled ? categoryInput : titleInput).focus();
   }
 
   async function send(path, payload) {
@@ -522,10 +537,14 @@
 
   editor.addEventListener("submit", (event) => {
     event.preventDefault();
-    void save({ date: dateInput.value, category: categoryInput.value, title: titleInput.disabled ? "" : titleInput.value, hitcha: hitchaInput.checked });
+    void save(offInput.checked
+      ? { date: dateInput.value, category: "pubg", title: "", off: true, until: untilInput.value }
+      : { date: dateInput.value, category: categoryInput.value, title: titleInput.disabled ? "" : titleInput.value, hitcha: hitchaInput.checked });
   });
-  categoryInput.addEventListener("change", toggleTitle);
-  hitchaInput.addEventListener("change", toggleTitle);
+  // 휴방과 힛차는 둘 중 하나만 고른다.
+  offInput.addEventListener("change", () => { if (offInput.checked) hitchaInput.checked = false; toggleFields(); });
+  hitchaInput.addEventListener("change", () => { if (hitchaInput.checked) offInput.checked = false; toggleFields(); });
+  for (const field of [categoryInput, dateInput]) field.addEventListener("change", toggleFields);
   for (const button of panel.querySelectorAll("[data-close-schedule]")) button.addEventListener("click", closePanel);
   panel.addEventListener("keydown", (event) => { if (event.key === "Escape") closePanel(); });
   byId("scheduleLock").addEventListener("click", () => {

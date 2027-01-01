@@ -35,6 +35,7 @@
 .calendar-chip.is-pubg { background: linear-gradient(135deg, #3a3a2a, #23241a); color: #ffc94d; border-color: #6b6a45; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M12 2v5M12 17v5M2 12h5M17 12h5'/%3E%3C/svg%3E"); }
 .calendar-chip.is-lol { background: linear-gradient(135deg, #12325c, #07162d); color: #f0d694; border-color: #b8944f; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M20 4l-4 .5-9 9 3 3 9-9zM5 12l7 7M8 16l-4 4'/%3E%3C/svg%3E"); }
 .calendar-chip.is-game { background: linear-gradient(135deg, #7c4ddb, #4a2a9e); color: #fff; border-color: #3d2285; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 6h10a5 5 0 0 1 5 4.5l.8 6a2.7 2.7 0 0 1-4.8 2L15.8 16H8.2L6 18.500a2.7 2.7 0 0 1-4.800-2l.8-6A5 5 0 0 1 7 6zM7 8.500v2H5v2h2v2h2v-2h2v-2H9v-2zM16 8.500a1.400 1.400 0 1 0 .01 0zM18 11.500a1.400 1.400 0 1 0 .01 0z'/%3E%3C/svg%3E"); }
+.calendar-chip.is-off { background: linear-gradient(135deg, #7589b5, #4c5d86); color: #fff; border-color: #3f4f74; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'/%3E%3C/svg%3E"); }
 .calendar-chip.is-hitcha { background: linear-gradient(135deg, #ff7a59, #e0356b); color: #fff; border-color: #c22c5b; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M10 22c.3-5 1-9 3-12M13 10c-2.5-2.500-6.5-2-9 .5M13 10c-1-3.500-4-6-7.500-6M13 10c0-3.5 2.500-6.500 6.500-6.500M13 10c3-1.5 6.500-.5 8 2.500M6 22h10'/%3E%3C/svg%3E"); }
 .calendar-chip.is-minecraft { background: linear-gradient(180deg, #5b9b3c 0 30%, #7d5232 30%); color: #fff; border-color: #56381f; text-shadow: 0 1px 1px #0007; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9'/%3E%3C/svg%3E"); }
 .calendar-chip.is-sudden { background: linear-gradient(135deg, #4a4f57, #23272d); color: #ff9a3d; border-color: #ff8a1f; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='14.500' r='7.500'/%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' d='M14 9.500l2.500-2.500c1-3 3.500-4 5-2'/%3E%3C/svg%3E"); }
@@ -52,11 +53,11 @@
 .day-special.is-birthday { background: linear-gradient(135deg, #ff9ab9, #e85d8c); color: #fff; }
 .day-special.is-anniversary { background: linear-gradient(135deg, #ffd977, #e3ac2f); color: #3b2a05; }
 /* 힛차는 눈에 잘 띄게 조금 크게 */
-.calendar-grid .calendar-chip.is-hitcha { padding-block: 1px; font-size: 13.5px; text-align: center; }
-.calendar-grid .calendar-chip.is-hitcha::before { width: 15px; height: 15px; }
-.day-card .calendar-chip.is-hitcha { padding: 3px 12px; font-size: 15px; }
-.day-card .calendar-chip.is-hitcha::before { width: 17px; height: 17px; vertical-align: -3px; }
-.day-count strong { font-size: 19px; }
+.calendar-grid .calendar-chip:is(.is-hitcha, .is-off) { font-size: 12.5px; text-align: center; }
+.calendar-grid .calendar-chip:is(.is-hitcha, .is-off)::before { width: 13px; height: 13px; }
+.day-card .calendar-chip:is(.is-hitcha, .is-off) { padding: 2px 10px; font-size: 13px; }
+.day-card .calendar-chip:is(.is-hitcha, .is-off)::before { width: 14px; height: 14px; }
+.day-count strong { font-size: 16px; }
 /* 예정 일정은 이름 오른쪽에 세부 일정과 같은 "예정" 표시를 붙인다. */
 .calendar-grid .calendar-chip.is-planned { display: flex; align-items: center; gap: 3px; }
 .calendar-grid .calendar-chip.is-planned::before { flex: 0 0 auto; margin-right: 0; }
@@ -69,9 +70,19 @@
 .day-panel { margin-bottom: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--gold); border-radius: 8px; }
 .day-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .day-panel h3 { margin: 0; font-size: 15px; }
-.day-panel .day-panel__check { display: flex; align-items: center; gap: 6px; font-size: 13.5px; cursor: pointer; }
-.day-panel__check[hidden] { display: none !important; }
-.day-panel .day-panel__check input { width: 17px; height: 17px; min-height: 0; padding: 0; accent-color: #e0356b; }
+/* 휴방·힛차 선택: 누르면 색이 차는 알약 버튼 */
+.day-panel__checks { display: flex; gap: 6px; }
+.day-panel__checks[hidden] { display: none; }
+.day-panel .day-toggle { position: relative; display: block; cursor: pointer; --tone: #56688f; --fill: linear-gradient(135deg, #7589b5, #4c5d86); }
+.day-panel .day-toggle.is-hitcha { --tone: #d0336a; --fill: linear-gradient(135deg, #ff7a59, #e0356b); }
+.day-panel .day-toggle input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.day-toggle span { display: flex; align-items: center; gap: 6px; padding: 5px 13px 5px 9px; border: 1.5px solid #d6cfc0; border-radius: 999px; background: #fff; color: #6d6557; font-size: 13px; font-weight: 800; line-height: 1.4; transition: background .15s, border-color .15s, color .15s; }
+.day-toggle span::before { content: "✓"; display: grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid #c9c2b5; border-radius: 50%; color: transparent; font-size: 10.5px; font-weight: 900; line-height: 1; }
+.day-toggle:hover span { border-color: var(--tone); color: var(--tone); }
+.day-toggle input:checked + span { border-color: transparent; background: var(--fill); color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 18%); }
+.day-toggle input:checked + span::before { border-color: #fff; background: #fff; color: var(--tone); }
+.day-toggle input:focus-visible + span { outline: 2px solid var(--tone); outline-offset: 2px; }
+.day-entry__range { color: #56688f; font-size: 13px; font-weight: 800; }
 .hitcha-mark { position: relative; display: inline-block; vertical-align: -2px; width: 13px; height: 13px; margin-right: 4px; border-radius: 3px; background: linear-gradient(135deg, #ff7a59, #e0356b); box-shadow: 0 0 0 1px #fff9; }
 .hitcha-mark::after { content: ""; position: absolute; inset: 1.5px; background: #fff; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M10 22c.3-5 1-9 3-12M13 10c-2.5-2.500-6.5-2-9 .5M13 10c-1-3.500-4-6-7.500-6M13 10c0-3.5 2.500-6.500 6.500-6.500M13 10c3-1.5 6.500-.5 8 2.500M6 22h10'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M10 22c.3-5 1-9 3-12M13 10c-2.5-2.500-6.5-2-9 .5M13 10c-1-3.500-4-6-7.500-6M13 10c0-3.5 2.500-6.500 6.500-6.500M13 10c3-1.5 6.500-.5 8 2.500M6 22h10'/%3E%3C/svg%3E") center / contain no-repeat; }
 .day-panel form { display: grid; gap: 12px; }
@@ -100,11 +111,11 @@
 @media (prefers-reduced-motion: reduce) { .day-list.is-sorting .day-entry { transition: none; } }
 .day-entry__name { min-width: 0; overflow-wrap: anywhere; }
 .game-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.game-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
-.game-result { flex: 0 0 auto; min-width: 34px; padding: 2px 0; border-radius: 6px; color: #fff; font-size: 14px; font-weight: 900; line-height: 1.5; text-align: center; }
-.game-result.is-win { background: #13805f; }
-.game-result.is-loss { background: #c0392b; }
-.game-result.is-draw { background: #a87408; }
+.game-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid #e6e0d3; border-radius: 10px; background: linear-gradient(90deg, var(--tint), #fffdf8 45%); font-size: 13px; }
+.game-row.is-win { --tone: #13805f; --tint: #dcf2e9; }
+.game-row.is-loss { --tone: #c0392b; --tint: #fbe4e1; }
+.game-row.is-draw { --tone: #98690a; --tint: #f8edd0; }
+.game-result { display: grid; flex: 0 0 auto; place-items: center; width: 26px; height: 26px; border: 2px solid var(--tone); border-radius: 50%; background: #fff; color: var(--tone); font-size: 12.5px; font-weight: 900; line-height: 1; }
 .game-body { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .game-text { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-weight: 700; }
 .game-balance { margin-left: auto; justify-content: flex-end; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; }
@@ -141,7 +152,7 @@
   .calendar-grid .calendar-chip.is-planned { flex-direction: column; gap: 1px; }
   .calendar-grid .calendar-chip.is-planned::before { display: none; }
   .calendar-chip__planned { margin: 0; padding: 0 3px; font-size: 8.5px; }
-  .calendar-grid .calendar-chip.is-hitcha { font-size: 11px; }
+  .calendar-grid .calendar-chip:is(.is-hitcha, .is-off) { font-size: 11px; }
   .calendar-grid .calendar-chip { padding: 2px 1px; border-radius: 4px; font-size: 10px; letter-spacing: -.3px; line-height: 1.25; text-align: center; }
   .calendar-grid .calendar-chip::before { display: none; }
 }

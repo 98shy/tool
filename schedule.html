@@ -6,10 +6,10 @@
     <meta name="description" content="수힛의 일정표" />
     <title>일정표</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=188" />
-    <link rel="stylesheet" href="schedule.css?v=9" />
+    <link rel="stylesheet" href="styles.css?v=189" />
+    <link rel="stylesheet" href="schedule.css?v=10" />
     <script src="records-auth.js?v=1" defer></script>
-    <script src="schedule.js?v=9" defer></script>
+    <script src="schedule.js?v=10" defer></script>
   </head>
   <body class="history-page schedule-page">
     <main class="history-page__shell">
@@ -45,7 +45,10 @@
         <div id="schedulePanel" class="day-panel" hidden>
           <div class="day-panel__head">
             <h3 id="schedulePanelTitle"></h3>
-            <label id="scheduleHitchaField" class="day-panel__check" hidden><input name="hitcha" type="checkbox" form="scheduleEditorForm" />힛차</label>
+            <div id="scheduleChecks" class="day-panel__checks" hidden>
+              <label class="day-toggle is-off"><input name="off" type="checkbox" form="scheduleEditorForm" /><span>휴방</span></label>
+              <label class="day-toggle is-hitcha"><input name="hitcha" type="checkbox" form="scheduleEditorForm" /><span>힛차</span></label>
+            </div>
           </div>
           <form id="schedulePasswordForm">
             <label>관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
@@ -56,8 +59,9 @@
           </form>
           <form id="scheduleEditorForm" hidden>
             <div class="day-panel__fields">
-              <label>날짜<input name="date" type="date" required /></label>
-              <label>카테고리
+              <label><span id="scheduleDateLabel">날짜</span><input name="date" type="date" required /></label>
+              <label id="scheduleUntilField" hidden>종료일<input name="until" type="date" required disabled /></label>
+              <label id="scheduleCategoryField">카테고리
                 <select name="category">
                   <option value="pubg">배틀그라운드</option>
                   <option value="lol">리그오브레전드</option>
