@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="styles.css?v=191" />
     <link rel="stylesheet" href="schedule.css?v=14" />
     <script src="records-auth.js?v=1" defer></script>
-    <script src="schedule.js?v=16" defer></script>
+    <script src="schedule.js?v=17" defer></script>
   </head>
   <body class="history-page schedule-page">
     <main class="history-page__shell">
@@ -53,8 +53,8 @@
           <form id="schedulePasswordForm">
             <label>관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
             <div class="day-panel__actions">
-              <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
               <button type="submit" class="mixer-button mixer-button--primary">확인</button>
+              <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
             </div>
           </form>
           <form id="scheduleEditorForm" hidden>
@@ -75,15 +75,15 @@
             </div>
             <label id="scheduleTitleField">일정명<input name="title" type="text" lang="ko" autocomplete="off" maxlength="40" placeholder="일정명을 입력하세요" required /></label>
             <div class="day-panel__actions">
-              <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
               <button type="submit" class="mixer-button mixer-button--primary">저장</button>
+              <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
             </div>
           </form>
           <form id="scheduleNameForm" hidden>
             <label>일정명<input name="title" type="text" lang="ko" autocomplete="off" maxlength="40" placeholder="비워 두면 랜드" /></label>
             <div class="day-panel__actions">
-              <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
               <button type="submit" class="mixer-button mixer-button--primary">저장</button>
+              <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
             </div>
           </form>
           <p id="schedulePanelStatus" class="day-panel__status" role="status"></p>

@@ -274,7 +274,7 @@
         const remove = button("삭제", `${entry.name} 삭제 확인`, () => void save());
         remove.classList.add("is-danger");
         actions.append(make("span", "day-entry__confirm", entry.off && entry.until > entry.date ? "휴방 기간 전체를 삭제할까요?" : "이 일정을 삭제할까요?"),
-          button("취소", "삭제 취소", () => { closePanel(); renderDay(); }), remove);
+          remove, button("취소", "삭제 취소", () => { closePanel(); renderDay(); }));
         item.classList.add("is-confirming");
       } else {
         actions.append(
@@ -367,7 +367,7 @@
       panel.hidden = true;
       confirming = entry.id;
       renderDay();
-      byId("scheduleDayList").querySelector(".is-confirming .day-entry__actions button")?.focus();
+      byId("scheduleDayList").querySelector(".is-confirming .day-entry__actions button:last-child")?.focus();  // 실수로 지우지 않게 취소에 둔다.
       return;
     }
     dateInput.value = entry?.date ?? date;
