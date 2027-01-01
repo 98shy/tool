@@ -5,6 +5,10 @@
 .archive-shelf button { min-height: 38px; padding: 6px 14px; border: 1px solid; border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap; color: #ffe6b8; }
 .archive-shelf button:hover, .archive-shelf button:focus-visible { filter: brightness(1.15); }
 .archive-shelf button:focus-visible { outline: 2px solid #3262ae; outline-offset: 2px; }
+.suweet-profile__sheet { margin-inline-start: auto; }  /* 채널 링크와 같은 줄의 오른쪽 끝 */
+.sheet-open { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.sheet-open:hover { border-color: var(--gold); }
+.sheet-open:focus-visible { outline: 2px solid #3262ae; outline-offset: 3px; }
 @media (max-width: 700px) {
   .archive-shelf { gap: 6px; }
   .archive-shelf button { padding: 6px 10px; font-size: 12px; }
