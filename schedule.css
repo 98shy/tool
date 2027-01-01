@@ -37,6 +37,7 @@
 .calendar-chip.is-game { background: linear-gradient(135deg, #7c4ddb, #4a2a9e); color: #fff; border-color: #3d2285; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 6h10a5 5 0 0 1 5 4.5l.8 6a2.7 2.7 0 0 1-4.8 2L15.8 16H8.2L6 18.500a2.7 2.7 0 0 1-4.800-2l.8-6A5 5 0 0 1 7 6zM7 8.500v2H5v2h2v2h2v-2h2v-2H9v-2zM16 8.500a1.400 1.400 0 1 0 .01 0zM18 11.500a1.400 1.400 0 1 0 .01 0z'/%3E%3C/svg%3E"); }
 .calendar-chip.is-hitcha { background: linear-gradient(135deg, #ff7a59, #e0356b); color: #fff; border-color: #c22c5b; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M10 22c.3-5 1-9 3-12M13 10c-2.5-2.500-6.5-2-9 .5M13 10c-1-3.500-4-6-7.500-6M13 10c0-3.5 2.500-6.500 6.500-6.500M13 10c3-1.5 6.500-.5 8 2.500M6 22h10'/%3E%3C/svg%3E"); }
 .calendar-chip.is-minecraft { background: linear-gradient(180deg, #5b9b3c 0 30%, #7d5232 30%); color: #fff; border-color: #56381f; text-shadow: 0 1px 1px #0007; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9'/%3E%3C/svg%3E"); }
+.calendar-chip.is-sudden { background: linear-gradient(135deg, #4a4f57, #23272d); color: #ff9a3d; border-color: #ff8a1f; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='14.500' r='7.500'/%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' d='M14 9.500l2.500-2.500c1-3 3.500-4 5-2'/%3E%3C/svg%3E"); }
 .calendar-chip.is-outdoor { background: linear-gradient(135deg, #3f9b55, #1f6b45); color: #fff; border-color: #185637; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M1.500 20L9 7l4.200 7.200L15.500 11l7 9zM18 3a2.800 2.800 0 1 0 .01 0z'/%3E%3C/svg%3E"); }
 .calendar-chip.is-collab { background: linear-gradient(135deg, #17a2a8, #2b6fc2); color: #fff; border-color: #1f5c9c; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8.500 4a3.700 3.700 0 1 0 .01 0zM17 6a3 3 0 1 0 .01 0zM1.500 20c0-4.200 3-7 7-7s7 2.800 7 7zM16.800 20c0-2.600-.8-4.600-2.200-6.100.7-.4 1.500-.6 2.400-.6 3.200 0 5.500 2.400 5.500 5.700v1z'/%3E%3C/svg%3E"); }
 
@@ -72,11 +73,12 @@
 .day-panel__status { margin: 8px 0 0; color: var(--danger); font-size: 13px; font-weight: 700; }
 .day-panel__status:empty { display: none; }
 .day-card.is-busy { opacity: .6; }
-.day-count { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 0 12px; font-size: 14px; }
+.day-count { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 10px 14px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
 .day-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .day-entry { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
 .day-entry__head { display: flex; align-items: center; gap: 8px; }
 .day-entry__part { padding: 2px 9px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; }
+.day-entry__part.is-planned { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); }
 .day-entry__grip { margin-left: auto; min-width: 32px; min-height: 28px; padding: 0; color: var(--muted); background: transparent; border: 0; border-radius: 6px; font: inherit; font-size: 20px; line-height: 1; cursor: grab; touch-action: none; }
 .day-entry__grip:hover { background: #0000000d; }
 .day-entry.is-sortable { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -91,9 +93,9 @@
 .game-result.is-win { color: #175c50; background: #d5f1ea; }
 .game-result.is-loss { color: #8f3630; background: #f9e4e1; }
 .game-result.is-draw { color: #6d5a1d; background: #f6ecc8; }
-.game-body { display: grid; gap: 4px; min-width: 0; }
+.game-body { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .game-text { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-weight: 700; }
-.game-balance { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; }
+.game-balance { margin-left: auto; justify-content: flex-end; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; }
 .game-balance__label { color: var(--muted); font-weight: 700; margin-right: 2px; }
 .game-balance__name { padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; line-height: 1.6; }
 .day-entry__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }

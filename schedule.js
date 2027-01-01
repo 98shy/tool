@@ -2,8 +2,8 @@
 // 전적은 복사해 두지 않고 열 때마다 읽으므로, 전적을 고치거나 지우면 달력도 따라간다.
 (() => {
   const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
-  const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", hitcha: "힛차", outdoor: "야외방송", collab: "합동방송" };
-  const NAMED = ["pubg", "lol", "game", "minecraft"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
+  const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", sudden: "서든어택", hitcha: "힛차", outdoor: "야외방송", collab: "합동방송" };
+  const NAMED = ["pubg", "lol", "game", "minecraft", "sudden"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
   const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고" };
   const CELL_LIMIT = 3;
   const byId = (id) => document.getElementById(id);
@@ -15,7 +15,7 @@
   };
   const seoulDay = (time) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(time);
 
-  const today = seoulDay(Date.now());
+  let today = seoulDay(Date.now());  // 켜 둔 채 날짜가 바뀌면 다시 읽을 때 갱신한다.
   let selected = today;
   let shownMonth = today.slice(0, 7);
   let schedules = [];
@@ -53,10 +53,11 @@
     return { ...entry, key: entry.id, hitcha, style, name: entry.title || CATEGORIES[style] };
   }
 
-  // 힛차는 방송 순서가 아니라서 "부"를 붙이지 않고 세지도 않는다.
+  // 아직 오지 않은 날의 일정은 "예정", 당일부터는 순서대로 1부·2부다.
+  // 힛차는 방송 순서가 아니라서 어느 쪽도 붙이지 않고 세지도 않는다.
   function partsOf(entries) {
     let part = 0;
-    return entries.map(({ style }) => (style === "hitcha" ? "" : `${(part += 1)}부`));
+    return entries.map(({ style, date }) => (style === "hitcha" ? "" : date > today ? "예정" : `${(part += 1)}부`));
   }
 
   // 같은 날 같은 종류의 전적은 한 일정으로 묶는다.
@@ -106,6 +107,7 @@
     const request = ++loading;
     const [own, pubg, land] = await Promise.allSettled([read("schedule/records"), read("pubg/records"), read("records")]);
     if (request !== loading) return;
+    today = seoulDay(Date.now());
     if (own.status === "fulfilled") schedules = own.value;
     records = [
       ...(pubg.status === "fulfilled" ? fromRecords(pubg.value, ({ type }) => ({ type, name: PUBG_NAMES[type], category: "pubg" })) : []),
@@ -198,7 +200,7 @@
       const item = make("li", "day-entry");
       item.dataset.key = entry.key;
       const head = make("div", "day-entry__head");
-      if (parts[index]) head.append(make("span", "day-entry__part", parts[index]));
+      if (parts[index]) head.append(make("span", `day-entry__part${parts[index] === "예정" ? " is-planned" : ""}`, parts[index]));
       head.append(make("span", `calendar-chip is-${entry.style}`, CATEGORIES[entry.style]));
       if (entry.hitcha && entry.style !== "hitcha") head.append(make("span", "calendar-chip is-hitcha", CATEGORIES.hitcha));
       if (entries.length > 1) {
