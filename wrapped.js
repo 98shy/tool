@@ -791,8 +791,8 @@ function paintSun() {
 }
 
 function drawSunrise(elapsed, now) {
-  const time = sunTime(), since = time - MIDNIGHT, dawn = time - SUNRISE_AT;
-  setSunMusic(sunTrack(time));
+  const time = sunCycle ? Date.now() : sunTime(), since = time - MIDNIGHT, dawn = time - SUNRISE_AT;
+  setSunMusic(sunCycle ? "wait" : sunTrack(time));
   // 0시 앞뒤로는 불꽃놀이가 화면을 맡고, 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
   const edge = Math.abs(since - MIDNIGHT_SHOW);
   const shade = () => {
@@ -805,16 +805,17 @@ function drawSunrise(elapsed, now) {
       context.fillRect(0, 0, width, height);
     }
   };
-  if (since >= 0 && since < MIDNIGHT_SHOW) {
+  if (!sunCycle && since >= 0 && since < MIDNIGHT_SHOW) {
     drawMidnight(since, now);
     shade();
     return;
   }
-  const progress = sunriseProgress(time);
+  const day = sunCycle ? daylight(time) : null;
+  const progress = day ? day.progress : sunriseProgress(time);
   const water = waterY(), u = unit();
   const [top, middle, horizon] = dawnColors(progress);
   // 해는 일출 전부터 카운트다운 내내 올라가 일출 시각의 높이에 천천히 닿고, 그 뒤에는 머문다.
-  const lift = sunLift(dawn / 1000);  // 수면에서 해 중심까지
+  const lift = day ? day.lift : sunLift(dawn / 1000);  // 수면에서 해 중심까지
   const climb = Math.min(1, lift / 0.3);  // 0(아직 안 뜸) ~ 1(다 뜸)
   const sunX = width / 2, sunY = water - u * lift;
   const glow = Math.min(1, Math.max(0, (progress - 0.2) / 0.5));
@@ -881,6 +882,10 @@ function drawSunrise(elapsed, now) {
   }
 
   shade();
+  if (sunCycle) {
+    writeClock(time, "현재 시각", 0, Math.max(14, Math.min(20, width / 24)));
+    return;
+  }
   if (since >= -COUNTDOWN && since < 0) {
     drawCountdown(since);
     // 어두워지는 화면 위로 큰 불꽃이 올라간다.
@@ -900,15 +905,19 @@ function drawSunrise(elapsed, now) {
   if (dawn < 0) {
     const size = Math.max(14, Math.min(20, width / 24));
     writeTop("일출 예정 시간 07:47", 0, size);
-    // 시각은 화면 가운데 두고, 작은 이름표를 그 왼쪽에 아랫줄을 맞춰 붙인다.
-    const now = seoulClock.format(time), label = size * 0.8;
-    writeTop(now, size * 1.7, size * 2);
-    const left = width / 2 - context.measureText(now).width / 2;  // 방금 쓴 시각의 글꼴로 잰다.
-    context.shadowColor = "rgba(0,0,0,.8)";
-    context.shadowBlur = 8;
-    write(sunOffset || sunLapse ? "그날 시각" : "현재 시각", left - label * 0.7, height * 0.16 + size * 1.7 + (size * 2 - label) * 0.8, "#fff", label, "right");
-    context.shadowBlur = 0;
+    writeClock(time, sunOffset || sunLapse ? "그날 시각" : "현재 시각", size * 1.7, size);
   }
+}
+
+// 시각은 화면 가운데 두고, 작은 이름표를 그 왼쪽에 아랫줄을 맞춰 붙인다.
+function writeClock(time, name, offset, size) {
+  const now = seoulClock.format(time), label = size * 0.8;
+  writeTop(now, offset, size * 2);
+  const left = width / 2 - context.measureText(now).width / 2;  // 방금 쓴 시각의 글꼴로 잰다.
+  context.shadowColor = "rgba(0,0,0,.8)";
+  context.shadowBlur = 8;
+  write(name, left - label * 0.7, height * 0.16 + offset + (size * 2 - label) * 0.8, "#fff", label, "right");
+  context.shadowBlur = 0;
 }
 
 // ---------- 배경음악 조절 ---------- 소리는 wrapped-audio.js가 낸다.
@@ -964,8 +973,7 @@ function start() {
   unlockAudio();
 }
 
-// 일출이 지난 뒤에 열면 일출 20초 전부터 그날 아침을 다시 보여준다.
-const REPLAY_AFTER = 10 * 60_000, REPLAY_LEAD = 20_000;
+const REPLAY_LEAD = 20_000;
 let sunOffset = 0;
 
 // 빨리 감기: 일출 30분 전부터 카운트다운 직전까지를 LAPSE 동안 보여준다. 해가 같은 속도로 오르도록 높이에서 시각을 거꾸로 구한다.
@@ -983,12 +991,40 @@ function sunTime() {
   return SUNRISE_AT + (a + (b - a) * (lift - low) / (high - low)) * 1000;
 }
 
-// from을 주면 그 순간의 20초 전부터 다시 보여준다.
+// 아카이브의 해돋이: 카운트다운 없이 지금 시각(서울)을 따라 해가 뜨고 진다.
+let sunCycle = false;
+
+// 서울의 그날 일출·일몰(0시부터 센 초). NOAA의 근사식으로 1~2분 안에서 맞는다.
+function seoulSun(time) {
+  const date = new Date(time + 9 * 3600_000);
+  const day = Math.floor((date - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400_000);
+  const g = TAU / 365 * day, latitude = 37.5665 * TAU / 360, longitude = 126.978;
+  const equation = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const tilt = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g)
+    - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const angle = Math.acos(Math.cos(90.833 * TAU / 360) / (Math.cos(latitude) * Math.cos(tilt)) - Math.tan(latitude) * Math.tan(tilt)) * 360 / TAU;
+  const at = (side) => (720 - 4 * (longitude + side * angle) - equation + 540) * 60;
+  return [at(1), at(-1)];
+}
+
+// 해의 높이와 하늘 밝기. 지평선 앞뒤 30분 동안 밝아지거나 어두워지고, 낮에는 해가 조금 더 올라간다.
+function daylight(time) {
+  const [rise, set] = seoulSun(time);
+  const now = (time / 1000 + 9 * 3600) % 86400, edge = DAWN_STARTS / 1000;
+  const above = Math.min(now - rise, set - now);  // 음수면 밤
+  if (above <= 0) return { lift: sunLift(above), progress: RISING * Math.max(0, 1 + above / edge) };
+  return {
+    lift: 0.3 + 0.15 * Math.sin(TAU / 4 * Math.min(1, above / ((set - rise) / 2))),
+    progress: Math.min(1, RISING + (1 - RISING) * above / edge),
+  };
+}
+
+// from을 주면 카운트다운 주소다. 그 순간의 20초 전부터(lapse면 빨리 감아서) 다시 보여준다.
 function startSunrise(from, lapse = false) {
   const now = Date.now();
   sunLapse = lapse ? now : 0;
-  sunOffset = from ? from - REPLAY_LEAD - now
-    : now < SUNRISE_AT + REPLAY_AFTER ? 0 : SUNRISE_AT - REPLAY_LEAD - now;
+  sunCycle = !from;
+  sunOffset = from ? from - REPLAY_LEAD - now : 0;
   open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
   unlockAudio();  // 누른 순간에 깨워 두어야 0시와 일출 때 음악이 나온다.
 }
