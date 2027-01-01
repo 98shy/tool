@@ -1,6 +1,7 @@
 const API = "https://tool-land-records.lol-champion-tracker.workers.dev/pubg";
-const TYPES = { factory: "공장", funding: "펀딩", land: "랜드", bingo: "미션빙고" };
-const isPlacementType = (type, landFormat) => type === "factory" || (type === "land" && landFormat !== "funding");
+const TYPES = { factory: "공장", funding: "펀딩", land: "랜드", bingo: "빙고" };
+const isPlacementType = (type, landFormat, fundingFormat) =>
+  type === "factory" || (type === "land" && landFormat !== "funding") || (type === "funding" && fundingFormat === "factory");
 const RESULTS = { win: "승", draw: "무", loss: "패" };
 const PAGE_SIZE = 10;
 const BALANCE_SIZE = 6;
@@ -136,7 +137,7 @@ function recordRow(record) {
   row.className = "pubg-record-row";
   row.classList.toggle("is-multi", !!record.opponentTeams);
   row.dataset.recordId = record.id;
-  const isPlacement = isPlacementType(record.type, record.landFormat);
+  const isPlacement = isPlacementType(record.type, record.landFormat, record.fundingFormat);
   const values = [
     ["날짜", displayDate(record.date)],
     ["구분", TYPES[record.type]],
@@ -304,7 +305,7 @@ function renderChemistry(allRecords) {
   const rivals = new Map();
   const reverse = { win: "loss", loss: "win", draw: "draw" };
   for (const record of allRecords) {
-    const { type, landFormat, team, result } = record;
+    const { type, landFormat, fundingFormat, team, result } = record;
     const sides = opponentSides(record);
     const hostOnOwnTeam = team.some(isHost);
     const hostSide = sides.find((side) => side.members.some(isHost));
@@ -313,7 +314,7 @@ function renderChemistry(allRecords) {
     const hostResult = hostOnOwnTeam ? result : reverse[hostSide.result];
     addChemistryResult(teammates, hostTeam, hostResult);
 
-    if (isPlacementType(type, landFormat)) continue;
+    if (isPlacementType(type, landFormat, fundingFormat)) continue;
     addChemistryResult(versusTeammates, hostTeam, hostResult);
     if (hostOnOwnTeam) {
       for (const side of sides) addChemistryResult(rivals, side.members, reverse[side.result]);
@@ -670,14 +671,25 @@ function updateEditor() {
   const type = fields.type.value;
   const landFormat = fields.landFormat.value;
   const isLand = type === "land";
-  const isPlacement = isPlacementType(type, landFormat);
-  const allowsTimeLimit = type === "funding" || (isLand && landFormat === "funding");
+  const isFunding = type === "funding";
+  const isPlacement = isPlacementType(type, landFormat, isFunding && fields.teamCount.value === "0" ? "factory" : null);
+  const allowsTimeLimit = (isFunding && !isPlacement) || (isLand && landFormat === "funding");
+  const isBingo = type === "bingo";
+  byId("pubgBingoFormat").hidden = !isBingo;
+  byId("pubgBingoFormat").disabled = !isBingo;
+  byId("pubgBingoTarget").hidden = !isBingo;
+  byId("pubgBingoTarget").disabled = !isBingo;
+  for (const group of editor.querySelectorAll("[data-bingo]")) {
+    group.hidden = group.dataset.bingo !== fields.bingoFormat.value;
+    for (const input of group.querySelectorAll("input")) input.disabled = group.hidden;
+  }
+  fields.targetScore.parentElement.hidden = isBingo;
+  fields.targetScore.disabled = isBingo;
   byId("pubgLandFormat").hidden = !isLand;
   byId("pubgLandFormat").disabled = !isLand;
   byId("pubgTimeLimit").hidden = !allowsTimeLimit;
   fields.timeLimited.disabled = !allowsTimeLimit;
-  const isFunding = type === "funding";
-  const teamCount = isFunding ? Number(fields.teamCount.value) : 1;  // 2팀부터가 파전이다.
+  const teamCount = isFunding ? Number(fields.teamCount.value) : 1;  // 2팀부터가 파전, 0은 공장이다.
   const isMulti = teamCount > 1;
   byId("pubgFundingFormat").hidden = !isFunding;
   byId("pubgFundingFormat").disabled = !isFunding;
@@ -787,6 +799,12 @@ function openManage(nextAction, record = null) {
     fields.type.value = record.type;
     fields.landFormat.value = record.landFormat ?? "factory";
     fields.timeLimited.checked = record.timeLimited === true;
+    if (record.fundingFormat === "factory") fields.teamCount.value = "0";
+    if (record.type === "bingo") {
+      fields.bingoFormat.value = record.bingoFormat ?? "mission";
+      const target = editor.querySelector(`[name="bingoTarget"][value="${record.targetScore}"]`);
+      if (target) target.checked = true;
+    }
     const sides = opponentSides(record);
     if (record.opponentTeams) {
       fields.teamCount.value = String(sides.length);
@@ -846,7 +864,7 @@ expandMembersButton.addEventListener("click", () => {
 });
 
 editor.addEventListener("change", (event) => {
-  if (["type", "landFormat", "teamCount", "surrendered"].includes(event.target.name)) updateEditor();
+  if (["type", "landFormat", "teamCount", "bingoFormat", "surrendered"].includes(event.target.name)) updateEditor();
 });
 editor.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -854,7 +872,8 @@ editor.addEventListener("submit", async (event) => {
   const data = new FormData(editor);
   const type = data.get("type");
   const landFormat = data.get("landFormat");
-  const isPlacement = isPlacementType(type, landFormat);
+  const isFactoryFunding = type === "funding" && data.get("teamCount") === "0";
+  const isPlacement = isPlacementType(type, landFormat, isFactoryFunding ? "factory" : null);
   const isMulti = type === "funding" && Number(data.get("teamCount")) > 1;
   const teamCount = isPlacement ? 0 : isMulti ? Number(data.get("teamCount")) : 1;
   const names = ["team", ...Array.from({ length: teamCount }, (_, index) => opponentTeamName(index))]
@@ -863,15 +882,17 @@ editor.addEventListener("submit", async (event) => {
   const teams = names.map((members) => members.slice(0, members.findLastIndex(Boolean) + 1));
   const [team, ...opponentTeams] = teams;
   const opponentScores = opponentTeams.map((_, index) => Number(data.get(opponentScoreName(index))));
-  const targetScore = data.get("targetScore");
+  const targetScore = type === "bingo" ? data.get("bingoTarget") : data.get("targetScore");
   const record = {
     date: data.get("date"), type, landFormat, team, opponents: opponentTeams.flat(),
     timeLimited: data.has("timeLimited"),
     score: Number(data.get("score")), opponentScore: isPlacement ? null : opponentScores[0],
-    targetScore: targetScore === "" ? null : Number(targetScore),
+    targetScore: targetScore === "" || targetScore === null ? null : Number(targetScore),
     rank: data.has("rank") ? Number(data.get("rank")) : null,
     surrendered: data.has("surrendered"),
     ...(isMulti && { fundingFormat: "multi", opponentTeams, opponentScores }),
+    ...(isFactoryFunding && { fundingFormat: "factory" }),
+    ...(type === "bingo" && { bingoFormat: data.get("bingoFormat") }),
   };
   await saveChange(record);
 });

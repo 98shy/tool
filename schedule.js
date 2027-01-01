@@ -4,7 +4,7 @@
   const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
   const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", sudden: "서든어택", hitcha: "힛차", off: "휴방", outdoor: "야외방송", collab: "합동방송" };
   const NAMED = ["pubg", "lol", "game", "minecraft", "sudden"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
-  const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고 킬내기" };
+  const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고 킬내기", "bingo-normal": "빙고 킬내기" };
   const CELL_LIMIT = 3;
   const byId = (id) => document.getElementById(id);
   const make = (tag, className, text) => {
@@ -87,7 +87,8 @@
   const points = (scores) => scores.map((score) => (score == null ? "—" : `${score}점`)).join(" / ");
   const balanceNames = (balance) => (balance ?? "").split(",").map((name) => name.trim()).filter(Boolean);
   function pubgGame(record) {
-    const placement = record.type === "factory" || (record.type === "land" && record.landFormat !== "funding");
+    const placement = record.type === "factory" || (record.type === "land" && record.landFormat !== "funding") ||
+      (record.type === "funding" && record.fundingFormat === "factory");
     const detail = placement
       ? [record.surrendered ? "서렌" : record.rank ? `${record.rank}위` : "",
         record.score == null ? "" : points(record.targetScore == null ? [record.score] : [record.score, record.targetScore])]
@@ -118,8 +119,13 @@
     today = seoulDay(Date.now());
     if (own.status === "fulfilled") schedules = own.value;
     records = [
-      ...(pubg.status === "fulfilled" ? fromRecords(pubg.value, ({ type }) => ({ type, name: PUBG_NAMES[type], category: "pubg" })) : []),
-      ...(land.status === "fulfilled" ? fromRecords(land.value, () => ({ type: "rongbaram", name: "룽바람 랜드", category: "lol" })) : []),
+      ...(pubg.status === "fulfilled" ? fromRecords(pubg.value, ({ type, bingoFormat }) => {
+        const kind = bingoFormat === "normal" ? "bingo-normal" : type;
+        return { type: kind, name: PUBG_NAMES[kind], category: "pubg" };
+      }) : []),
+      ...(land.status === "fulfilled" ? fromRecords(land.value, ({ kind }) => (kind === "ck"
+        ? { type: "rongbaram-ck", name: "룽바람 CK", category: "lol" }
+        : { type: "rongbaram", name: "룽바람 랜드", category: "lol" })) : []),
     ];
     const failed = [own, pubg, land].some(({ status }) => status === "rejected");
     byId("scheduleStatus").textContent = failed ? "일부 일정을 불러오지 못했습니다. 페이지를 새로고침해 주세요." : "";

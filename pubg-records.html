@@ -6,11 +6,11 @@
     <meta name="description" content="배틀그라운드 킬내기 전적" />
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=189" />
-    <link rel="stylesheet" href="pubg-records.css?v=44" />
+    <link rel="stylesheet" href="styles.css?v=190" />
+    <link rel="stylesheet" href="pubg-records.css?v=45" />
     <script src="records-auth.js?v=1" defer></script>
     <script src="champion-search.js?v=1" defer></script>
-    <script src="pubg-records.js?v=45" defer></script>
+    <script src="pubg-records.js?v=46" defer></script>
     <script type="module" src="category-cats.js?v=19"></script>
     <script src="year-tabs.js?v=1" defer></script>
   </head>
@@ -93,7 +93,7 @@
               <option value="factory">공장</option>
               <option value="funding">펀딩</option>
               <option value="land">랜드</option>
-              <option value="bingo">미션빙고</option>
+              <option value="bingo">빙고</option>
             </select>
             <select id="pubgMonth" aria-label="조회 월" disabled><option value="">전체 기간</option></select>
           </div>
@@ -122,7 +122,14 @@
       <p id="pubgRankEmpty" role="status" hidden></p>
     </dialog>
     <dialog id="pubgDialog" class="history-manage" aria-labelledby="pubgDialogTitle">
-      <h2 id="pubgDialogTitle">전적 추가</h2>
+      <div class="history-manage__head">
+        <h2 id="pubgDialogTitle">전적 추가</h2>
+        <div class="history-manage__actions">
+          <button type="button" class="mixer-button mixer-button--secondary" data-close-pubg>취소</button>
+          <button type="submit" form="pubgEditor" class="mixer-button mixer-button--primary">저장</button>
+        </div>
+        <p id="pubgDialogStatus" class="history-manage__status" role="status"></p>
+      </div>
       <form id="pubgPasswordForm" class="history-manage__form">
         <label>관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
         <div class="history-manage__actions">
@@ -130,34 +137,42 @@
           <button type="submit" class="mixer-button mixer-button--primary">확인</button>
         </div>
       </form>
-      <form id="pubgEditor" class="history-manage__form" hidden>
+      <form id="pubgEditor" class="history-manage__form history-manage__editor" hidden>
         <label>날짜<input name="date" type="date" required /></label>
         <fieldset class="pubg-fieldset">
           <legend>구분</legend>
           <div class="pubg-options">
-            <label><input type="radio" name="type" value="factory" checked /><span>공장 킬내기</span></label>
-            <label><input type="radio" name="type" value="funding" /><span>펀딩 킬내기</span></label>
-            <label><input type="radio" name="type" value="land" /><span>랜드 킬내기</span></label>
-            <label><input type="radio" name="type" value="bingo" /><span>미션빙고 킬내기</span></label>
+            <label><input type="radio" name="type" value="factory" checked /><span>공장</span></label>
+            <label><input type="radio" name="type" value="funding" /><span>펀딩</span></label>
+            <label><input type="radio" name="type" value="land" /><span>랜드</span></label>
+            <label><input type="radio" name="type" value="bingo" /><span>빙고</span></label>
           </div>
         </fieldset>
         <fieldset id="pubgLandFormat" class="pubg-fieldset" hidden disabled>
-          <legend>형태</legend>
+          <legend>유형</legend>
           <div class="pubg-options">
-            <label><input type="radio" name="landFormat" value="funding" /><span>펀딩</span></label>
+            <label><input type="radio" name="landFormat" value="funding" /><span>일반</span></label>
             <label><input type="radio" name="landFormat" value="factory" checked /><span>공장</span></label>
           </div>
         </fieldset>
         <fieldset id="pubgFundingFormat" class="pubg-fieldset" hidden disabled>
-          <legend>형태</legend>
+          <legend>유형</legend>
           <div class="pubg-options pubg-formats">
             <label><input type="radio" name="teamCount" value="1" checked /><span>일반</span></label>
+            <label><input type="radio" name="teamCount" value="0" /><span>공장</span></label>
             <div class="pubg-formats__multi" role="group" aria-label="파전 상대 팀 수">
               <b aria-hidden="true">파전</b>
               <label><input type="radio" name="teamCount" value="2" aria-label="파전 상대 2팀" /><span>2팀</span></label>
               <label><input type="radio" name="teamCount" value="3" aria-label="파전 상대 3팀" /><span>3팀</span></label>
               <label><input type="radio" name="teamCount" value="4" aria-label="파전 상대 4팀" /><span>4팀</span></label>
             </div>
+          </div>
+        </fieldset>
+        <fieldset id="pubgBingoFormat" class="pubg-fieldset" hidden disabled>
+          <legend>유형</legend>
+          <div class="pubg-options">
+            <label><input type="radio" name="bingoFormat" value="normal" checked /><span>일반</span></label>
+            <label><input type="radio" name="bingoFormat" value="mission" /><span>미션</span></label>
           </div>
         </fieldset>
         <fieldset class="pubg-fieldset">
@@ -183,15 +198,24 @@
             <input name="timeLimited" type="checkbox" disabled /><span>시간 제한</span>
           </label>
         </div>
+        <fieldset id="pubgBingoTarget" class="pubg-fieldset" hidden disabled>
+          <legend>목표 점수</legend>
+          <div class="pubg-options" data-bingo="normal">
+            <label><input type="radio" name="bingoTarget" value="16" required /><span>16</span></label>
+            <label><input type="radio" name="bingoTarget" value="25" required /><span>25</span></label>
+            <label><input type="radio" name="bingoTarget" value="36" required /><span>36</span></label>
+          </div>
+          <div class="pubg-options" data-bingo="mission">
+            <label><input type="radio" name="bingoTarget" value="4" required /><span>4</span></label>
+            <label><input type="radio" name="bingoTarget" value="9" required /><span>9</span></label>
+            <label><input type="radio" name="bingoTarget" value="15" required /><span>15</span></label>
+          </div>
+        </fieldset>
         <div id="pubgFactoryFields" class="pubg-factory" hidden>
           <div class="pubg-scores">
             <label>등수<input name="rank" type="number" min="1" max="100" inputmode="numeric" disabled required /></label>
             <label class="pubg-toggle is-surrender"><input name="surrendered" type="checkbox" disabled /><span>서렌</span></label>
           </div>
-        </div>
-        <div class="history-manage__actions">
-          <button type="button" class="mixer-button mixer-button--secondary" data-close-pubg>취소</button>
-          <button type="submit" class="mixer-button mixer-button--primary">저장</button>
         </div>
       </form>
       <form id="pubgDeleteForm" class="history-manage__form" hidden>
@@ -201,7 +225,6 @@
           <button type="submit" class="mixer-button mixer-button--primary">삭제</button>
         </div>
       </form>
-      <p id="pubgDialogStatus" class="history-manage__status" role="status"></p>
     </dialog>
   </body>
 </html>

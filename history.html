@@ -8,10 +8,10 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preconnect" href="https://ddragon.leagueoflegends.com" />
-    <link rel="stylesheet" href="styles.css?v=189" />
+    <link rel="stylesheet" href="styles.css?v=190" />
     <script src="records-auth.js?v=1" defer></script>
     <script src="champion-search.js?v=1" defer></script>
-    <script src="history.js?v=40" defer></script>
+    <script src="history.js?v=41" defer></script>
     <script type="module" src="category-cats.js?v=19"></script>
     <script src="year-tabs.js?v=1" defer></script>
   </head>
@@ -47,7 +47,7 @@
 
       <section class="history-card" aria-labelledby="historyListTitle">
         <div class="history-card__title">
-          <h2 id="historyListTitle" class="history-section-title">최근 랜드 전적</h2>
+          <h2 id="historyListTitle" class="history-section-title">최근 전적</h2>
           <div class="history-card__filters">
             <span id="historyUpdatedAt" aria-live="polite"></span>
             <select id="historyMonth" aria-label="조회 월" disabled>
@@ -92,7 +92,7 @@
         <button id="historyListMore" class="history-list__more mixer-button mixer-button--secondary"
           type="button" aria-controls="historyList" hidden>더보기</button>
         <div id="historyEmpty" class="history-empty" hidden>
-          <strong id="historyEmptyTitle">아직 저장된 랜드 전적이 없습니다.</strong>
+          <strong id="historyEmptyTitle">아직 저장된 전적이 없습니다.</strong>
           <p id="historyEmptyGuide">추가 버튼으로 첫 전적을 기록할 수 있습니다.</p>
         </div>
       </section>
@@ -103,7 +103,15 @@
       <button type="button" class="category-cat" data-cat="smoky-tabby" aria-label="검은 고양이 쓰다듬기"></button>
     </div>
     <dialog id="historyManageDialog" class="history-manage" aria-labelledby="historyManageTitle">
-      <h2 id="historyManageTitle">전적 관리</h2>
+      <div class="history-manage__head">
+        <h2 id="historyManageTitle">전적 관리</h2>
+        <div class="history-manage__actions">
+          <button id="historyImport" class="mixer-button mixer-button--secondary" type="button" hidden>이 브라우저의 기존 기록 공유</button>
+          <button type="button" class="mixer-button mixer-button--secondary" data-close-history>취소</button>
+          <button type="submit" form="historyEditorForm" class="mixer-button mixer-button--primary">저장</button>
+        </div>
+        <p id="historyManageStatus" class="history-manage__status" role="status"></p>
+      </div>
       <form id="historyPasswordForm" class="history-manage__form">
         <label for="historyPassword">관리자 비밀번호</label>
         <input id="historyPassword" type="password" autocomplete="current-password" required />
@@ -112,11 +120,16 @@
           <button type="submit" class="mixer-button mixer-button--primary">확인</button>
         </div>
       </form>
-      <form id="historyEditorForm" class="history-manage__form" hidden>
+      <form id="historyEditorForm" class="history-manage__form history-manage__editor" hidden>
+        <fieldset class="history-manage__kinds">
+          <legend>구분</legend>
+          <label><input class="sr-only" type="radio" name="kind" value="ck" /><span>CK</span></label>
+          <label><input class="sr-only" type="radio" name="kind" value="land" checked /><span>랜드</span></label>
+        </fieldset>
         <div class="history-manage__fields">
           <label>날짜<input name="date" type="date" required /></label>
           <label>밸런스<input name="balance" type="text" lang="ko" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="밸런스를 입력하세요" /></label>
-          <div class="history-manage__stake">
+          <div id="historyStakeField" class="history-manage__stake">
             <span id="historyEditorStakeLabel">판당 별풍선</span>
             <div class="history-manage__stepper" role="group" aria-labelledby="historyEditorStakeLabel">
               <button type="button" class="mixer-button mixer-button--secondary" data-history-stake-delta="-100" aria-label="판당 별풍선 100개 줄이기">−</button>
@@ -124,10 +137,9 @@
               <button type="button" class="mixer-button mixer-button--secondary" data-history-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+</button>
             </div>
           </div>
-          <div class="history-manage__settlement">최종 결산 <output id="historyEditorSettlement">0개</output></div>
+          <div class="history-manage__settlement">승패 전적 <output id="historyEditorScore">0승 0패</output></div>
         </div>
         <div class="history-manage__champions">
-          <output id="historyEditorScore" class="history-manage__score" aria-label="승패 전적">0승 0패</output>
           <p id="historyEditorUnassigned" hidden></p>
           <label for="historyChampionInput">사용 챔피언</label>
           <div class="history-manage__picker">
@@ -146,11 +158,6 @@
           <div id="historyChampionResults" class="history-manage__results" role="group" aria-label="챔피언 검색 결과" hidden></div>
           <ul id="historyEditorChampions" class="history-manage__picks" hidden></ul>
         </div>
-        <div class="history-manage__actions">
-          <button id="historyImport" class="mixer-button mixer-button--secondary" type="button" hidden>이 브라우저의 기존 기록 공유</button>
-          <button type="button" class="mixer-button mixer-button--secondary" data-close-history>취소</button>
-          <button type="submit" class="mixer-button mixer-button--primary">저장</button>
-        </div>
       </form>
       <form id="historyDeleteForm" class="history-manage__form" hidden>
         <p>이 전적 기록을 삭제할까요?</p>
@@ -159,7 +166,6 @@
           <button type="submit" class="mixer-button mixer-button--primary">삭제</button>
         </div>
       </form>
-      <p id="historyManageStatus" class="history-manage__status" role="status"></p>
     </dialog>
   </body>
 </html>

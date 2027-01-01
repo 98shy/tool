@@ -36,7 +36,9 @@ function isRecordDate(value) {
 
 function normalizeRecord(value) {
   if (!isRecordDate(value?.date)) return null;
-  const { wins, losses, stake, champions, balance = "" } = value;
+  const { wins, losses, champions, balance = "" } = value;
+  const ck = value.kind === "ck";
+  const stake = ck ? 0 : value.stake;
   if (!Number.isSafeInteger(wins) || wins < 0 || wins > 999 ||
       !Number.isSafeInteger(losses) || losses < 0 || losses > 999 ||
       !Number.isSafeInteger(stake) || stake < 0 || stake > 10_000_000 ||
@@ -48,6 +50,7 @@ function normalizeRecord(value) {
 
   return {
     date: value.date,
+    ...(ck && { kind: "ck" }),
     wins, losses, stake, balance: balance.trim(),
     settlement: (wins - losses) * stake,
     champions: champions.map(({ id, result }) => ({ id, result })),
@@ -58,16 +61,22 @@ function placementResult(rank, surrendered) {
   return !surrendered && rank === 1 ? "win" : "loss";
 }
 
-function isPlacementType(type, landFormat) {
-  return type === "factory" || (type === "land" && landFormat !== "funding");
+// 공장 방식은 상대 팀 없이 등수로 승패를 정한다. 펀딩도 유형을 공장으로 고를 수 있다.
+function isPlacementType(type, landFormat, fundingFormat) {
+  return type === "factory" || (type === "land" && landFormat !== "funding") || (type === "funding" && fundingFormat === "factory");
 }
+
+// 빙고 유형마다 고를 수 있는 목표 점수. 유형이 없는 예전 빙고 전적은 미션빙고다.
+const BINGO_TARGETS = { normal: [16, 25, 36], mission: [4, 9, 15] };
 
 function normalizePubgRecord(value) {
   if (!isRecordDate(value?.date)) return null;
   const { date, type, team, opponents, score, targetScore = null, opponentScore, rank, surrendered } = value;
   const landFormat = type === "land" ? value.landFormat ?? "factory" : null;
   if (type === "land" && !["factory", "funding"].includes(landFormat)) return null;
-  const isPlacement = isPlacementType(type, landFormat);
+  const isPlacement = isPlacementType(type, landFormat, value.fundingFormat);
+  const bingo = type === "bingo" && value.bingoFormat !== undefined ? { bingoFormat: value.bingoFormat } : {};
+  if (bingo.bingoFormat !== undefined && !BINGO_TARGETS[bingo.bingoFormat]?.includes(targetScore)) return null;
   const maxTeamSize = type === "bingo" ? 4 : 8;
   const validTeam = (members) => Array.isArray(members) && members.length <= maxTeamSize &&
     members.every((name) => typeof name === "string" && name.trim().length <= 40);
@@ -100,7 +109,7 @@ function normalizePubgRecord(value) {
   if (isPlacement) {
     if (typeof surrendered !== "boolean" ||
         (!surrendered && (!Number.isSafeInteger(rank) || rank < 1 || rank > 100))) return null;
-    return { date, type, landFormat, timeLimited: false, team: ownTeam, opponents: [], balance: "", score, targetScore, opponentScore: null,
+    return { date, type, landFormat, ...(type === "funding" && { fundingFormat: "factory" }), timeLimited: false, team: ownTeam, opponents: [], balance: "", score, targetScore, opponentScore: null,
       rank: surrendered ? null : rank, surrendered, result: placementResult(rank, surrendered) };
   }
 
@@ -108,7 +117,7 @@ function normalizePubgRecord(value) {
   const timeLimited = (type === "funding" || landFormat === "funding") && value.timeLimited === true;
   const result = score > opponentScore ? "win" : score < opponentScore ? "loss" : "draw";
   const opposingTeam = trimTeam(opponents);
-  return { date, type, landFormat, timeLimited, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",
+  return { date, type, landFormat, ...bingo, timeLimited, team: ownTeam, opponents: opposingTeam, balance: opposingTeam[hostIndex] ?? "",
     score, targetScore, opponentScore, rank: null, surrendered: false,
     result };
 }
@@ -284,7 +293,7 @@ export class LandRecords {
       .map(({ id, created_at, updated_at, data }) => {
         const record = JSON.parse(data);
         // 점수·등수 없이 옮겨 온 전적은 저장된 승패를 그대로 쓴다.
-        if (isPlacementType(record.type, record.landFormat) && (record.rank !== null || record.surrendered)) record.result = placementResult(record.rank, record.surrendered);
+        if (isPlacementType(record.type, record.landFormat, record.fundingFormat) && (record.rank !== null || record.surrendered)) record.result = placementResult(record.rank, record.surrendered);
         if (!record.type && record.balance) record.balance = fullNames(record.balance);  // 배틀그라운드 전적은 type이 있다.
         return { ...record, id, createdAt: created_at, updatedAt: updated_at };
       }));

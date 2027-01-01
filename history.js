@@ -238,7 +238,7 @@ function rankedBalanceGroups(records) {
     else if (landResult === "loss") group.landLosses += 1;
     else group.landDraws += 1;
     group.settlement += settlement;
-    group.records.push({ date: record.date, createdAt: record.createdAt, wins, losses, settlement, landResult });
+    group.records.push({ kind: record.kind, date: record.date, createdAt: record.createdAt, wins, losses, settlement, landResult });
   });
 
   return [...groups.values()].sort((a, b) => {
@@ -297,7 +297,7 @@ function renderBalanceSummary(records) {
       result.className = `history-summary__result history-summary__result--${item.landResult}`;
       result.textContent = LAND_RESULT_LABELS[item.landResult];
       const detailSettlementClass = item.settlement > 0 ? "is-positive" : item.settlement < 0 ? "is-negative" : "";
-      const detailSettlement = createTextValue(formatSettlement(item.settlement), `history-summary__detail-settlement ${detailSettlementClass}`.trim());
+      const detailSettlement = createTextValue(item.kind === "ck" ? "—" : formatSettlement(item.settlement), `history-summary__detail-settlement ${detailSettlementClass}`.trim());
       detail.append(date, score, result, detailSettlement);
       details.append(detail);
     });
@@ -491,6 +491,13 @@ function renderHistoryList(records) {
       ? "history-settlement is-positive"
       : settlement < 0 ? "history-settlement is-negative" : "history-settlement";
 
+    const dateField = document.createElement("div");
+    dateField.className = "history-date-field";
+    const kind = document.createElement("span");
+    kind.className = `history-kind history-kind--${record.kind === "ck" ? "ck" : "land"}`;
+    kind.textContent = record.kind === "ck" ? "CK" : "랜드";
+    dateField.append(createTextValue(displayDate(record), "history-date"), kind);
+
     const balanceField = document.createElement("div");
     balanceField.className = "history-balance";
     balanceField.append(createBalanceText(getBalance(record) || "미입력"));
@@ -511,11 +518,11 @@ function renderHistoryList(records) {
     actions.append(balanceButton, deleteButton);
 
     row.append(
-      createCell("날짜", createTextValue(displayDate(record), "history-date")),
+      createCell("날짜", dateField),
       createCell("밸런스", balanceField),
       createCell("승패 전적", createTextValue(`${wins}승 ${losses}패`, "history-record-score")),
       createCell("사용 챔피언", champions),
-      createCell("최종 결산", createTextValue(formatSettlement(settlement), settlementClass)),
+      createCell("최종 결산", createTextValue(record.kind === "ck" ? "—" : formatSettlement(settlement), settlementClass)),
       createCell("관리", actions, "history-cell--actions")
     );
     fragment.append(row);
@@ -524,8 +531,8 @@ function renderHistoryList(records) {
   ui.list.replaceChildren(fragment);
   ui.listMore.hidden = visibleRecords.length <= historyListLimit;
   ui.empty.hidden = sharedRecords === null || visibleRecords.length !== 0;
-  ui.emptyTitle.textContent = month ? "이 달에 저장된 랜드 전적이 없습니다."
-    : ui.year.value ? "선택한 연도에 저장된 랜드 전적이 없습니다." : "아직 저장된 랜드 전적이 없습니다.";
+  ui.emptyTitle.textContent = month ? "이 달에 저장된 전적이 없습니다."
+    : ui.year.value ? "선택한 연도에 저장된 전적이 없습니다." : "아직 저장된 전적이 없습니다.";
   ui.emptyGuide.hidden = !!(month || ui.year.value);
   renderLatestSavedAt(visibleRecords);
 }
@@ -724,14 +731,62 @@ function renderChampionPicks() {
     button.textContent = `${name}${resultLabel ? ` · ${resultLabel}` : ""} ×`;
     button.setAttribute("aria-label", `${name} 제거`);
     button.addEventListener("click", () => {
+      if (justDragged) return;
       editingChampions.splice(index, 1);
       renderChampionPicks();
       renderEditorTotals();
     });
+    // 끌지 못할 때는 좌우 화살표로 옮긴다.
+    button.addEventListener("keydown", (event) => {
+      const to = index + ({ ArrowLeft: -1, ArrowRight: 1 }[event.key] ?? 0);
+      if (to === index || !editingChampions[to] || managing) return;
+      event.preventDefault();
+      [editingChampions[index], editingChampions[to]] = [editingChampions[to], editingChampions[index]];
+      renderChampionPicks();
+      championPicks.children[to].firstChild.focus();
+    });
+    item.champion = editingChampions[index];
     item.append(button);
     return item;
   }));
 }
+
+// 고른 챔피언을 끌어서 순서를 바꾼다. 끄는 항목은 DOM에서 옮기지 않고 나머지를 옮겨야 터치가 끊기지 않는다.
+let pickDrag = null;
+let justDragged = false;  // 끌고 놓은 직후의 클릭은 삭제로 보지 않는다.
+
+championPicks.addEventListener("pointerdown", (event) => {
+  const item = event.target.closest("li");
+  if (item && !managing && !event.button) pickDrag = { item, x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
+});
+
+window.addEventListener("pointermove", (event) => {
+  if (pickDrag?.id !== event.pointerId) return;
+  const { item } = pickDrag;
+  if (!pickDrag.moved && Math.hypot(event.clientX - pickDrag.x, event.clientY - pickDrag.y) < 6) return;
+  pickDrag.moved = true;
+  item.classList.add("is-dragging");
+  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest("li");
+  if (!target || target === item || target.parentElement !== championPicks) return;
+  const items = [...championPicks.children];
+  const from = items.indexOf(item);
+  const to = items.indexOf(target);
+  if (to > from) for (const other of items.slice(from + 1, to + 1)) championPicks.insertBefore(other, item);
+  else item.after(...items.slice(to, from));
+});
+
+function dropPick(event) {
+  if (pickDrag?.id !== event.pointerId) return;
+  const { moved } = pickDrag;
+  pickDrag = null;
+  if (!moved) return;
+  editingChampions = [...championPicks.children].map((item) => item.champion);
+  renderChampionPicks();
+  justDragged = true;
+  setTimeout(() => { justDragged = false; });
+}
+window.addEventListener("pointerup", dropPick);
+window.addEventListener("pointercancel", dropPick);
 
 function addEditorChampion(button) {
   if (!button || managing) return;
@@ -769,14 +824,14 @@ function renderEditorTotals() {
     button.disabled = managing || (delta < 0 ? editingStake === 0 : editingStake === MAX_STAKE);
   }
   document.querySelector("#historyEditorScore").textContent = `${wins}승 ${losses}패`;
-  document.querySelector("#historyEditorSettlement").textContent =
-    formatSettlement((wins - losses) * editingStake);
+  document.querySelector("#historyStakeField").hidden = editor.elements.kind.value === "ck";  // CK는 별풍선 정산이 없다.
 }
 
 function openEditor(record) {
   editor.elements.date.value = record ? selectedDate(record) : localRecordDate();
   editor.elements.balance.value = record ? getBalance(record) : "";
-  editingStake = record?.stake ?? 100;
+  editor.elements.kind.value = record?.kind === "ck" ? "ck" : "land";
+  editingStake = record && record.kind !== "ck" ? record.stake ?? 100 : 100;
   championInput.value = "";
   championInput.setCustomValidity("");
   championResult.value = "win";
@@ -860,6 +915,7 @@ for (const button of stakeButtons) {
     renderEditorTotals();
   });
 }
+for (const radio of editor.querySelectorAll('[name="kind"]')) radio.addEventListener("change", renderEditorTotals);
 championInput.addEventListener("input", () => {
   championInput.setCustomValidity("");
   renderChampionResults();
@@ -878,9 +934,10 @@ editor.addEventListener("submit", (event) => {
     return;
   }
   const data = new FormData(editor);
+  const ck = data.get("kind") === "ck";
   const record = {
-    date: data.get("date"), balance: data.get("balance").trim(),
-    ...editorScore(), stake: editingStake,
+    date: data.get("date"), balance: data.get("balance").trim(), ...(ck && { kind: "ck" }),
+    ...editorScore(), stake: ck ? 0 : editingStake,
     champions: editingChampions,
   };
   if (operation.action === "add" && record.wins + record.losses === 0) {
