@@ -856,9 +856,9 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   border-radius: 2px;
   font: 700 16px/1 "Noto Sans KR", sans-serif;
 }
-.history-summary__result--win { color: #226c60; background: #cfe8e1; }
-.history-summary__result--draw { color: #776437; background: #eee4c7; }
-.history-summary__result--loss { color: #8a3c36; background: #efd5d1; }
+.history-summary__result--win { color: #fff; background: #13805f; }
+.history-summary__result--draw { color: #fff; background: #a87408; }
+.history-summary__result--loss { color: #fff; background: #c0392b; }
 .history-summary__empty { margin: 0; padding: 15px 10px; color: var(--muted); font-size: 11px; text-align: center; }
 .history-card { padding: 20px; background: rgba(255, 253, 248, .96); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .history-champion-stats { margin: 16px 0; }

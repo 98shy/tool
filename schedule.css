@@ -47,10 +47,22 @@
 .calendar-special { display: block; flex: 0 0 auto; border-radius: 6px; font-size: 12px; font-weight: 800; line-height: 1.5; text-align: center; word-break: keep-all; }
 .is-birthday .calendar-special { background: #e85d8c; color: #fff; }
 .is-anniversary .calendar-special { background: #e3ac2f; color: #3b2a05; }
-.day-special { margin: 0 0 12px; padding: 14px; border-radius: 8px; font-size: 17px; font-weight: 800; text-align: center; }
+.day-special { margin: 0 0 10px; padding: 6px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 800; text-align: center; }
 .day-special[hidden] { display: none; }
 .day-special.is-birthday { background: linear-gradient(135deg, #ff9ab9, #e85d8c); color: #fff; }
 .day-special.is-anniversary { background: linear-gradient(135deg, #ffd977, #e3ac2f); color: #3b2a05; }
+/* 힛차는 눈에 잘 띄게 조금 크게 */
+.calendar-grid .calendar-chip.is-hitcha { padding-block: 1px; font-size: 13.5px; text-align: center; }
+.calendar-grid .calendar-chip.is-hitcha::before { width: 15px; height: 15px; }
+.day-card .calendar-chip.is-hitcha { padding: 3px 12px; font-size: 15px; }
+.day-card .calendar-chip.is-hitcha::before { width: 17px; height: 17px; vertical-align: -3px; }
+.day-count strong { font-size: 19px; }
+/* 예정 일정은 이름 오른쪽에 세부 일정과 같은 "예정" 표시를 붙인다. */
+.calendar-grid .calendar-chip.is-planned { display: flex; align-items: center; gap: 3px; }
+.calendar-grid .calendar-chip.is-planned::before { flex: 0 0 auto; margin-right: 0; }
+.calendar-grid .calendar-chip.is-planned[hidden] { display: none; }
+.calendar-chip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.calendar-chip__planned { flex: 0 0 auto; margin-left: auto; padding: 0 5px; border-radius: 999px; background: #fff; color: var(--navy); font-size: 10px; line-height: 1.5; text-shadow: none; }
 .day-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 .day-head h2 { margin: 0 auto 0 0; font-size: 18px; }
 .day-head button { min-height: 34px; padding: 3px 14px; font-size: 13px; }
@@ -89,10 +101,10 @@
 .day-entry__name { min-width: 0; overflow-wrap: anywhere; }
 .game-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .game-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
-.game-result { flex: 0 0 auto; min-width: 26px; border-radius: 4px; font-size: 12px; font-weight: 800; text-align: center; }
-.game-result.is-win { color: #175c50; background: #d5f1ea; }
-.game-result.is-loss { color: #8f3630; background: #f9e4e1; }
-.game-result.is-draw { color: #6d5a1d; background: #f6ecc8; }
+.game-result { flex: 0 0 auto; min-width: 34px; padding: 2px 0; border-radius: 6px; color: #fff; font-size: 14px; font-weight: 900; line-height: 1.5; text-align: center; }
+.game-result.is-win { background: #13805f; }
+.game-result.is-loss { background: #c0392b; }
+.game-result.is-draw { background: #a87408; }
 .game-body { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .game-text { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-weight: 700; }
 .game-balance { margin-left: auto; justify-content: flex-end; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; }
@@ -126,6 +138,10 @@
   .calendar-day__number { font-size: 13px; }
   .hitcha-mark { width: 6px; height: 6px; margin-right: 2px; vertical-align: 1px; }
   .hitcha-mark::after { display: none; }
+  .calendar-grid .calendar-chip.is-planned { flex-direction: column; gap: 1px; }
+  .calendar-grid .calendar-chip.is-planned::before { display: none; }
+  .calendar-chip__planned { margin: 0; padding: 0 3px; font-size: 8.5px; }
+  .calendar-grid .calendar-chip.is-hitcha { font-size: 11px; }
   .calendar-grid .calendar-chip { padding: 2px 1px; border-radius: 4px; font-size: 10px; letter-spacing: -.3px; line-height: 1.25; text-align: center; }
   .calendar-grid .calendar-chip::before { display: none; }
 }

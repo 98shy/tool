@@ -129,12 +129,12 @@
       const date = `${shownMonth}-${String(day).padStart(2, "0")}`;
       const entries = entriesOn(date);
       const parts = partsOf(entries);
-      const labels = entries.map(({ name }, index) => (parts[index] ? `${parts[index]} ${name}` : name));
+      const labels = entries.map(({ name }, index) => (parts[index] && parts[index] !== "예정" ? `${parts[index]} ${name}` : name));
       const cell = make("button", `calendar-day${date === today ? " is-today" : ""}`);
       cell.type = "button";
       cell.dataset.date = date;
       cell.setAttribute("aria-pressed", String(date === selected));
-      cell.setAttribute("aria-label", `${month}월 ${day}일, ${labels.map((label, index) => (entries[index].hitcha ? `${label} 힛차` : label)).join(", ") || "일정 없음"}`);
+      cell.setAttribute("aria-label", `${month}월 ${day}일, ${labels.map((label, index) => [label, parts[index] === "예정" ? "예정" : "", entries[index].hitcha ? "힛차" : ""].filter(Boolean).join(" ")).join(", ") || "일정 없음"}`);
       cell.append(make("span", "calendar-day__number", String(day)));
       const special = specialOf(date);
       if (special) {
@@ -143,7 +143,10 @@
         cell.setAttribute("aria-label", `${special.name}, ${cell.getAttribute("aria-label")}`);
       }
       entries.forEach(({ style, hitcha }, index) => {
-        const chip = make("span", `calendar-chip is-${style}`, labels[index]);
+        const planned = parts[index] === "예정";
+        const chip = make("span", `calendar-chip is-${style}${planned ? " is-planned" : ""}`);
+        if (planned) chip.append(make("span", "calendar-chip__name", labels[index]), make("span", "calendar-chip__planned", "예정"));
+        else chip.textContent = labels[index];
         if (hitcha && style !== "hitcha") chip.prepend(make("span", "hitcha-mark"));
         cell.append(chip);
       });
@@ -161,8 +164,10 @@
       const chips = [...cell.querySelectorAll(".calendar-chip")];
       const more = cell.querySelector(".calendar-more");
       let shown = narrow.matches ? Math.min(chips.length, CELL_LIMIT) : chips.length;
+      // 접을 때는 힛차를 남기고 다른 일정부터 접는다.
+      const kept = [...chips].sort((a, b) => b.classList.contains("is-hitcha") - a.classList.contains("is-hitcha"));
       const apply = () => {
-        chips.forEach((chip, index) => { chip.hidden = index >= shown; });
+        kept.forEach((chip, index) => { chip.hidden = index >= shown; });
         more.hidden = shown === chips.length;
         more.textContent = `+${chips.length - shown}`;
       };
