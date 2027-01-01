@@ -9,7 +9,7 @@
 .schedule-cats img { width: min(100%, 92px); height: auto; justify-self: center; translate: 0 calc(var(--main-return-gap) + 12%); filter: drop-shadow(0 2px 3px #0005); }
 .calendar-card { grid-area: calendar; }
 .day-card { grid-area: day; align-self: stretch; min-height: 0; overflow-y: auto; }
-.calendar-card { align-self: stretch; display: flex; flex-direction: column; min-height: 0; padding-block: 10px; }
+.calendar-card { align-self: stretch; display: flex; flex-direction: column; min-height: 0; padding-block: 22px 12px; }
 .calendar-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .calendar-head h2 { min-width: 7.5em; margin: 0; font-size: 23px; text-align: center; }
 .calendar-head button { min-width: 40px; min-height: 32px; padding: 2px 12px; font-size: 14px; }
@@ -65,9 +65,13 @@
 .day-entry { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
 .day-entry__head { display: flex; align-items: center; gap: 8px; }
 .day-entry__part { padding: 2px 9px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; }
-.day-entry__moves { display: flex; gap: 4px; margin-left: auto; }
-.day-entry__moves button { min-width: 32px; min-height: 28px; padding: 0 6px; font-size: 11px; }
-.day-entry__moves button:disabled { opacity: .35; cursor: default; }
+.day-entry__grip { margin-left: auto; min-width: 32px; min-height: 28px; padding: 0; color: var(--muted); background: transparent; border: 0; border-radius: 6px; font: inherit; font-size: 20px; line-height: 1; cursor: grab; touch-action: none; }
+.day-entry__grip:hover { background: #0000000d; }
+.day-entry.is-sortable { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.day-list.is-sorting, .day-list.is-sorting * { cursor: grabbing; }
+.day-list.is-sorting .day-entry { transition: transform .15s; }
+.day-list.is-sorting .day-entry.is-dragging { position: relative; z-index: 3; background: var(--surface); border-color: var(--gold); box-shadow: 0 12px 26px rgba(20, 28, 40, .22); transition: none; }
+@media (prefers-reduced-motion: reduce) { .day-list.is-sorting .day-entry { transition: none; } }
 .day-entry__name { min-width: 0; overflow-wrap: anywhere; }
 .game-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .game-row { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }

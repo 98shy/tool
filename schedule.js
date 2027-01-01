@@ -110,7 +110,7 @@
     for (let day = 1; day <= days; day += 1) {
       const date = `${shownMonth}-${String(day).padStart(2, "0")}`;
       const entries = entriesOn(date);
-      const labels = entries.map(({ name }, index) => (entries.length > 1 ? `${index + 1}부 ${name}` : name));
+      const labels = entries.map(({ name }, index) => `${index + 1}부 ${name}`);
       const cell = make("button", `calendar-day${date === today ? " is-today" : ""}`);
       cell.type = "button";
       cell.dataset.date = date;
@@ -163,18 +163,27 @@
     };
     byId("scheduleDayList").replaceChildren(...entries.map((entry, index) => {
       const item = make("li", "day-entry");
+      item.dataset.key = entry.key;
       const head = make("div", "day-entry__head");
-      if (entries.length > 1) head.append(make("span", "day-entry__part", `${index + 1}부`));
+      head.append(make("span", "day-entry__part", `${index + 1}부`));
       head.append(make("span", `calendar-chip is-${entry.style}`, CATEGORIES[entry.style]));
       if (entry.hitcha && entry.style !== "hitcha") head.append(make("span", "calendar-chip is-hitcha", CATEGORIES.hitcha));
       if (entries.length > 1) {
-        const moves = make("span", "day-entry__moves");
-        for (const [step, arrow, label] of [[-1, "▲", "앞 순서로"], [1, "▼", "뒤 순서로"]]) {
-          const node = button(arrow, `${entry.name} ${label}`, () => start("move", entry, step));
-          node.disabled = !entries[index + step];
-          moves.append(node);
-        }
-        head.append(moves);
+        // 손잡이: 바로 끌 수 있고, 키보드로는 위·아래 화살표로 옮긴다.
+        const grip = make("button", "day-entry__grip", "≡");
+        grip.type = "button";
+        grip.setAttribute("aria-label", `${entry.name} 순서 옮기기 (위·아래 화살표)`);
+        grip.addEventListener("keydown", (event) => {
+          const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+          if (!step) return;
+          event.preventDefault();
+          const keys = entries.map(({ key }) => key);
+          if (!keys[index + step]) return;
+          [keys[index], keys[index + step]] = [keys[index + step], keys[index]];
+          reorder(keys, entry.key);
+        });
+        head.append(grip);
+        item.classList.add("is-sortable");
       }
       item.append(head);
       // 분류 이름이 곧 일정명이면 한 번만 쓴다.
@@ -250,11 +259,9 @@
   let busy = false;
 
   function toggleTitle() {
-    const named = NAMED.includes(categoryInput.value);
+    const named = NAMED.includes(categoryInput.value) && !hitchaInput.checked;
     byId("scheduleTitleField").hidden = !named;
     titleInput.disabled = !named;  // 숨긴 칸이 저장을 막지 않게 한다.
-    titleInput.required = !hitchaInput.checked;
-    titleInput.placeholder = hitchaInput.checked ? "비워 두면 힛차로 표시됩니다" : "일정명을 입력하세요";
   }
 
   function showPanel(title, form) {
@@ -268,14 +275,16 @@
 
   function closePanel() {
     if (busy) return;
+    const unsaved = operation?.action === "move";
     panel.hidden = true;
     passwordInput.value = "";
     operation = null;
+    if (unsaved) renderDay();  // 저장하지 않은 순서는 되돌린다.
   }
 
-  function start(action, entry, step) {
+  function start(action, entry, keys) {
     if (busy) return;
-    operation = { action, entry, step, date: selected, id: entry?.id ?? crypto.randomUUID() };
+    operation = { action, entry, keys, date: selected, id: entry?.id ?? crypto.randomUUID() };
     if (credential) { proceed(); return; }
     showPanel("관리자 확인", passwordForm);
     passwordInput.focus();
@@ -373,16 +382,104 @@
   }
 
   async function move() {
-    const { entry, step, date } = operation;
-    const keys = entriesOn(date).map(({ key }) => key);
-    const from = keys.indexOf(entry.key);
-    if (from < 0 || !keys[from + step]) return;
-    [keys[from], keys[from + step]] = [keys[from + step], keys[from]];
+    const { keys, date } = operation;
     const saved = orderOf(date);
     if (!await write(saved ? "edit" : "add", saved?.id ?? `order-${date}`, saved?.updatedAt, { date, category: "order", keys })) return;
-    closePanel();
+    operation = null;
+    panel.hidden = true;
     render();
+    if (refocus) focusGrip();
   }
+
+  // ---------- 끌어서 순서 바꾸기 ----------
+  // 카드를 잠깐 누르고 있으면(손잡이는 바로) 들려서 따라온다. 끄는 카드는 DOM에서 옮기지 않고
+  // 눈에 보이는 위치만 바꿔야 터치가 끊기지 않는다.
+  const HOLD = 250;
+  const dayList = byId("scheduleDayList");
+  let drag = null;
+  let refocus = "";  // 저장 뒤 다시 그려도 키보드 초점이 옮긴 일정에 남게 한다.
+  const focusGrip = () => dayList.querySelector(`[data-key="${refocus}"] .day-entry__grip`)?.focus();
+
+  function reorder(keys, focusKey) {
+    const items = new Map([...dayList.children].map((item) => [item.dataset.key, item]));
+    dayList.append(...keys.map((key) => items.get(key)));
+    refocus = focusKey ?? "";
+    start("move", null, keys);
+    if (refocus) focusGrip();
+  }
+
+  function lift() {
+    const items = [...dayList.children];
+    drag.active = true;
+    drag.items = items;
+    drag.rects = items.map((item) => item.getBoundingClientRect());
+    drag.from = drag.to = items.indexOf(drag.item);
+    drag.scrolled = listTop();
+    dayList.classList.add("is-sorting");
+    drag.item.classList.add("is-dragging");
+    window.getSelection()?.removeAllRanges();
+  }
+  const listTop = () => dayList.getBoundingClientRect().top;
+
+  function follow(y) {
+    // 목록이 스크롤되면 그만큼 보정한다.
+    const shift = listTop() - drag.scrolled;
+    const offset = y - drag.y - shift;
+    const { rects, from, items } = drag;
+    const center = rects[from].top + rects[from].height / 2 + offset;
+    let to = from;
+    while (to < items.length - 1 && center > rects[to + 1].top + rects[to + 1].height / 2) to += 1;
+    while (to > 0 && center < rects[to - 1].top + rects[to - 1].height / 2) to -= 1;
+    drag.to = to;
+    const room = rects[from].height + (rects[1].top - rects[0].bottom);
+    items.forEach((item, index) => {
+      let move = 0;
+      if (index === from) move = offset;
+      else if (index > from && index <= to) move = -room;
+      else if (index < from && index >= to) move = room;
+      item.style.transform = move ? `translateY(${move}px)` : "";
+    });
+    // 가장자리에 닿으면 따라 스크롤한다.
+    const card = dayList.closest(".day-card");
+    const box = card.scrollHeight > card.clientHeight ? card.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    const step = y < box.top + 40 ? -10 : y > box.bottom - 40 ? 10 : 0;
+    if (step) (card.scrollHeight > card.clientHeight ? card : window).scrollBy(0, step);
+  }
+
+  function drop(cancelled) {
+    if (!drag) return;
+    const { active, items, from, to, item, timer } = drag;
+    clearTimeout(timer);
+    drag = null;
+    if (!active) return;
+    dayList.classList.remove("is-sorting");
+    item.classList.remove("is-dragging");
+    for (const node of items) node.style.transform = "";
+    if (cancelled || from === to) return;
+    const keys = items.map((node) => node.dataset.key);
+    keys.splice(to, 0, ...keys.splice(from, 1));
+    reorder(keys);
+  }
+
+  dayList.addEventListener("pointerdown", (event) => {
+    const item = event.target.closest(".day-entry.is-sortable");
+    const grip = event.target.closest(".day-entry__grip");
+    if (!item || busy || drag || event.button !== 0 || (!grip && event.target.closest("a, button"))) return;
+    drag = { item, id: event.pointerId, x: event.clientX, y: event.clientY, active: false };
+    if (grip) lift();
+    else drag.timer = setTimeout(lift, HOLD);
+  });
+  document.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (drag.active) follow(event.clientY);
+    // 누르고 있기 전에 움직이면 스크롤하려는 것이다.
+    else if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 8) drop(true);
+  });
+  document.addEventListener("pointerup", (event) => { if (event.pointerId === drag?.id) drop(false); });
+  document.addEventListener("pointercancel", (event) => { if (event.pointerId === drag?.id) drop(true); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") drop(true); });
+  dayList.addEventListener("touchmove", (event) => { if (drag?.active) event.preventDefault(); }, { passive: false });
+  dayList.addEventListener("contextmenu", (event) => { if (drag) event.preventDefault(); });
 
   editor.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -418,7 +515,7 @@
     render();
     byId("scheduleGrid").querySelector(`[data-date="${selected}"]`).focus();
   });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && panel.hidden) void load(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && panel.hidden && !drag) void load(); });
 
   // 메모장처럼 잠든 고양이 셋의 자리와 보는 방향을 들어올 때마다 바꾼다.
   function arrangeSleepingCats() {

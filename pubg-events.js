@@ -14,7 +14,7 @@
 
   let events;
   try {
-    const response = await fetch("assets/pubg-events.json?v=3");
+    const response = await fetch("assets/pubg-events.json?v=4");
     if (!response.ok) throw new Error(response.status);
     events = await response.json();
   } catch {
