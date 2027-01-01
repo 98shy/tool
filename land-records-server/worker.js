@@ -113,13 +113,26 @@ function normalizePubgRecord(value) {
     result };
 }
 
+// 일정: 앞의 세 분류는 일정명을 적고, 나머지는 분류 이름이 그대로 일정명이 된다.
+const NAMED_CATEGORIES = ["pubg", "lol", "game"];
+const FIXED_CATEGORIES = ["hitcha", "outdoor", "collab"];
+
+function normalizeSchedule(value) {
+  if (!isRecordDate(value?.date)) return null;
+  const { date, category, title = "" } = value;
+  if (FIXED_CATEGORIES.includes(category)) return { date, category, title: "" };
+  if (!NAMED_CATEGORIES.includes(category) || typeof title !== "string" || !title.trim() || title.trim().length > 40) return null;
+  return { date, category, title: title.trim() };
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     const { method } = request;
     const pubg = pathname === "/pubg/records" || pathname === "/pubg/authorize";
-    const route = pubg ? pathname.slice("/pubg".length) : pathname;
-    const databaseName = pubg ? "pubg-records" : "land-records";
+    const schedule = pathname === "/schedule/records" || pathname === "/schedule/authorize";
+    const route = pubg ? pathname.slice("/pubg".length) : schedule ? pathname.slice("/schedule".length) : pathname;
+    const databaseName = pubg ? "pubg-records" : schedule ? "schedule" : "land-records";
     const publicRead = method === "GET" && route === "/records";
     const origin = request.headers.get("Origin");
     const headers = {
@@ -154,7 +167,7 @@ export default {
 
     const { action, id, updatedAt } = payload;
     let body;
-    if (action === "import" && !pubg) {
+    if (action === "import" && !pubg && !schedule) {
       const records = payload.records;
       if (!Array.isArray(records) || records.length < 1 || records.length > 100) return empty(400);
       const normalized = records.map((entry) => ({ id: entry?.id, record: normalizeRecord(entry?.record) }));
@@ -163,7 +176,7 @@ export default {
     } else {
       if (!["add", "edit", "delete"].includes(action) || !recordId(id)) return empty(400);
       if (action !== "add" && !Number.isSafeInteger(updatedAt)) return empty(400);
-      const normalize = pubg ? normalizePubgRecord : normalizeRecord;
+      const normalize = pubg ? normalizePubgRecord : schedule ? normalizeSchedule : normalizeRecord;
       const record = action === "delete" ? null : normalize(payload.record);
       if (action !== "delete" && !record) return empty(400);
       body = { action, id, updatedAt, record };

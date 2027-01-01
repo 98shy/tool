@@ -372,9 +372,12 @@ function yearRecords() {
 }
 
 function renderYearOptions() {
-  const selected = ui.year.value;
+  // 처음 채울 때는 올해를 고른 채로 시작한다. 주소에 ?year=가 있으면 그 연도다.
+  const selected = ui.year.options.length > 1 ? ui.year.value
+    : new URLSearchParams(location.search).get("year") ?? String(new Date().getFullYear());
   const years = new Set((sharedRecords ?? []).map(selectedDate).map((date) => date.slice(0, 4)));
   years.add(String(new Date().getFullYear()));
+  if (/^\d{4}$/.test(selected)) years.add(selected);  // 전적을 읽기 전에도 고른 연도가 남게 한다.
   ui.year.replaceChildren(new Option("전체 연도", ""), ...[...years].sort().reverse().map((value) => new Option(`${value}년`, value)));
   ui.year.value = selected;
 }
@@ -785,7 +788,7 @@ async function saveManaged(payload) {
     if (!response) return;
     sharedRecords = await response.json();
     ui.loadStatus.hidden = true;
-    if (payload.action === "add") ui.year.value = "";  // 방금 추가한 기록이 보이게 한다.
+    if (payload.action === "add") ui.year.value = payload.record.date.slice(0, 4);  // 방금 추가한 기록이 보이게 한다.
     renderHistory();
     closeManage();
   } catch {

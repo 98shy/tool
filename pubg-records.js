@@ -97,9 +97,12 @@ function yearRecords() {
 }
 
 function renderYearOptions() {
-  const selected = year.value;
+  // 처음 채울 때는 올해를 고른 채로 시작한다. 주소에 ?year=가 있으면 그 연도다.
+  const selected = year.options.length > 1 ? year.value
+    : new URLSearchParams(location.search).get("year") ?? String(new Date().getFullYear());
   const years = new Set((records ?? []).map(({ date }) => date).map((date) => date.slice(0, 4)));
   years.add(String(new Date().getFullYear()));
+  if (/^\d{4}$/.test(selected)) years.add(selected);  // 전적을 읽기 전에도 고른 연도가 남게 한다.
   year.replaceChildren(new Option("전체 연도", ""), ...[...years].sort().reverse().map((value) => new Option(`${value}년`, value)));
   year.value = selected;
 }
@@ -874,7 +877,7 @@ async function saveChange(record) {
   ++requestVersion;
   records = data;
   if (action === "add") {
-    year.value = "";
+    year.value = record.date.slice(0, 4);  // 방금 추가한 기록의 연도를 보여준다.
     month.value = "";
     typeFilter.value = "";
     listLimit = PAGE_SIZE;

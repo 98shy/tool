@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="수힛의 일정 달력" />
+    <title>일정</title>
+    <link rel="icon" href="assets/favicon.png?v=1" />
+    <link rel="stylesheet" href="styles.css?v=186" />
+    <link rel="stylesheet" href="schedule.css?v=1" />
+    <script src="schedule.js?v=1" defer></script>
+    <script type="module" src="category-cats.js?v=21"></script>
+  </head>
+  <body class="history-page schedule-page">
+    <main class="history-page__shell">
+      <nav class="main-return" aria-label="사이트 이동">
+        <button id="scheduleAdd" class="mixer-button mixer-button--primary" type="button">추가</button>
+        <a href="./">메인으로</a>
+      </nav>
+      <h1 class="sr-only">일정</h1>
+      <p id="scheduleStatus" class="history-load-status" role="status">일정을 불러오는 중입니다.</p>
+
+      <section class="history-card" data-cat-record aria-labelledby="scheduleMonth">
+        <div class="calendar-head">
+          <button id="schedulePrev" class="mixer-button mixer-button--secondary" type="button" aria-label="이전 달">‹</button>
+          <h2 id="scheduleMonth" class="history-section-title" aria-live="polite"></h2>
+          <button id="scheduleNext" class="mixer-button mixer-button--secondary" type="button" aria-label="다음 달">›</button>
+          <button id="scheduleToday" class="mixer-button mixer-button--secondary" type="button">오늘</button>
+        </div>
+        <div class="calendar-week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+        <div id="scheduleGrid" class="calendar-grid"></div>
+      </section>
+
+      <section class="history-card" aria-labelledby="scheduleDayTitle">
+        <h2 id="scheduleDayTitle" class="history-section-title"></h2>
+        <ul id="scheduleDayList" class="day-list"></ul>
+        <p id="scheduleDayEmpty" class="history-empty" hidden>이 날의 일정이 없습니다.</p>
+      </section>
+    </main>
+    <div class="category-cats" hidden>
+      <button type="button" class="category-cat" data-cat="silver-tabby" aria-label="은회색 고양이 쓰다듬기"></button>
+    </div>
+    <dialog id="scheduleDialog" class="history-manage" aria-labelledby="scheduleDialogTitle">
+      <h2 id="scheduleDialogTitle">일정 관리</h2>
+      <form id="schedulePasswordForm" class="history-manage__form">
+        <label for="schedulePassword">관리자 비밀번호</label>
+        <input id="schedulePassword" type="password" autocomplete="current-password" required />
+        <div class="history-manage__actions">
+          <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
+          <button type="submit" class="mixer-button mixer-button--primary">확인</button>
+        </div>
+      </form>
+      <form id="scheduleEditorForm" class="history-manage__form" hidden>
+        <div class="history-manage__fields">
+          <label>날짜<input name="date" type="date" required /></label>
+          <label>카테고리
+            <select name="category">
+              <option value="pubg">배틀그라운드</option>
+              <option value="lol">리그오브레전드</option>
+              <option value="game">종합게임</option>
+              <option value="hitcha">힛차</option>
+              <option value="outdoor">야외방송</option>
+              <option value="collab">합동방송</option>
+            </select>
+          </label>
+        </div>
+        <label id="scheduleTitleField">일정명<input name="title" type="text" lang="ko" autocomplete="off" maxlength="40" placeholder="일정명을 입력하세요" required /></label>
+        <div class="history-manage__actions">
+          <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
+          <button type="submit" class="mixer-button mixer-button--primary">저장</button>
+        </div>
+      </form>
+      <form id="scheduleDeleteForm" class="history-manage__form" hidden>
+        <p id="scheduleDeleteText"></p>
+        <div class="history-manage__actions">
+          <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
+          <button type="submit" class="mixer-button mixer-button--primary">삭제</button>
+        </div>
+      </form>
+      <p id="scheduleDialogStatus" class="history-manage__status" role="status"></p>
+    </dialog>
+  </body>
+</html>
