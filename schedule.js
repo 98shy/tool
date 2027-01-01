@@ -59,8 +59,10 @@
   // 아직 오지 않은 날의 일정은 "예정", 당일부터는 순서대로 1부·2부다.
   // 힛차와 휴방은 방송 순서가 아니라서 어느 쪽도 붙이지 않고 세지도 않는다.
   function partsOf(entries) {
+    // 힛차인 날에 남은 전적은 방송 없이 한 것이라 "비방"으로 적고 부에 세지 않는다.
+    const hitchaDay = entries.some(({ hitcha }) => hitcha);
     let part = 0;
-    return entries.map(({ style, date }) => (style === "hitcha" || style === "off" ? "" : date > today ? "예정" : `${(part += 1)}부`));
+    return entries.map(({ style, date, items }) => (style === "hitcha" || style === "off" ? "" : hitchaDay && items ? "비방" : date > today ? "예정" : `${(part += 1)}부`));
   }
 
   // 같은 날 같은 종류의 전적은 한 일정으로 묶는다.
@@ -147,7 +149,7 @@
       }
       entries.forEach(({ style, hitcha }, index) => {
         const planned = parts[index] === "예정";
-        const chip = make("span", `calendar-chip is-${style}${planned ? " is-planned" : ""}`);
+        const chip = make("span", `calendar-chip is-${style}${planned ? " is-planned" : ""}${parts[index] === "비방" ? " is-offair" : ""}`);
         if (planned) chip.append(make("span", "calendar-chip__name", labels[index]), make("span", "calendar-chip__planned", "예정"));
         else chip.textContent = labels[index];
         if (hitcha && style !== "hitcha") chip.prepend(make("span", "hitcha-mark"));
@@ -210,8 +212,8 @@
       const item = make("li", "day-entry");
       item.dataset.key = entry.key;
       const head = make("div", "day-entry__head");
-      if (parts[index]) head.append(make("span", `day-entry__part${parts[index] === "예정" ? " is-planned" : ""}`, parts[index]));
-      head.append(make("span", `calendar-chip is-${entry.style}`, CATEGORIES[entry.style]));
+      if (parts[index]) head.append(make("span", `day-entry__part${parts[index] === "예정" ? " is-planned" : parts[index] === "비방" ? " is-offair" : ""}`, parts[index]));
+      head.append(make("span", `calendar-chip is-${entry.style}${parts[index] === "비방" ? " is-offair" : ""}`, CATEGORIES[entry.style]));
       if (entry.hitcha && entry.style !== "hitcha") head.append(make("span", "calendar-chip is-hitcha", CATEGORIES.hitcha));
       if (entries.length > 1) {
         // 손잡이: 바로 끌 수 있고, 키보드로는 위·아래 화살표로 옮긴다.
