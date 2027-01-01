@@ -115,7 +115,7 @@ function normalizePubgRecord(value) {
 
 // 일정: 앞의 세 분류는 일정명을 적고, 나머지는 분류 이름이 그대로 일정명이 된다.
 const NAMED_CATEGORIES = ["pubg", "lol", "game"];
-const FIXED_CATEGORIES = ["hitcha", "outdoor", "collab"];
+const FIXED_CATEGORIES = ["outdoor", "collab"];
 
 function normalizeSchedule(value) {
   if (!isRecordDate(value?.date)) return null;
@@ -125,9 +125,35 @@ function normalizeSchedule(value) {
     const { keys } = value;
     return Array.isArray(keys) && keys.length >= 1 && keys.length <= 50 && keys.every(recordId) ? { date, category, keys } : null;
   }
-  if (FIXED_CATEGORIES.includes(category)) return { date, category, title: "" };
-  if (!NAMED_CATEGORIES.includes(category) || typeof title !== "string" || !title.trim() || title.trim().length > 40) return null;
-  return { date, category, title: title.trim() };
+  // 힛차는 분류가 아니라 체크 표시다. 예전 화면이 분류로 보내면 표시로 바꿔 받는다.
+  if (category === "hitcha") return { date, category: "pubg", title: "", hitcha: true };
+  const mark = value.hitcha === true ? { hitcha: true } : {};
+  if (FIXED_CATEGORIES.includes(category)) return { date, category, title: "", ...mark };
+  if (!NAMED_CATEGORIES.includes(category) || typeof title !== "string" || title.trim().length > 40 ||
+      (!title.trim() && !mark.hitcha)) return null;
+  return { date, category, title: title.trim(), ...mark };
+}
+
+// 일정표는 비밀번호를 한 번 확인하면 만료 시각에 서명한 값을 준다. 일정표에서만 통하고,
+// 비밀번호를 바꾸면 모두 무효가 된다.
+const TOKEN_LIFETIME = 365 * 24 * 60 * 60 * 1000;
+
+async function scheduleToken(password, expires) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(`schedule:${expires}`));
+  return `${expires}.${Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function sameText(a, b) {
+  const left = encoder.encode(a);
+  const right = encoder.encode(b);
+  return left.byteLength === right.byteLength && crypto.subtle.timingSafeEqual(left, right);
+}
+
+async function validToken(password, token) {
+  if (typeof token !== "string" || token.length > 100) return false;
+  const expires = Number(token.split(".")[0]);
+  return Number.isSafeInteger(expires) && expires > Date.now() && sameText(token, await scheduleToken(password, expires));
 }
 
 export default {
@@ -165,10 +191,12 @@ export default {
       return new Response(null, { status: 429, headers: { ...headers, "Retry-After": "60" } });
     }
     const payload = await readBody(request);
-    const password = typeof payload?.password === "string" ? encoder.encode(payload.password) : new Uint8Array();
-    const expected = encoder.encode(env.LAND_RECORDS_PASSWORD);
-    if (password.byteLength !== expected.byteLength || !crypto.subtle.timingSafeEqual(password, expected)) return empty(401);
-    if (route === "/authorize") return empty(204);
+    const byPassword = typeof payload?.password === "string" && sameText(payload.password, env.LAND_RECORDS_PASSWORD);
+    if (!byPassword && !(schedule && await validToken(env.LAND_RECORDS_PASSWORD, payload?.token))) return empty(401);
+    if (route === "/authorize") {
+      if (!schedule || !byPassword) return empty(204);
+      return Response.json({ token: await scheduleToken(env.LAND_RECORDS_PASSWORD, Date.now() + TOKEN_LIFETIME) }, { headers });
+    }
 
     const { action, id, updatedAt } = payload;
     let body;

@@ -7,8 +7,8 @@
     <title>일정표</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=186" />
-    <link rel="stylesheet" href="schedule.css?v=3" />
-    <script src="schedule.js?v=3" defer></script>
+    <link rel="stylesheet" href="schedule.css?v=4" />
+    <script src="schedule.js?v=4" defer></script>
   </head>
   <body class="history-page schedule-page">
     <main class="history-page__shell">
@@ -41,7 +41,10 @@
           <button id="scheduleAdd" class="mixer-button mixer-button--primary" type="button">추가</button>
         </div>
         <div id="schedulePanel" class="day-panel" hidden>
-          <h3 id="schedulePanelTitle"></h3>
+          <div class="day-panel__head">
+            <h3 id="schedulePanelTitle"></h3>
+            <label id="scheduleHitchaField" class="day-panel__check" hidden><input name="hitcha" type="checkbox" form="scheduleEditorForm" />힛차</label>
+          </div>
           <form id="schedulePasswordForm">
             <label>관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
             <div class="day-panel__actions">
@@ -57,7 +60,6 @@
                   <option value="pubg">배틀그라운드</option>
                   <option value="lol">리그오브레전드</option>
                   <option value="game">종합게임</option>
-                  <option value="hitcha">힛차</option>
                   <option value="outdoor">야외방송</option>
                   <option value="collab">합동방송</option>
                 </select>
