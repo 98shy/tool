@@ -257,7 +257,12 @@
           return row;
         }));
         item.append(list);
-        if (entry.key === "auto-land") actions.append(button("이름 수정", `${entry.name} 이름 수정`, () => start("rename", entry)));
+        // 랜드는 일정명 옆에 수정 버튼을 둔다.
+        if (entry.key === "auto-land") {
+          const row = make("div", "day-entry__title");
+          row.append(item.querySelector(".day-entry__name") ?? make("strong", "day-entry__name", entry.name), button("수정", `${entry.name} 일정명 수정`, () => start("rename", entry)));
+          list.before(row);
+        }
       } else if (entry.id === confirming) {
         // 지우기 전 확인은 그 일정 카드 안에서 받는다.
         const remove = button("삭제", `${entry.name} 삭제 확인`, () => void save());

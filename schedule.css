@@ -82,6 +82,8 @@
 .day-toggle input:checked + span { border-color: transparent; background: var(--fill); color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 18%); }
 .day-toggle input:checked + span::before { border-color: #fff; background: #fff; color: var(--tone); }
 .day-toggle input:focus-visible + span { outline: 2px solid var(--tone); outline-offset: 2px; }
+.day-entry__title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.day-entry__title button { flex: 0 0 auto; min-height: 30px; padding: 2px 12px; font-size: 13px; }
 .day-entry__range { color: #56688f; font-size: 13px; font-weight: 800; }
 .hitcha-mark { position: relative; display: inline-block; vertical-align: -2px; width: 13px; height: 13px; margin-right: 4px; border-radius: 3px; background: linear-gradient(135deg, #ff7a59, #e0356b); box-shadow: 0 0 0 1px #fff9; }
 .hitcha-mark::after { content: ""; position: absolute; inset: 1.5px; background: #fff; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M10 22c.3-5 1-9 3-12M13 10c-2.5-2.500-6.5-2-9 .5M13 10c-1-3.500-4-6-7.500-6M13 10c0-3.5 2.500-6.500 6.500-6.500M13 10c3-1.5 6.500-.5 8 2.500M6 22h10'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M10 22c.3-5 1-9 3-12M13 10c-2.5-2.500-6.5-2-9 .5M13 10c-1-3.500-4-6-7.500-6M13 10c0-3.5 2.500-6.500 6.500-6.500M13 10c3-1.5 6.500-.5 8 2.500M6 22h10'/%3E%3C/svg%3E") center / contain no-repeat; }
