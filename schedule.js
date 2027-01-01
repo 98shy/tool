@@ -257,6 +257,24 @@
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !dialog.open) void load(); });
 
+  // 메모장처럼 잠든 고양이 셋의 자리와 보는 방향을 들어올 때마다 바꾼다.
+  function arrangeSleepingCats() {
+    const row = document.querySelector(".schedule-cats");
+    const cats = [...row.children];
+    const key = "rongbaram-land:schedule-cat-positions";
+    let offset = Math.floor(Math.random() * cats.length);
+    try {
+      const previous = sessionStorage.getItem(key);
+      if (previous !== null) offset = (Number(previous) + 1 + Math.floor(Math.random() * (cats.length - 1))) % cats.length;
+      sessionStorage.setItem(key, String(offset));
+    } catch {
+      // 저장소를 못 써도 자리는 정한다.
+    }
+    for (const cat of cats) cat.style.scale = Math.random() < 0.5 ? "-1 1" : "1 1";
+    row.append(...cats.slice(offset), ...cats.slice(0, offset));
+  }
+
+  arrangeSleepingCats();
   render();
   void load();
 })();
