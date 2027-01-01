@@ -25,14 +25,17 @@
 
   // 그날의 순서는 category "order"인 항목에 일정 열쇠 목록으로 저장한다.
   const orderOf = (date) => schedules.find((entry) => entry.category === "order" && entry.date === date);
+  // 전적에서 만든 배틀그라운드 랜드는 날짜마다 일정명을 바꿀 수 있다. category "name"인 항목에 저장한다.
+  const renameOf = (date, key) => schedules.find((entry) => entry.category === "name" && entry.date === date && entry.key === key);
   // 휴방은 시작일(date)부터 종료일(until)까지 모든 날에 보인다.
   const covers = (entry, date) => entry.date === date || (entry.off === true && entry.date < date && date <= entry.until);
   function entriesOn(date) {
     const entries = [
-      ...schedules.filter((entry) => entry.category !== "order" && covers(entry, date))
+      ...schedules.filter((entry) => entry.category !== "order" && entry.category !== "name" && covers(entry, date))
         .sort((a, b) => a.createdAt - b.createdAt)
         .map(describeSchedule),
-      ...records.filter((entry) => entry.date === date),
+      ...records.filter((entry) => entry.date === date)
+        .map((entry) => ({ ...entry, name: renameOf(date, entry.key)?.title ?? entry.name })),
     ];
     const keys = orderOf(date)?.keys ?? [];
     const rank = ({ key }) => (keys.includes(key) ? keys.indexOf(key) : keys.length);
@@ -254,6 +257,7 @@
           return row;
         }));
         item.append(list);
+        if (entry.key === "auto-land") actions.append(button("이름 수정", `${entry.name} 이름 수정`, () => start("rename", entry)));
       } else if (entry.id === confirming) {
         // 지우기 전 확인은 그 일정 카드 안에서 받는다.
         const remove = button("삭제", `${entry.name} 삭제 확인`, () => void save());
@@ -288,6 +292,8 @@
   const passwordInput = passwordForm.elements.password;
   const editor = byId("scheduleEditorForm");
   const status = byId("schedulePanelStatus");
+  const nameForm = byId("scheduleNameForm");
+  const nameInput = nameForm.elements.title;
   const { date: dateInput, category: categoryInput, title: titleInput, hitcha: hitchaInput, off: offInput, until: untilInput } = editor.elements;
   let operation;
   let confirming = "";  // 삭제를 확인받고 있는 일정
@@ -309,7 +315,7 @@
   function showPanel(title, form) {
     panel.hidden = false;
     byId("schedulePanelTitle").textContent = title;
-    for (const node of [passwordForm, editor]) node.hidden = node !== form;
+    for (const node of [passwordForm, editor, nameForm]) node.hidden = node !== form;
     byId("scheduleChecks").hidden = form !== editor;
     status.textContent = "";
     panel.scrollIntoView({ block: "nearest" });
@@ -340,6 +346,12 @@
   function proceed() {
     const { action, entry, date } = operation;
     if (action === "move") { void move(); return; }
+    if (action === "rename") {
+      nameInput.value = renameOf(date, entry.key)?.title ?? "";
+      showPanel("일정명 수정", nameForm);
+      nameInput.focus();
+      return;
+    }
     if (action === "delete") {
       panel.hidden = true;
       confirming = entry.id;
@@ -427,6 +439,20 @@
     if (record) {
       selected = record.date;
       shownMonth = record.date.slice(0, 7);
+    }
+    closePanel();
+    render();
+  }
+
+  // 이름을 비우면 저장한 이름을 지워 원래 이름("랜드")으로 돌아간다.
+  async function rename() {
+    const { entry, date } = operation;
+    const saved = renameOf(date, entry.key);
+    const title = nameInput.value.trim();
+    if (title || saved) {
+      const action = !title ? "delete" : saved ? "edit" : "add";
+      const record = title ? { date, category: "name", key: entry.key, title } : undefined;
+      if (!await write(action, saved?.id ?? `name-${date}-land`, saved?.updatedAt, record)) return;
     }
     closePanel();
     render();
@@ -537,6 +563,10 @@
     void save(offInput.checked
       ? { date: dateInput.value, category: "pubg", title: "", off: true, until: untilInput.value }
       : { date: dateInput.value, category: categoryInput.value, title: titleInput.disabled ? "" : titleInput.value, hitcha: hitchaInput.checked });
+  });
+  nameForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void rename();
   });
   // 휴방과 힛차는 둘 중 하나만 고른다.
   offInput.addEventListener("change", () => { if (offInput.checked) hitchaInput.checked = false; toggleFields(); });

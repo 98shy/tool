@@ -125,6 +125,11 @@ function normalizeSchedule(value) {
     const { keys } = value;
     return Array.isArray(keys) && keys.length >= 1 && keys.length <= 50 && keys.every(recordId) ? { date, category, keys } : null;
   }
+  // 전적에서 만든 배틀그라운드 랜드의 그날 일정명.
+  if (category === "name") {
+    return value.key === "auto-land" && typeof title === "string" && title.trim() && title.trim().length <= 40
+      ? { date, category, key: value.key, title: title.trim() } : null;
+  }
   // 힛차는 분류가 아니라 체크 표시다. 예전 화면이 분류로 보내면 표시로 바꿔 받는다.
   if (category === "hitcha") return { date, category: "pubg", title: "", hitcha: true };
   // 휴방은 시작일(date)부터 종료일(until)까지의 기간이다.
