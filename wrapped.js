@@ -968,9 +968,11 @@ function start() {
 const REPLAY_AFTER = 10 * 60_000, REPLAY_LEAD = 20_000;
 let sunOffset = 0;
 
-function startSunrise() {
+// from을 주면 그 순간의 20초 전부터 다시 보여준다.
+function startSunrise(from) {
   const now = Date.now();
-  sunOffset = now < SUNRISE_AT + REPLAY_AFTER ? 0 : SUNRISE_AT - REPLAY_LEAD - now;
+  sunOffset = from ? from - REPLAY_LEAD - now
+    : now < SUNRISE_AT + REPLAY_AFTER ? 0 : SUNRISE_AT - REPLAY_LEAD - now;
   open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
   unlockAudio();  // 누른 순간에 깨워 두어야 0시와 일출 때 음악이 나온다.
 }
@@ -991,3 +993,21 @@ dialog.addEventListener("close", () => {
   playTrack(null);
 });
 addEventListener("resize", () => { if (dialog.open) resize(); });
+
+// 카운트다운만 바로 보는 주소: ?countdown=midnight 또는 ?countdown=sunrise
+const countdownAt = { midnight: MIDNIGHT, sunrise: SUNRISE_AT }[new URLSearchParams(location.search).get("countdown")];
+if (countdownAt) {
+  // 소리는 사용자가 한 번 눌러야 나오므로 시작 버튼을 먼저 보여준다.
+  const gate = document.createElement("dialog");
+  gate.className = "countdown-gate";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "▶ 카운트다운 시작";
+  button.addEventListener("click", () => {
+    gate.close();
+    startSunrise(countdownAt);
+  });
+  gate.append(button);
+  document.body.append(gate);
+  gate.showModal();
+}
