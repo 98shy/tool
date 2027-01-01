@@ -120,6 +120,11 @@ const FIXED_CATEGORIES = ["hitcha", "outdoor", "collab"];
 function normalizeSchedule(value) {
   if (!isRecordDate(value?.date)) return null;
   const { date, category, title = "" } = value;
+  // 그날 일정의 순서. keys는 일정 id이거나 전적에서 만든 일정의 "auto-종류"다.
+  if (category === "order") {
+    const { keys } = value;
+    return Array.isArray(keys) && keys.length >= 1 && keys.length <= 50 && keys.every(recordId) ? { date, category, keys } : null;
+  }
   if (FIXED_CATEGORIES.includes(category)) return { date, category, title: "" };
   if (!NAMED_CATEGORIES.includes(category) || typeof title !== "string" || !title.trim() || title.trim().length > 40) return null;
   return { date, category, title: title.trim() };

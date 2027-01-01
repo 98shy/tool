@@ -20,27 +20,53 @@
   let shownMonth = today.slice(0, 7);
   let schedules = [];
   let records = [];  // 전적에서 만든 일정
+  const RESULTS = { win: "승", loss: "패", draw: "무" };
+  const narrow = matchMedia("(max-width: 900px)");
 
-  const entriesOn = (date) => [
-    ...schedules.filter((entry) => entry.date === date)
-      .map((entry) => ({ ...entry, name: entry.title || CATEGORIES[entry.category] }))
-      .sort((a, b) => a.createdAt - b.createdAt),
-    ...records.filter((entry) => entry.date === date),
-  ];
+  // 그날의 순서는 category "order"인 항목에 일정 열쇠 목록으로 저장한다.
+  const orderOf = (date) => schedules.find((entry) => entry.category === "order" && entry.date === date);
+  function entriesOn(date) {
+    const entries = [
+      ...schedules.filter((entry) => entry.date === date && entry.category !== "order")
+        .sort((a, b) => a.createdAt - b.createdAt)
+        .map((entry) => ({ ...entry, key: entry.id, name: entry.title || CATEGORIES[entry.category] })),
+      ...records.filter((entry) => entry.date === date),
+    ];
+    const keys = orderOf(date)?.keys ?? [];
+    const rank = ({ key }) => (keys.includes(key) ? keys.indexOf(key) : keys.length);
+    return entries.sort((a, b) => rank(a) - rank(b));
+  }
 
-  // 같은 날 같은 종류의 전적은 하나로 묶고 건수를 센다.
+  // 같은 날 같은 종류의 전적은 한 일정으로 묶는다.
   function fromRecords(list, describe) {
     const days = new Map();
-    for (const record of list) {
+    for (const record of [...list].sort((a, b) => a.createdAt - b.createdAt)) {
       const date = record.date || (record.createdAt ? seoulDay(record.createdAt) : "");
-      const { name, category, link } = describe(record);
+      const { type, name, category, link } = describe(record);
       if (!date || !name) continue;
-      const key = `${date}|${name}`;
-      const entry = days.get(key) ?? { date, name, category, link, count: 0 };
-      entry.count += 1;
-      days.set(key, entry);
+      const key = `auto-${type}`;
+      const entry = days.get(`${date}|${key}`) ?? { date, key, name, category, link, items: [] };
+      entry.items.push(record);
+      days.set(`${date}|${key}`, entry);
     }
     return [...days.values()];
+  }
+
+  // 전적 한 건의 승패와 내용
+  function pubgGame(record) {
+    const placement = record.type === "factory" || (record.type === "land" && record.landFormat !== "funding");
+    const detail = placement
+      ? [record.surrendered ? "서렌" : record.rank ? `${record.rank}위` : "",
+        record.score == null ? "" : `${record.score}점${record.targetScore == null ? "" : ` / 목표 ${record.targetScore}`}`]
+      : [record.score == null ? "" : [record.score, ...(record.opponentScores ?? [record.opponentScore ?? "—"])].join(" : "),
+        record.balance ? `밸런스 ${record.balance}` : ""];
+    return { result: record.result, text: detail.filter(Boolean).join(" · ") };
+  }
+  function landGame({ wins, losses, balance }) {
+    return {
+      result: wins > losses ? "win" : wins < losses ? "loss" : "draw",
+      text: [`${wins}승 ${losses}패`, balance ? `밸런스 ${balance}` : ""].filter(Boolean).join(" · "),
+    };
   }
 
   async function read(path) {
@@ -58,8 +84,8 @@
     if (request !== loading) return;
     if (own.status === "fulfilled") schedules = own.value;
     records = [
-      ...(pubg.status === "fulfilled" ? fromRecords(pubg.value, ({ type }) => ({ name: PUBG_NAMES[type], category: "pubg", link: "pubg-records.html" })) : []),
-      ...(land.status === "fulfilled" ? fromRecords(land.value, () => ({ name: "룽바람 랜드", category: "lol", link: "history.html" })) : []),
+      ...(pubg.status === "fulfilled" ? fromRecords(pubg.value, ({ type }) => ({ type, name: PUBG_NAMES[type], category: "pubg", link: "pubg-records.html" })) : []),
+      ...(land.status === "fulfilled" ? fromRecords(land.value, () => ({ type: "rongbaram", name: "룽바람 랜드", category: "lol", link: "history.html" })) : []),
     ];
     const failed = [own, pubg, land].some(({ status }) => status === "rejected");
     byId("scheduleStatus").textContent = failed ? "일부 일정을 불러오지 못했습니다. 페이지를 새로고침해 주세요." : "";
@@ -76,18 +102,39 @@
     for (let day = 1; day <= days; day += 1) {
       const date = `${shownMonth}-${String(day).padStart(2, "0")}`;
       const entries = entriesOn(date);
+      const labels = entries.map(({ name }, index) => (entries.length > 1 ? `${index + 1}부 ${name}` : name));
       const cell = make("button", `calendar-day${date === today ? " is-today" : ""}`);
       cell.type = "button";
       cell.dataset.date = date;
       cell.setAttribute("aria-pressed", String(date === selected));
-      cell.setAttribute("aria-label", `${month}월 ${day}일, ${entries.length ? entries.map(({ name }) => name).join(", ") : "일정 없음"}`);
+      cell.setAttribute("aria-label", `${month}월 ${day}일, ${labels.join(", ") || "일정 없음"}`);
       cell.append(make("span", "calendar-day__number", String(day)));
-      for (const { name, category } of entries.slice(0, CELL_LIMIT)) cell.append(make("span", `calendar-chip is-${category}`, name));
-      if (entries.length > CELL_LIMIT) cell.append(make("span", "calendar-more", `+${entries.length - CELL_LIMIT}`));
+      entries.forEach(({ category }, index) => cell.append(make("span", `calendar-chip is-${category}`, labels[index])));
+      cell.append(make("span", "calendar-more"));
       cells.push(cell);
     }
     byId("scheduleGrid").replaceChildren(...cells);
+    fitCells();
     renderDay();
+  }
+
+  // 칸에 안 들어가는 일정은 접고 몇 개가 더 있는지 적는다.
+  function fitCells() {
+    for (const cell of byId("scheduleGrid").querySelectorAll(".calendar-day")) {
+      const chips = [...cell.querySelectorAll(".calendar-chip")];
+      const more = cell.querySelector(".calendar-more");
+      let shown = narrow.matches ? Math.min(chips.length, CELL_LIMIT) : chips.length;
+      const apply = () => {
+        chips.forEach((chip, index) => { chip.hidden = index >= shown; });
+        more.hidden = shown === chips.length;
+        more.textContent = `+${chips.length - shown}`;
+      };
+      apply();
+      while (shown > 0 && cell.scrollHeight > cell.clientHeight + 1) {
+        shown -= 1;
+        apply();
+      }
+    }
   }
 
   function renderDay() {
@@ -95,23 +142,54 @@
     const weekday = "일월화수목금토"[new Date(selected).getUTCDay()];
     byId("scheduleDayTitle").textContent = `${month}월 ${day}일 (${weekday})`;
     const entries = entriesOn(selected);
-    byId("scheduleDayList").replaceChildren(...entries.map((entry) => {
+    const button = (label, name, onClick) => {
+      const node = make("button", "mixer-button mixer-button--secondary", label);
+      node.type = "button";
+      node.setAttribute("aria-label", name);
+      node.addEventListener("click", onClick);
+      return node;
+    };
+    byId("scheduleDayList").replaceChildren(...entries.map((entry, index) => {
       const item = make("li", "day-entry");
-      item.append(make("span", `calendar-chip is-${entry.category}`, CATEGORIES[entry.category]));
+      const head = make("div", "day-entry__head");
+      if (entries.length > 1) head.append(make("span", "day-entry__part", `${index + 1}부`));
+      head.append(make("span", `calendar-chip is-${entry.category}`, CATEGORIES[entry.category]));
+      if (entries.length > 1) {
+        const moves = make("span", "day-entry__moves");
+        for (const [step, arrow, label] of [[-1, "▲", "앞 순서로"], [1, "▼", "뒤 순서로"]]) {
+          const node = button(arrow, `${entry.name} ${label}`, () => start("move", entry, step));
+          node.disabled = !entries[index + step];
+          moves.append(node);
+        }
+        head.append(moves);
+      }
+      item.append(head);
       // 분류 이름이 곧 일정명이면 한 번만 쓴다.
       if (entry.name !== CATEGORIES[entry.category]) item.append(make("strong", "day-entry__name", entry.name));
-      const actions = make("span", "day-entry__actions");
-      if (entry.link) {
-        const link = make("a", "mixer-button mixer-button--secondary", `전적 ${entry.count}건 보기`);
+
+      const actions = make("div", "day-entry__actions");
+      if (entry.items) {
+        const games = entry.items.map(entry.category === "pubg" ? pubgGame : landGame);
+        const count = (result) => games.filter((game) => game.result === result).length;
+        const list = make("ul", "game-list");
+        list.append(...games.map(({ result, text }) => {
+          const row = make("li", "game-row");
+          row.append(make("span", `game-result is-${result}`, RESULTS[result] ?? "—"), make("span", "game-text", text));
+          return row;
+        }));
+        item.append(list);
+        if (games.length > 1) {
+          const total = [`${count("win")}승`, count("draw") ? `${count("draw")}무` : "", `${count("loss")}패`].filter(Boolean).join(" ");
+          actions.append(make("span", "day-entry__total", `합계 ${total}`));
+        }
+        const link = make("a", "mixer-button mixer-button--secondary", "전적 보기");
         link.href = `${entry.link}?year=${entry.date.slice(0, 4)}`;
         actions.append(link);
       } else {
-        for (const [action, label] of [["edit", "수정"], ["delete", "삭제"]]) {
-          const button = make("button", "mixer-button mixer-button--secondary", label);
-          button.type = "button";
-          button.addEventListener("click", () => openDialog(action, entry));
-          actions.append(button);
-        }
+        actions.append(
+          button("수정", `${entry.name} 수정`, () => start("edit", entry)),
+          button("삭제", `${entry.name} 삭제`, () => start("delete", entry)),
+        );
       }
       item.append(actions);
       return item;
@@ -123,16 +201,18 @@
     const [year, month] = shownMonth.split("-").map(Number);
     shownMonth = new Date(Date.UTC(year, month - 1 + step, 1)).toISOString().slice(0, 7);
     selected = shownMonth === today.slice(0, 7) ? today : `${shownMonth}-01`;
+    closePanel();
     render();
   }
 
-  // ---------- 추가·수정·삭제 (관리 비밀번호) ----------
-  const dialog = byId("scheduleDialog");
+  // ---------- 추가·수정·삭제·순서 (관리 비밀번호) ----------
+  // 세부 일정란 안에서 처리한다. 비밀번호는 한 번 확인하면 페이지를 떠나거나 잠글 때까지 메모리에만 둔다.
+  const panel = byId("schedulePanel");
   const passwordForm = byId("schedulePasswordForm");
-  const passwordInput = byId("schedulePassword");
+  const passwordInput = passwordForm.elements.password;
   const editor = byId("scheduleEditorForm");
   const deleteForm = byId("scheduleDeleteForm");
-  const status = byId("scheduleDialogStatus");
+  const status = byId("schedulePanelStatus");
   const { date: dateInput, category: categoryInput, title: titleInput } = editor.elements;
   let operation;
   let credential = "";
@@ -144,28 +224,53 @@
     titleInput.disabled = !named;  // 숨긴 칸이 저장을 막지 않게 한다.
   }
 
-  function openDialog(action, entry) {
-    if (dialog.open) return;
-    operation = { action, entry, id: entry?.id ?? crypto.randomUUID() };
-    byId("scheduleDialogTitle").textContent = { add: "일정 추가", edit: "일정 수정", delete: "일정 삭제" }[action];
-    passwordForm.hidden = false;
-    editor.hidden = true;
-    deleteForm.hidden = true;
+  function showPanel(title, form) {
+    panel.hidden = false;
+    byId("schedulePanelTitle").textContent = title;
+    for (const node of [passwordForm, editor, deleteForm]) node.hidden = node !== form;
     status.textContent = "";
-    dialog.showModal();
+    panel.scrollIntoView({ block: "nearest" });
+  }
+
+  function closePanel() {
+    if (busy) return;
+    panel.hidden = true;
+    passwordInput.value = "";
+    operation = null;
+  }
+
+  function start(action, entry, step) {
+    if (busy) return;
+    operation = { action, entry, step, date: selected, id: entry?.id ?? crypto.randomUUID() };
+    if (credential) { proceed(); return; }
+    showPanel("관리자 확인", passwordForm);
     passwordInput.focus();
   }
 
-  function closeDialog() {
-    if (busy) return;
-    dialog.close();
+  function proceed() {
+    const { action, entry, date } = operation;
+    byId("scheduleLock").hidden = false;
+    if (action === "move") { void move(); return; }
+    if (action === "delete") {
+      byId("scheduleDeleteText").textContent = `"${entry.name}" 일정을 삭제할까요?`;
+      showPanel("일정 삭제", deleteForm);
+      return;
+    }
+    dateInput.value = entry?.date ?? date;
+    categoryInput.value = entry?.category ?? "pubg";
+    titleInput.value = entry?.title ?? "";
+    toggleTitle();
+    showPanel(action === "add" ? "일정 추가" : "일정 수정", editor);
+    (titleInput.disabled ? categoryInput : titleInput).focus();
   }
 
   async function send(path, payload) {
     if (busy) return null;
     busy = true;
     status.textContent = "";
-    for (const button of dialog.querySelectorAll("button")) button.disabled = true;
+    const card = panel.closest(".day-card");
+    card.classList.add("is-busy");
+    card.inert = true;
     try {
       const response = await fetch(`${API}/schedule/${path}`, {
         method: "POST",
@@ -174,53 +279,71 @@
         signal: AbortSignal.timeout(10_000),
       });
       if (response.ok) return response;
-      status.textContent = {
+      if (response.status === 401) {
+        credential = "";
+        byId("scheduleLock").hidden = true;
+      }
+      fail({
         400: "날짜, 카테고리, 일정명을 확인해 주세요.",
         401: "비밀번호가 올바르지 않습니다.",
-        409: "다른 곳에서 일정이 변경됐습니다. 페이지를 새로고침해 주세요.",
+        409: "다른 곳에서 일정이 변경돼 다시 불러왔습니다.",
         429: "입력 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
-      }[response.status] ?? "일정 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      }[response.status] ?? "일정 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      if (response.status === 409) void load();
     } catch {
-      status.textContent = "일정 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      fail("일정 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       busy = false;
-      for (const button of dialog.querySelectorAll("button")) button.disabled = false;
+      card.classList.remove("is-busy");
+      card.inert = false;
     }
     return null;
+  }
+
+  // 순서 바꾸기처럼 열린 입력란이 없을 때도 알림이 보이게 한다.
+  function fail(message) {
+    if (panel.hidden) showPanel("알림", null);
+    status.textContent = message;
   }
 
   passwordForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const password = passwordInput.value;
-    if (!await send("authorize", { password }) || !dialog.open) return;
+    if (!await send("authorize", { password }) || !operation) return;
     credential = password;
     passwordInput.value = "";
-    passwordForm.hidden = true;
-    const { action, entry } = operation;
-    if (action === "delete") {
-      byId("scheduleDeleteText").textContent = `"${entry.name}" 일정을 삭제할까요?`;
-      deleteForm.hidden = false;
-      return;
-    }
-    dateInput.value = entry?.date ?? selected;
-    categoryInput.value = entry?.category ?? "pubg";
-    titleInput.value = entry?.title ?? "";
-    toggleTitle();
-    editor.hidden = false;
-    (titleInput.disabled ? categoryInput : titleInput).focus();
+    panel.hidden = true;
+    proceed();
   });
+
+  async function write(action, id, updatedAt, record) {
+    const response = await send("records", { password: credential, action, id, updatedAt, record });
+    if (!response) return false;
+    ++loading;  // 먼저 시작한 읽기가 방금 저장한 내용을 덮지 않게 한다.
+    schedules = await response.json();
+    return true;
+  }
 
   async function save(record) {
     const { action, id, entry } = operation;
-    const response = await send("records", { password: credential, action, id, updatedAt: entry?.updatedAt, record });
-    if (!response) return;
-    ++loading;  // 먼저 시작한 읽기가 방금 저장한 내용을 덮지 않게 한다.
-    schedules = await response.json();
+    if (!await write(action, id, entry?.updatedAt, record)) return;
     if (record) {
       selected = record.date;
       shownMonth = record.date.slice(0, 7);
     }
-    dialog.close();
+    closePanel();
+    render();
+  }
+
+  async function move() {
+    const { entry, step, date } = operation;
+    const keys = entriesOn(date).map(({ key }) => key);
+    const from = keys.indexOf(entry.key);
+    if (from < 0 || !keys[from + step]) return;
+    [keys[from], keys[from + step]] = [keys[from + step], keys[from]];
+    const saved = orderOf(date);
+    if (!await write(saved ? "edit" : "add", saved?.id ?? `order-${date}`, saved?.updatedAt, { date, category: "order", keys })) return;
+    closePanel();
     render();
   }
 
@@ -233,29 +356,32 @@
     void save();
   });
   categoryInput.addEventListener("change", toggleTitle);
-  for (const button of dialog.querySelectorAll("[data-close-schedule]")) button.addEventListener("click", closeDialog);
-  dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
-  dialog.addEventListener("close", () => {
+  for (const button of panel.querySelectorAll("[data-close-schedule]")) button.addEventListener("click", closePanel);
+  panel.addEventListener("keydown", (event) => { if (event.key === "Escape") closePanel(); });
+  byId("scheduleLock").addEventListener("click", () => {
     credential = "";
-    passwordInput.value = "";
+    byId("scheduleLock").hidden = true;
+    closePanel();
   });
 
-  byId("scheduleAdd").addEventListener("click", () => openDialog("add"));
+  byId("scheduleAdd").addEventListener("click", () => start("add"));
   byId("schedulePrev").addEventListener("click", () => moveMonth(-1));
   byId("scheduleNext").addEventListener("click", () => moveMonth(1));
   byId("scheduleToday").addEventListener("click", () => {
     selected = today;
     shownMonth = today.slice(0, 7);
+    closePanel();
     render();
   });
   byId("scheduleGrid").addEventListener("click", (event) => {
     const cell = event.target.closest(".calendar-day");
     if (!cell) return;
+    if (selected !== cell.dataset.date) closePanel();
     selected = cell.dataset.date;
     render();
     byId("scheduleGrid").querySelector(`[data-date="${selected}"]`).focus();
   });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !dialog.open) void load(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && panel.hidden) void load(); });
 
   // 메모장처럼 잠든 고양이 셋의 자리와 보는 방향을 들어올 때마다 바꾼다.
   function arrangeSleepingCats() {
@@ -275,6 +401,8 @@
   }
 
   arrangeSleepingCats();
+  new ResizeObserver(fitCells).observe(byId("scheduleGrid"));
+  document.fonts.ready.then(fitCells);
   render();
   void load();
 })();

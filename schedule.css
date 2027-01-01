@@ -1,29 +1,36 @@
 /* 일정표: 왼쪽은 달력, 오른쪽은 버튼과 고른 날의 일정 */
-.schedule-page .history-page__shell { display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 25vw, 340px); grid-template-rows: auto auto 1fr; grid-template-areas: "status status" "cats nav" "calendar day"; column-gap: 16px; align-items: start; width: min(1480px, calc(100% - 32px)); padding-top: 18px; }
+.schedule-page .history-page__shell { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 33vw, 520px); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "status status" "cats nav" "calendar day"; column-gap: 16px; width: min(1720px, calc(100% - 32px)); height: 100vh; height: 100dvh; min-height: 620px; padding: 0 0 12px; /* 화면 한 장에 담는다. */ }
+.schedule-page { min-height: 0; }
+.schedule-page .history-load-status { margin: 6px 0 0; }
 .schedule-page .history-load-status { grid-area: status; }
 .schedule-page .main-return { grid-area: nav; align-self: end; }
 /* 메모장과 같은 잠든 고양이 셋: 달력 위 테두리에 걸쳐 눕는다. */
-.schedule-cats { grid-area: cats; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; align-self: end; gap: 6px; min-height: 82px; margin-bottom: var(--main-return-gap); padding-inline: 92px; pointer-events: none; }
+.schedule-cats { grid-area: cats; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; align-self: end; gap: 6px; min-height: 62px; margin-bottom: var(--main-return-gap); padding-inline: 92px; pointer-events: none; }
 .schedule-cats img { width: min(100%, 92px); height: auto; justify-self: center; translate: 0 calc(var(--main-return-gap) + 12%); filter: drop-shadow(0 2px 3px #0005); }
 .calendar-card { grid-area: calendar; }
-.day-card { grid-area: day; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }  /* 아래 날짜를 골라도 세부 일정이 보이게 따라온다. */
-.calendar-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.day-card { grid-area: day; min-height: 0; overflow-y: auto; }
+.calendar-card { display: flex; flex-direction: column; min-height: 0; padding-block: 10px; }
+.calendar-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .calendar-head h2 { min-width: 7.5em; margin: 0; font-size: 26px; text-align: center; }
-.calendar-head button { min-width: 40px; min-height: 38px; padding: 2px 12px; font-size: 15px; }
+.calendar-head button { min-width: 40px; min-height: 32px; padding: 2px 12px; font-size: 15px; }
 #scheduleToday { margin-inline-start: auto; }
-.calendar-week, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
-.calendar-week { margin-bottom: 6px; color: var(--muted); font-size: 15px; font-weight: 800; text-align: center; }
+.calendar-week, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendar-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.calendar-week { margin-bottom: 3px; color: var(--muted); font-size: 15px; font-weight: 800; text-align: center; }
 .calendar-week span:first-child, .calendar-grid > :nth-child(7n + 1) .calendar-day__number { color: var(--danger); }
-.calendar-day { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 140px; padding: 7px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.calendar-day { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 0; overflow: hidden; padding: 3px 5px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .calendar-day:hover { border-color: var(--gold); }
 .calendar-day[aria-pressed="true"] { border-color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); background: var(--surface); }
 .calendar-day:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 1px; }
 .calendar-day__number { font-size: 16px; font-weight: 800; }
 .calendar-day.is-today .calendar-day__number { align-self: flex-start; min-width: 27px; border-radius: 999px; background: var(--navy); color: #fff; text-align: center; }
-.calendar-more { color: var(--muted); font-size: 13px; font-weight: 800; }
+.calendar-more { position: absolute; top: 6px; right: 7px; color: var(--muted); font-size: 12px; font-weight: 800; line-height: 1.2; }
+.calendar-chip[hidden], .calendar-more[hidden] { display: none; }
+.calendar-day.is-today .calendar-day__number, .calendar-day__number { flex: 0 0 auto; line-height: 1.25; }
+@media (min-width: 901px) { .calendar-grid .calendar-chip { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }  /* 한 일정은 한 줄로 */
 
 /* 분류별 모양: 배그는 조준경, 롤은 남색·금색과 검, 종합게임은 게임패드, 힛차는 자동차, 야외는 산, 합방은 두 사람 */
-.calendar-chip { display: block; min-width: 0; padding: 4px 7px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 800; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.calendar-chip { display: block; flex: 0 0 auto; min-width: 0; padding: 0 5px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 800; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
 .calendar-chip::before { content: ""; display: inline-block; vertical-align: -2px; margin-right: 5px; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--chip-icon) center / contain no-repeat; mask: var(--chip-icon) center / contain no-repeat; }
 .calendar-chip.is-pubg { background: linear-gradient(135deg, #3a3a2a, #23241a); color: #ffc94d; border-color: #6b6a45; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M12 2v5M12 17v5M2 12h5M17 12h5'/%3E%3C/svg%3E"); }
 .calendar-chip.is-lol { background: linear-gradient(135deg, #12325c, #07162d); color: #f0d694; border-color: #b8944f; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M20 4l-4 .5-9 9 3 3 9-9zM5 12l7 7M8 16l-4 4'/%3E%3C/svg%3E"); }
@@ -32,31 +39,58 @@
 .calendar-chip.is-outdoor { background: linear-gradient(135deg, #3f9b55, #1f6b45); color: #fff; border-color: #185637; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M1.500 20L9 7l4.200 7.200L15.500 11l7 9zM18 3a2.800 2.800 0 1 0 .01 0z'/%3E%3C/svg%3E"); }
 .calendar-chip.is-collab { background: linear-gradient(135deg, #17a2a8, #2b6fc2); color: #fff; border-color: #1f5c9c; --chip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8.500 4a3.700 3.700 0 1 0 .01 0zM17 6a3 3 0 1 0 .01 0zM1.500 20c0-4.200 3-7 7-7s7 2.800 7 7zM16.800 20c0-2.600-.8-4.600-2.200-6.100.7-.4 1.500-.6 2.400-.6 3.200 0 5.500 2.400 5.500 5.700v1z'/%3E%3C/svg%3E"); }
 
-.day-card .history-section-title { font-size: 19px; }
+.day-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.day-head h2 { margin: 0 auto 0 0; font-size: 21px; }
+.day-head button { min-height: 34px; padding: 3px 14px; font-size: 13px; }
+.day-panel { margin-bottom: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--gold); border-radius: 8px; }
+.day-panel h3 { margin: 0 0 10px; font-size: 16px; }
+.day-panel form { display: grid; gap: 12px; }
+.day-panel [hidden] { display: none; }
+.day-panel label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.day-panel :is(input, select) { width: 100%; min-width: 0; min-height: 38px; padding: 5px 10px; color: var(--ink); background: #fff; border: 1px solid #c9c2b5; border-radius: 6px; font: inherit; font-size: 14px; }
+.day-panel__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.day-panel__actions { display: flex; justify-content: flex-end; gap: 6px; }
+.day-panel__actions button { min-height: 34px; padding: 4px 14px; font-size: 13px; }
+.day-panel form p { margin: 0; font-size: 14px; }
+.day-panel__status { margin: 8px 0 0; color: var(--danger); font-size: 13px; font-weight: 700; }
+.day-panel__status:empty { display: none; }
+.day-card.is-busy { opacity: .6; }
 .day-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.day-entry .calendar-chip { flex: 0 0 auto; }
-.day-entry { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
+.day-entry { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #f5f2eb; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
+.day-entry__head { display: flex; align-items: center; gap: 8px; }
+.day-entry__part { padding: 2px 9px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 13px; font-weight: 800; }
+.day-entry__moves { display: flex; gap: 4px; margin-left: auto; }
+.day-entry__moves button { min-width: 32px; min-height: 28px; padding: 0 6px; font-size: 11px; }
+.day-entry__moves button:disabled { opacity: .35; cursor: default; }
 .day-entry__name { min-width: 0; overflow-wrap: anywhere; }
-.day-entry__actions { display: flex; gap: 6px; align-self: flex-end; }
-.day-entry__actions :is(a, button) { display: inline-flex; align-items: center; min-height: 32px; padding: 3px 12px; font-size: 13px; text-decoration: none; }
-.schedule-page .history-manage__fields + label[hidden] { display: none; }
-
+.game-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.game-row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.game-result { flex: 0 0 auto; min-width: 26px; border-radius: 4px; font-size: 13px; font-weight: 800; text-align: center; }
+.game-result.is-win { color: #175c50; background: #d5f1ea; }
+.game-result.is-loss { color: #8f3630; background: #f9e4e1; }
+.game-result.is-draw { color: #6d5a1d; background: #f6ecc8; }
+.game-text { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.day-entry__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.day-entry__total { margin-right: auto; font-size: 14px; font-weight: 800; }
+.day-entry__actions :is(a, button) { display: inline-flex; align-items: center; min-height: 30px; padding: 3px 12px; font-size: 13px; text-decoration: none; }
 @media (max-width: 1200px) {
   .calendar-day { padding: 5px 4px; }
-  .calendar-grid .calendar-chip { padding: 3px 4px; font-size: 12px; }
+  .calendar-grid .calendar-chip { padding: 0 3px; font-size: 12px; }
   .calendar-grid .calendar-chip::before { width: 12px; height: 12px; margin-right: 3px; }
 }
 /* 좁은 화면: 버튼 → 달력 → 세부 일정 순으로 쌓는다. */
 @media (max-width: 900px) {
-  .schedule-page .history-page__shell { grid-template-columns: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; grid-template-areas: "status status" "cats nav" "calendar calendar" "day day"; width: min(100% - 24px, 900px); padding-top: 14px; }
+  .calendar-day { min-height: 110px; }
+  .schedule-page .history-page__shell { grid-template-columns: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; grid-template-areas: "status status" "cats nav" "calendar calendar" "day day"; width: min(100% - 24px, 900px); height: auto; min-height: 0; }
   .schedule-cats { min-height: 62px; padding-inline: 0; }
-  .day-card { position: static; max-height: none; margin-top: 12px; }
+  .day-card { overflow: visible; margin-top: 12px; }
+  .calendar-grid { flex: none; grid-auto-rows: auto; }
 }
 @media (max-width: 600px) {
   .calendar-head h2 { font-size: 21px; }
   .calendar-week, .calendar-grid { gap: 2px; }
   .calendar-card { padding: 10px; }
-  .calendar-day { min-height: 96px; gap: 3px; padding: 4px 1px; }
+  .calendar-day { min-height: 96px; padding: 4px 1px; }
   .calendar-day__number { font-size: 14px; }
   .calendar-grid .calendar-chip { padding: 2px 1px; border-radius: 4px; font-size: 10px; letter-spacing: -.3px; line-height: 1.25; text-align: center; }
   .calendar-grid .calendar-chip::before { display: none; }
