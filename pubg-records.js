@@ -169,6 +169,7 @@ function recordRow(record) {
       const text = document.createElement("span");
       text.textContent = value;
       if (label === "밸런스") text.className = "pubg-record-balance";
+      if (label === "구분") text.className = `history-kind pubg-kind--${record.type}`;
       if (label === "승패") text.className = `pubg-record-result is-${record.result}`;
       cell.append(text);
     }

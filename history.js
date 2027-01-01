@@ -491,12 +491,9 @@ function renderHistoryList(records) {
       ? "history-settlement is-positive"
       : settlement < 0 ? "history-settlement is-negative" : "history-settlement";
 
-    const dateField = document.createElement("div");
-    dateField.className = "history-date-field";
     const kind = document.createElement("span");
     kind.className = `history-kind history-kind--${record.kind === "ck" ? "ck" : "land"}`;
     kind.textContent = record.kind === "ck" ? "CK" : "랜드";
-    dateField.append(createTextValue(displayDate(record), "history-date"), kind);
 
     const balanceField = document.createElement("div");
     balanceField.className = "history-balance";
@@ -518,7 +515,8 @@ function renderHistoryList(records) {
     actions.append(balanceButton, deleteButton);
 
     row.append(
-      createCell("날짜", dateField),
+      createCell("날짜", createTextValue(displayDate(record), "history-date")),
+      createCell("구분", kind),
       createCell("밸런스", balanceField),
       createCell("승패 전적", createTextValue(`${wins}승 ${losses}패`, "history-record-score")),
       createCell("사용 챔피언", champions),

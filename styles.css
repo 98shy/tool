@@ -782,6 +782,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-manage .history-manage__head .history-manage__status { flex: 0 0 100%; margin: 0; }
 .history-manage .history-manage__head .history-manage__status:empty { display: none; }
 .history-manage__head:has(~ .history-manage__editor[hidden]) .history-manage__actions { display: none; }
+.history-manage__head .history-manage__actions { position: relative; top: 1px; align-items: center; }  /* 한글 제목의 글자 중심에 맞춘다. */
+.history-manage__head .history-manage__actions .history-manage__close { width: 34px; padding: 0; font-size: 22px; font-weight: 400; line-height: 1; }
 .history-manage__stake[hidden] { display: none; }
 .history-manage__kinds { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; }
 .history-manage__kinds legend { margin-bottom: 6px; font-size: 12px; font-weight: 800; }
@@ -792,8 +794,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-manage__picks li { touch-action: none; user-select: none; -webkit-user-select: none; }
 .history-manage__picks button { cursor: grab; }
 .history-manage__picks li.is-dragging { opacity: .55; outline: 2px dashed var(--gold); outline-offset: 1px; border-radius: 4px; }
-.history-date-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.history-kind { padding: 1px 8px; border-radius: 999px; background: #e9e6df; color: #5f584d; font-size: 11px; font-weight: 800; }
+.history-kind { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: #e9e6df; color: #5f584d; font-size: 11px; font-weight: 800; }
 .history-kind--ck { background: var(--navy); color: #fff; }
 .history-manage .history-manage__status { margin-top: 10px; color: var(--danger); font-size: 12px; }
 
@@ -1016,7 +1017,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   .history-top-champions ol { grid-template-rows: none; }
 }
 .history-table__header,
-.history-row { display: grid; grid-template-columns: 175px 130px 115px 445px 155px 130px; align-items: center; gap: 14px; }
+.history-row { display: grid; grid-template-columns: 160px 52px 105px 85px 445px 135px 120px; align-items: center; gap: 14px; }
 .history-table__header { padding: 0 14px 9px; color: var(--muted); font-size: 10px; font-weight: 800; }
 .history-table__header span:last-child { text-align: center; }
 .history-list { display: grid; gap: 8px; }
@@ -1024,8 +1025,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-cell { min-width: 0; }
 .history-cell__label { display: none; }
 .history-cell > strong { font-size: 12px; }
-.history-table__header span:nth-child(5),
-.history-cell:nth-child(5) { padding-left: 40px; }
+.history-table__header span:nth-child(6),
+.history-cell:nth-child(6) { padding-left: 24px; }
 .history-date { white-space: pre-line; line-height: 1.55; }
 .history-record-score { font-size: 15px !important; }
 .history-champions { display: grid; grid-template-columns: repeat(15, minmax(0, 36px)); gap: clamp(2px, .35vw, 5px); }
@@ -1171,17 +1172,17 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   .history-card { padding: 14px; }
   .history-table__header { display: none; }
   .history-row { grid-template-columns: 1fr 1fr; gap: 13px; padding: 14px; }
-  .history-cell:nth-child(2),
-  .history-cell:nth-child(4) { grid-column: 1 / -1; }
-  .history-cell:nth-child(5) { padding-left: 0; }
+  .history-cell:nth-child(3),
+  .history-cell:nth-child(5) { grid-column: 1 / -1; }
+  .history-cell:nth-child(6) { padding-left: 0; }
   .history-cell__label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 9px; font-weight: 700; }
 }
 
 @media (min-width: 761px) and (max-width: 1340px) {
   .history-table__header,
-  .history-row { grid-template-columns: 145px 105px 90px minmax(190px, 1fr) 115px 66px; gap: 7px; }
-  .history-table__header span:nth-child(5),
-  .history-cell:nth-child(5) { padding-left: 4px; }
+  .history-row { grid-template-columns: 136px 40px 92px 72px minmax(190px, 1fr) 105px 66px; gap: 7px; }
+  .history-table__header span:nth-child(6),
+  .history-cell:nth-child(6) { padding-left: 4px; }
   .history-actions { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
 
