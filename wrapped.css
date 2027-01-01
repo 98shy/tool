@@ -6,8 +6,9 @@
 .archive-shelf button:hover, .archive-shelf button:focus-visible { filter: brightness(1.15); }
 .archive-shelf button:focus-visible { outline: 2px solid #3262ae; outline-offset: 2px; }
 .suweet-profile__sheet { margin-inline-start: auto; }  /* 채널 링크와 같은 줄의 오른쪽 끝 */
-.sheet-open { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 14px; border: 1px solid #14663a; border-radius: 4px; background: #1e8e50; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.sheet-open:hover { background: #177a43; }
+.sheet-open { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 14px; border: 1px solid #b4ddc4; border-radius: 4px; background: #edf8f1; color: #14663a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.sheet-open:hover { border-color: #1e8e50; background: #e0f3e8; }
+.sheet-open__icon { flex: 0 0 auto; width: 22px; height: 16px; }
 .sheet-open:focus-visible { outline: 2px solid #3262ae; outline-offset: 3px; }
 @media (max-width: 700px) {
   .archive-shelf { gap: 6px; }

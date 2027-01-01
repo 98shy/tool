@@ -7,9 +7,9 @@
     <title>일정표</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=187" />
-    <link rel="stylesheet" href="schedule.css?v=6" />
+    <link rel="stylesheet" href="schedule.css?v=7" />
     <script src="records-auth.js?v=1" defer></script>
-    <script src="schedule.js?v=6" defer></script>
+    <script src="schedule.js?v=7" defer></script>
   </head>
   <body class="history-page schedule-page">
     <main class="history-page__shell">
@@ -41,6 +41,7 @@
           <button id="scheduleLock" class="mixer-button mixer-button--secondary" type="button" data-records-lock hidden>잠금</button>
           <button id="scheduleAdd" class="mixer-button mixer-button--primary" type="button">추가</button>
         </div>
+        <p id="scheduleHitchaCount" class="day-count"></p>
         <div id="schedulePanel" class="day-panel" hidden>
           <div class="day-panel__head">
             <h3 id="schedulePanelTitle"></h3>
@@ -61,6 +62,7 @@
                   <option value="pubg">배틀그라운드</option>
                   <option value="lol">리그오브레전드</option>
                   <option value="game">종합게임</option>
+                  <option value="minecraft">마인크래프트</option>
                   <option value="outdoor">야외방송</option>
                   <option value="collab">합동방송</option>
                 </select>
@@ -70,13 +72,6 @@
             <div class="day-panel__actions">
               <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
               <button type="submit" class="mixer-button mixer-button--primary">저장</button>
-            </div>
-          </form>
-          <form id="scheduleDeleteForm" hidden>
-            <p id="scheduleDeleteText"></p>
-            <div class="day-panel__actions">
-              <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
-              <button type="submit" class="mixer-button mixer-button--primary">삭제</button>
             </div>
           </form>
           <p id="schedulePanelStatus" class="day-panel__status" role="status"></p>

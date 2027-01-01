@@ -2,8 +2,8 @@
 // 전적은 복사해 두지 않고 열 때마다 읽으므로, 전적을 고치거나 지우면 달력도 따라간다.
 (() => {
   const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
-  const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", hitcha: "힛차", outdoor: "야외방송", collab: "합동방송" };
-  const NAMED = ["pubg", "lol", "game"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
+  const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", hitcha: "힛차", outdoor: "야외방송", collab: "합동방송" };
+  const NAMED = ["pubg", "lol", "game", "minecraft"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
   const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고" };
   const CELL_LIMIT = 3;
   const byId = (id) => document.getElementById(id);
@@ -53,35 +53,43 @@
     return { ...entry, key: entry.id, hitcha, style, name: entry.title || CATEGORIES[style] };
   }
 
+  // 힛차는 방송 순서가 아니라서 "부"를 붙이지 않고 세지도 않는다.
+  function partsOf(entries) {
+    let part = 0;
+    return entries.map(({ style }) => (style === "hitcha" ? "" : `${(part += 1)}부`));
+  }
+
   // 같은 날 같은 종류의 전적은 한 일정으로 묶는다.
   function fromRecords(list, describe) {
     const days = new Map();
     for (const record of [...list].sort((a, b) => a.createdAt - b.createdAt)) {
       const date = record.date || (record.createdAt ? seoulDay(record.createdAt) : "");
-      const { type, name, category, link } = describe(record);
+      const { type, name, category } = describe(record);
       if (!date || !name) continue;
       const key = `auto-${type}`;
-      const entry = days.get(`${date}|${key}`) ?? { date, key, name, category, style: category, link, items: [] };
+      const entry = days.get(`${date}|${key}`) ?? { date, key, name, category, style: category, items: [] };
       entry.items.push(record);
       days.set(`${date}|${key}`, entry);
     }
     return [...days.values()];
   }
 
-  // 전적 한 건의 승패와 내용
+  // 전적 한 건의 승패, 점수, 밸런스 상대
+  const points = (scores) => scores.map((score) => (score == null ? "—" : `${score}점`)).join(" / ");
+  const balanceNames = (balance) => (balance ?? "").split(",").map((name) => name.trim()).filter(Boolean);
   function pubgGame(record) {
     const placement = record.type === "factory" || (record.type === "land" && record.landFormat !== "funding");
     const detail = placement
       ? [record.surrendered ? "서렌" : record.rank ? `${record.rank}위` : "",
-        record.score == null ? "" : `${record.score}점${record.targetScore == null ? "" : ` / 목표 ${record.targetScore}`}`]
-      : [record.score == null ? "" : [record.score, ...(record.opponentScores ?? [record.opponentScore ?? "—"])].join(" : "),
-        record.balance ? `밸런스 ${record.balance}` : ""];
-    return { result: record.result, text: detail.filter(Boolean).join(" · ") };
+        record.score == null ? "" : points(record.targetScore == null ? [record.score] : [record.score, record.targetScore])]
+      : [record.score == null ? "" : points([record.score, ...(record.opponentScores ?? [record.opponentScore])])];
+    return { result: record.result, text: detail.filter(Boolean).join(" · "), balance: placement ? [] : balanceNames(record.balance) };
   }
   function landGame({ wins, losses, balance }) {
     return {
       result: wins > losses ? "win" : wins < losses ? "loss" : "draw",
-      text: [`${wins}승 ${losses}패`, balance ? `밸런스 ${balance}` : ""].filter(Boolean).join(" · "),
+      text: `${wins}승 ${losses}패`,
+      balance: balanceNames(balance),
     };
   }
 
@@ -100,8 +108,8 @@
     if (request !== loading) return;
     if (own.status === "fulfilled") schedules = own.value;
     records = [
-      ...(pubg.status === "fulfilled" ? fromRecords(pubg.value, ({ type }) => ({ type, name: PUBG_NAMES[type], category: "pubg", link: "pubg-records.html" })) : []),
-      ...(land.status === "fulfilled" ? fromRecords(land.value, () => ({ type: "rongbaram", name: "룽바람 랜드", category: "lol", link: "history.html" })) : []),
+      ...(pubg.status === "fulfilled" ? fromRecords(pubg.value, ({ type }) => ({ type, name: PUBG_NAMES[type], category: "pubg" })) : []),
+      ...(land.status === "fulfilled" ? fromRecords(land.value, () => ({ type: "rongbaram", name: "룽바람 랜드", category: "lol" })) : []),
     ];
     const failed = [own, pubg, land].some(({ status }) => status === "rejected");
     byId("scheduleStatus").textContent = failed ? "일부 일정을 불러오지 못했습니다. 페이지를 새로고침해 주세요." : "";
@@ -118,7 +126,8 @@
     for (let day = 1; day <= days; day += 1) {
       const date = `${shownMonth}-${String(day).padStart(2, "0")}`;
       const entries = entriesOn(date);
-      const labels = entries.map(({ name }, index) => `${index + 1}부 ${name}`);
+      const parts = partsOf(entries);
+      const labels = entries.map(({ name }, index) => (parts[index] ? `${parts[index]} ${name}` : name));
       const cell = make("button", `calendar-day${date === today ? " is-today" : ""}`);
       cell.type = "button";
       cell.dataset.date = date;
@@ -173,6 +182,11 @@
     banner.hidden = !special;
     banner.className = `day-special is-${special?.kind}`;
     banner.textContent = special ? `${special.icon} ${special.name}` : "";
+    const parts = partsOf(entries);
+    const monthCount = schedules.filter((entry) => entry.date.startsWith(shownMonth) && entry.category !== "order" &&
+      (entry.hitcha === true || entry.category === "hitcha")).length;
+    byId("scheduleHitchaCount").replaceChildren(
+      make("span", "calendar-chip is-hitcha", `${Number(shownMonth.slice(5))}월 힛차`), make("strong", "", `${monthCount}개`));
     const button = (label, name, onClick) => {
       const node = make("button", "mixer-button mixer-button--secondary", label);
       node.type = "button";
@@ -184,7 +198,7 @@
       const item = make("li", "day-entry");
       item.dataset.key = entry.key;
       const head = make("div", "day-entry__head");
-      head.append(make("span", "day-entry__part", `${index + 1}부`));
+      if (parts[index]) head.append(make("span", "day-entry__part", parts[index]));
       head.append(make("span", `calendar-chip is-${entry.style}`, CATEGORIES[entry.style]));
       if (entry.hitcha && entry.style !== "hitcha") head.append(make("span", "calendar-chip is-hitcha", CATEGORIES.hitcha));
       if (entries.length > 1) {
@@ -213,9 +227,16 @@
         const games = entry.items.map(entry.category === "pubg" ? pubgGame : landGame);
         const count = (result) => games.filter((game) => game.result === result).length;
         const list = make("ul", "game-list");
-        list.append(...games.map(({ result, text }) => {
+        list.append(...games.map(({ result, text, balance }) => {
           const row = make("li", "game-row");
-          row.append(make("span", `game-result is-${result}`, RESULTS[result] ?? "—"), make("span", "game-text", text));
+          const body = make("div", "game-body");
+          body.append(make("span", "game-text", text));
+          if (balance.length) {
+            const line = make("span", "game-balance");
+            line.append(make("span", "game-balance__label", "밸런스"), ...balance.map((name) => make("span", "game-balance__name", name)));
+            body.append(line);
+          }
+          row.append(make("span", `game-result is-${result}`, RESULTS[result] ?? "—"), body);
           return row;
         }));
         item.append(list);
@@ -223,16 +244,20 @@
           const total = [`${count("win")}승`, count("draw") ? `${count("draw")}무` : "", `${count("loss")}패`].filter(Boolean).join(" ");
           actions.append(make("span", "day-entry__total", `합계 ${total}`));
         }
-        const link = make("a", "mixer-button mixer-button--secondary", "전적 보기");
-        link.href = `${entry.link}?year=${entry.date.slice(0, 4)}`;
-        actions.append(link);
+      } else if (entry.id === confirming) {
+        // 지우기 전 확인은 그 일정 카드 안에서 받는다.
+        const remove = button("삭제", `${entry.name} 삭제 확인`, () => void save());
+        remove.classList.add("is-danger");
+        actions.append(make("span", "day-entry__confirm", "이 일정을 삭제할까요?"),
+          button("취소", "삭제 취소", () => { closePanel(); renderDay(); }), remove);
+        item.classList.add("is-confirming");
       } else {
         actions.append(
           button("수정", `${entry.name} 수정`, () => start("edit", entry)),
           button("삭제", `${entry.name} 삭제`, () => start("delete", entry)),
         );
       }
-      item.append(actions);
+      if (actions.childElementCount) item.append(actions);
       return item;
     }));
     byId("scheduleDayEmpty").hidden = entries.length > 0;
@@ -252,10 +277,10 @@
   const passwordForm = byId("schedulePasswordForm");
   const passwordInput = passwordForm.elements.password;
   const editor = byId("scheduleEditorForm");
-  const deleteForm = byId("scheduleDeleteForm");
   const status = byId("schedulePanelStatus");
   const { date: dateInput, category: categoryInput, title: titleInput, hitcha: hitchaInput } = editor.elements;
   let operation;
+  let confirming = "";  // 삭제를 확인받고 있는 일정
   let busy = false;
 
   function toggleTitle() {
@@ -267,7 +292,7 @@
   function showPanel(title, form) {
     panel.hidden = false;
     byId("schedulePanelTitle").textContent = title;
-    for (const node of [passwordForm, editor, deleteForm]) node.hidden = node !== form;
+    for (const node of [passwordForm, editor]) node.hidden = node !== form;
     byId("scheduleHitchaField").hidden = form !== editor;
     status.textContent = "";
     panel.scrollIntoView({ block: "nearest" });
@@ -279,11 +304,16 @@
     panel.hidden = true;
     passwordInput.value = "";
     operation = null;
+    confirming = "";
     if (unsaved) renderDay();  // 저장하지 않은 순서는 되돌린다.
   }
 
   function start(action, entry, keys) {
     if (busy) return;
+    if (confirming) {
+      confirming = "";
+      renderDay();
+    }
     operation = { action, entry, keys, date: selected, id: entry?.id ?? crypto.randomUUID() };
     if (recordsAuth.get()) { proceed(); return; }
     showPanel("관리자 확인", passwordForm);
@@ -294,8 +324,10 @@
     const { action, entry, date } = operation;
     if (action === "move") { void move(); return; }
     if (action === "delete") {
-      byId("scheduleDeleteText").textContent = `"${entry.name}" 일정을 삭제할까요?`;
-      showPanel("일정 삭제", deleteForm);
+      panel.hidden = true;
+      confirming = entry.id;
+      renderDay();
+      byId("scheduleDayList").querySelector(".is-confirming .day-entry__actions button")?.focus();
       return;
     }
     dateInput.value = entry?.date ?? date;
@@ -484,10 +516,6 @@
   editor.addEventListener("submit", (event) => {
     event.preventDefault();
     void save({ date: dateInput.value, category: categoryInput.value, title: titleInput.disabled ? "" : titleInput.value, hitcha: hitchaInput.checked });
-  });
-  deleteForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    void save();
   });
   categoryInput.addEventListener("change", toggleTitle);
   hitchaInput.addEventListener("change", toggleTitle);

@@ -113,8 +113,8 @@ function normalizePubgRecord(value) {
     result };
 }
 
-// 일정: 앞의 세 분류는 일정명을 적고, 나머지는 분류 이름이 그대로 일정명이 된다.
-const NAMED_CATEGORIES = ["pubg", "lol", "game"];
+// 일정: 앞의 네 분류는 일정명을 적고, 나머지는 분류 이름이 그대로 일정명이 된다.
+const NAMED_CATEGORIES = ["pubg", "lol", "game", "minecraft"];
 const FIXED_CATEGORIES = ["outdoor", "collab"];
 
 function normalizeSchedule(value) {
