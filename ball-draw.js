@@ -10,7 +10,6 @@ const input = byId("ballDrawNames");
 const start = byId("ballDrawStart");
 const shuffle = byId("ballDrawShuffle");
 const restart = byId("ballDrawRestart");
-const speed = byId("ballDrawSpeed");
 const rule = byId("ballDrawRule");
 const rankInput = byId("ballDrawRank");
 const rankField = byId("ballDrawRankField");
@@ -489,7 +488,8 @@ function tick(time) {
   if (!running || !dialog.open) return;
   const delta = previousTime === undefined ? 0 : Math.min(.05, (time - previousTime) / 1000);
   previousTime = time;
-  const playbackRate = Number(speed.value) * BASE_PLAYBACK_RATE;
+  const speed = document.querySelector('input[name="ballDrawSpeed"]:checked').value;
+  const playbackRate = Number(speed) * BASE_PLAYBACK_RATE;
   advanceRace(race, delta, () => useFinishSlowMotion() ? FINISH_SLOW_RATE : playbackRate);
   showNewRanks();
   renderRace();

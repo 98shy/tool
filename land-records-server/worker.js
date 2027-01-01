@@ -134,7 +134,7 @@ function normalizeSchedule(value) {
   return { date, category, title: title.trim(), ...mark };
 }
 
-// 일정표는 비밀번호를 한 번 확인하면 만료 시각에 서명한 값을 준다. 일정표에서만 통하고,
+// 비밀번호를 한 번 확인하면 만료 시각에 서명한 값을 준다. 일정표와 두 전적에서 비밀번호 대신 통하고,
 // 비밀번호를 바꾸면 모두 무효가 된다.
 const TOKEN_LIFETIME = 365 * 24 * 60 * 60 * 1000;
 
@@ -192,9 +192,9 @@ export default {
     }
     const payload = await readBody(request);
     const byPassword = typeof payload?.password === "string" && sameText(payload.password, env.LAND_RECORDS_PASSWORD);
-    if (!byPassword && !(schedule && await validToken(env.LAND_RECORDS_PASSWORD, payload?.token))) return empty(401);
+    if (!byPassword && !(await validToken(env.LAND_RECORDS_PASSWORD, payload?.token))) return empty(401);
     if (route === "/authorize") {
-      if (!schedule || !byPassword) return empty(204);
+      if (!byPassword) return empty(204);
       return Response.json({ token: await scheduleToken(env.LAND_RECORDS_PASSWORD, Date.now() + TOKEN_LIFETIME) }, { headers });
     }
 

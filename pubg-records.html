@@ -6,10 +6,11 @@
     <meta name="description" content="배틀그라운드 킬내기 전적" />
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=186" />
+    <link rel="stylesheet" href="styles.css?v=187" />
     <link rel="stylesheet" href="pubg-records.css?v=43" />
+    <script src="records-auth.js?v=1" defer></script>
     <script src="champion-search.js?v=1" defer></script>
-    <script src="pubg-records.js?v=43" defer></script>
+    <script src="pubg-records.js?v=44" defer></script>
     <script type="module" src="category-cats.js?v=19"></script>
     <script src="year-tabs.js?v=1" defer></script>
   </head>
@@ -17,6 +18,7 @@
     <main class="history-page__shell">
       <nav class="main-return" aria-label="사이트 이동">
         <button id="pubgAdd" class="mixer-button mixer-button--primary" type="button">추가</button>
+        <button class="mixer-button mixer-button--secondary" type="button" data-records-lock hidden>잠금</button>
         <a href="./">메인으로</a>
         <div class="history-year"><select id="pubgYear" hidden><option value="">전체 연도</option></select></div>
       </nav>

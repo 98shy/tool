@@ -1414,3 +1414,5 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
   .history-page .main-return .history-year__tabs button { min-width: 42px; padding: 2px 8px; }
   .history-page:has(.history-year) .category-cats { --cat-width: 72px; }
 }
+
+[data-records-lock][hidden] { display: none !important; }

@@ -630,7 +630,6 @@ const championPicks = document.querySelector("#historyEditorChampions");
 const importButton = document.querySelector("#historyImport");
 let managing = false;
 let operation;
-let credential;
 let editingChampions = [];
 let unassignedWins = 0;
 let unassignedLosses = 0;
@@ -644,7 +643,18 @@ function openManage(action, record) {
   editor.hidden = true;
   deleteForm.hidden = true;
   dialog.showModal();
-  passwordInput.focus();
+  if (recordsAuth.get()) unlocked();  // 이미 확인한 브라우저는 바로 넘어간다.
+  else passwordInput.focus();
+}
+
+function unlocked() {
+  passwordForm.hidden = true;
+  if (operation.action === "delete") {
+    deleteForm.hidden = false;
+    deleteForm.querySelector("[data-close-history]").focus();
+  } else {
+    openEditor(operation.record);
+  }
 }
 
 function setBusy(value) {
@@ -668,6 +678,13 @@ async function requestManage(path, payload) {
       429: "입력 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
     };
     manageStatus.textContent = messages[response.status] ?? "전적 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    if (response.status === 401 && payload.token) {
+      recordsAuth.set("");
+      passwordForm.hidden = false;
+      editor.hidden = true;
+      deleteForm.hidden = true;
+      manageStatus.textContent = "확인이 만료됐습니다. 비밀번호를 다시 입력해 주세요.";
+    }
     return null;
   }
   return response;
@@ -779,12 +796,12 @@ function openEditor(record) {
 }
 
 async function saveManaged(payload) {
-  if (managing || !credential) return;
+  if (managing || !recordsAuth.get()) return;
   manageStatus.textContent = "";
   setBusy(true);
   ++refreshSequence;
   try {
-    const response = await requestManage("records", { password: credential, ...payload });
+    const response = await requestManage("records", { token: recordsAuth.get(), ...payload });
     if (!response) return;
     sharedRecords = await response.json();
     ui.loadStatus.hidden = true;
@@ -811,7 +828,6 @@ function closeManage() {
   passwordForm.reset();
   editor.reset();
   manageStatus.textContent = "";
-  credential = null;
   operation = null;
   dialog.close();
 }
@@ -823,19 +839,14 @@ passwordForm.addEventListener("submit", async (event) => {
   const password = passwordInput.value;
   setBusy(true);
   try {
-    if (!await requestManage("authorize", { password })) {
+    const response = await requestManage("authorize", { password });
+    if (!response) {
       passwordInput.select();
       return;
     }
-    credential = password;
+    recordsAuth.set((await response.json()).token);
     passwordForm.reset();
-    passwordForm.hidden = true;
-    if (operation.action === "delete") {
-      deleteForm.hidden = false;
-      deleteForm.querySelector("[data-close-history]").focus();
-    } else {
-      openEditor(operation.record);
-    }
+    unlocked();
   } catch {
     manageStatus.textContent = "비밀번호를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
   } finally {
@@ -908,7 +919,7 @@ importButton.addEventListener("click", async () => {
       };
     }));
     for (let index = 0; index < records.length; index += 50) {
-      const response = await requestManage("records", { action: "import", password: credential, records: records.slice(index, index + 50) });
+      const response = await requestManage("records", { action: "import", token: recordsAuth.get(), records: records.slice(index, index + 50) });
       if (!response) return;
       sharedRecords = await response.json();
       renderHistory();

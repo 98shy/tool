@@ -9,12 +9,12 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=156" />
     <link rel="stylesheet" href="ladder.css?v=10" />
-    <link rel="stylesheet" href="ball-draw.css?v=14" />
-    <link rel="stylesheet" href="wrapped.css?v=30" />
+    <link rel="stylesheet" href="ball-draw.css?v=15" />
+    <link rel="stylesheet" href="wrapped.css?v=31" />
     <script type="module" src="wrapped.js?v=54"></script>
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
-    <script type="module" src="ball-draw.js?v=19"></script>
+    <script type="module" src="ball-draw.js?v=20"></script>
     <script type="module" src="sheet-access.js?v=3"></script>
     <script type="module" src="category-cats.js?v=20"></script>
   </head>
@@ -206,13 +206,6 @@
       <header class="ball-draw-topbar">
         <h2 id="ballDrawTitle">핀볼 게임</h2>
         <div class="ball-draw-actions">
-          <label class="ball-draw-speed">속도
-            <select id="ballDrawSpeed" aria-label="재생 속도">
-              <option value="1">1×</option>
-              <option value="2">2×</option>
-              <option value="4">4×</option>
-            </select>
-          </label>
           <button id="ballDrawSettingsToggle" type="button" aria-controls="ballDrawSettings" aria-expanded="true">설정 접기</button>
           <form method="dialog">
             <button class="ladder-close" type="submit" aria-label="핀볼 게임 닫기">×</button>
@@ -229,6 +222,12 @@
                 <span>당첨</span>
                 <strong id="ballDrawWinnerName"></strong>
               </div>
+            </div>
+            <div class="ball-draw-speed" role="radiogroup" aria-label="재생 속도">
+              <span aria-hidden="true">속도</span>
+              <label><input type="radio" name="ballDrawSpeed" value="1" checked /><span>1×</span></label>
+              <label><input type="radio" name="ballDrawSpeed" value="2" /><span>2×</span></label>
+              <label><input type="radio" name="ballDrawSpeed" value="4" /><span>4×</span></label>
             </div>
             <div class="ball-draw-map">
               <canvas id="ballDrawMap" tabindex="0" aria-label="미니맵. 위아래 화살표로 화면 이동"></canvas>

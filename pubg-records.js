@@ -49,7 +49,6 @@ let teammateNames = [];
 let extraMembersOpen = false;
 
 let records = null;
-let credential = "";
 let recordId = "";
 let action = "add";
 let editingRecord = null;
@@ -743,10 +742,10 @@ async function request(path, payload) {
     const response = await fetch(`${API}/${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, password: credential }),
+      body: JSON.stringify(payload.password ? payload : { ...payload, token: recordsAuth.get() }),
       signal: AbortSignal.timeout(10000),
     });
-    if (response.ok) return path === "records" ? await response.json() : true;
+    if (response.ok) return await response.json();
     const messages = {
       400: "이름, 점수, 등수 입력을 확인해 주세요.",
       401: "관리자 비밀번호가 맞지 않습니다.",
@@ -755,6 +754,13 @@ async function request(path, payload) {
     };
     if (response.status === 409) void refresh();
     status.textContent = messages[response.status] ?? "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    if (response.status === 401 && !payload.password) {
+      recordsAuth.set("");
+      passwordForm.hidden = false;
+      editor.hidden = true;
+      deleteForm.hidden = true;
+      status.textContent = "확인이 만료됐습니다. 비밀번호를 다시 입력해 주세요.";
+    }
   } catch {
     status.textContent = "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
   } finally {
@@ -800,7 +806,18 @@ function openManage(nextAction, record = null) {
   }
   updateEditor();
   dialog.showModal();
-  passwordForm.elements.password.focus();
+  if (recordsAuth.get()) unlocked();  // 이미 확인한 브라우저는 바로 넘어간다.
+  else passwordForm.elements.password.focus();
+}
+
+function unlocked() {
+  passwordForm.hidden = true;
+  const isDelete = action === "delete";
+  deleteForm.hidden = !isDelete;
+  editor.hidden = isDelete;
+  if (isDelete) deleteForm.querySelector("[data-close-pubg]").focus();
+  else if (action === "add") ownTeam.querySelector("input").focus();
+  else fields.date.focus();
 }
 
 byId("pubgAdd").addEventListener("click", () => openManage("add"));
@@ -814,18 +831,13 @@ list.addEventListener("click", (event) => {
 passwordForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (busy) return;
-  credential = passwordForm.elements.password.value;
+  const password = passwordForm.elements.password.value;
   passwordForm.reset();
-  if (await request("authorize", {})) {
-    passwordForm.hidden = true;
-    const isDelete = action === "delete";
-    deleteForm.hidden = !isDelete;
-    editor.hidden = isDelete;
-    if (isDelete) deleteForm.querySelector("[data-close-pubg]").focus();
-    else if (action === "add") ownTeam.querySelector("input").focus();
-    else fields.date.focus();
+  const response = await request("authorize", { password });
+  if (response) {
+    recordsAuth.set(response.token);
+    unlocked();
   } else {
-    credential = "";
     passwordForm.elements.password.focus();
   }
 });
@@ -889,7 +901,6 @@ async function saveChange(record) {
 }
 
 dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
-dialog.addEventListener("close", () => { credential = ""; });
 dialog.querySelectorAll("[data-close-pubg]").forEach((button) => button.addEventListener("click", () => dialog.close()));
 year.addEventListener("change", () => {
   month.value = "";

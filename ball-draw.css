@@ -27,10 +27,8 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   border-bottom: 1px solid #b68a4a;
 }
 .ball-draw-topbar h2 { margin: 0; font-size: clamp(17px, 3.4vw, 26px); white-space: nowrap; }
-.ball-draw-topbar label { color: #e8d4ad; }
 .ball-draw-topbar button { color: var(--ink); }
 .ball-draw-topbar .ball-draw-actions { justify-content: flex-end; }
-.ball-draw-topbar .ball-draw-speed { gap: 14px; }
 .ball-draw-layout {
   position: relative;
   display: grid;
@@ -211,6 +209,30 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
   .ball-draw-winner-card { animation: none; }
   .ball-draw-confetti { display: none; }
 }
+/* 핀볼 맵 오른쪽 위의 속도 버튼 */
+.ball-draw-speed {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #648294;
+  border-radius: 999px;
+  background: #101f30e6;
+  color: #e8d4ad;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ball-draw-speed > span { padding: 0 5px 0 8px; }
+.ball-draw-speed label { position: relative; cursor: pointer; }
+.ball-draw-speed input { position: absolute; opacity: 0; pointer-events: none; }
+.ball-draw-speed label span { display: grid; place-items: center; min-width: 38px; min-height: 30px; border-radius: 999px; color: #f7f0e4; font-size: 13px; }
+.ball-draw-speed label:hover span { background: #ffffff1f; }
+.ball-draw-speed input:checked + span { background: #e8c97f; color: #3b270c; }
+.ball-draw-speed input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 1px; }
 .ball-draw-map {
   position: absolute;
   top: 9px;
@@ -308,12 +330,13 @@ html:has(.ball-draw-dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 430px) {
   .ball-draw-topbar { padding-inline: 7px; }
-  .ball-draw-topbar .ball-draw-speed { font-size: 0; gap: 0; }
-  .ball-draw-topbar .ball-draw-speed select { font-size: 13px; }
   .ball-draw-stage { grid-template-columns: minmax(0, 1fr) 96px; gap: 5px; }
   .ball-draw-scoreboard { padding: 5px; }
   .ball-draw-scoreboard ol { padding-left: 19px; }
   .ball-draw-scoreboard li { padding-inline: 9px 4px; }
   .ball-draw-map { left: 5px; top: 5px; }
   .ball-draw-camera { right: 5px; bottom: 5px; gap: 4px; }
+  .ball-draw-speed { top: 5px; right: 5px; gap: 0; }
+  .ball-draw-speed > span { display: none; }
+  .ball-draw-speed label span { min-width: 30px; min-height: 28px; font-size: 12px; }
 }

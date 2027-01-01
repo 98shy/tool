@@ -4,7 +4,6 @@
   const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
   const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", hitcha: "힛차", outdoor: "야외방송", collab: "합동방송" };
   const NAMED = ["pubg", "lol", "game"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
-  const TOKEN_KEY = "suweet:schedule-token";  // 비밀번호 대신 이 브라우저에 남기는 일정표 전용 확인값
   const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고" };
   const CELL_LIMIT = 3;
   const byId = (id) => document.getElementById(id);
@@ -36,6 +35,15 @@
     const keys = orderOf(date)?.keys ?? [];
     const rank = ({ key }) => (keys.includes(key) ? keys.indexOf(key) : keys.length);
     return entries.sort((a, b) => rank(a) - rank(b));
+  }
+
+  // 해마다 돌아오는 특별한 날. 방송 시작일은 2018년 11월 4일이다.
+  function specialOf(date) {
+    const year = Number(date.slice(0, 4));
+    const day = date.slice(5);
+    if (day === "03-05" && year >= 1996) return { kind: "birthday", icon: "🎂", name: "수힛 생일" };
+    if (day === "11-04" && year > 2018) return { kind: "anniversary", icon: "🎉", name: `방송 ${year - 2018}주년` };
+    return null;
   }
 
   // 힛차는 분류와 따로 체크한다. 일정명 없이 체크만 하면 힛차 일정이고, 나머지는 힛차 표시가 덧붙는다.
@@ -117,6 +125,12 @@
       cell.setAttribute("aria-pressed", String(date === selected));
       cell.setAttribute("aria-label", `${month}월 ${day}일, ${labels.map((label, index) => (entries[index].hitcha ? `${label} 힛차` : label)).join(", ") || "일정 없음"}`);
       cell.append(make("span", "calendar-day__number", String(day)));
+      const special = specialOf(date);
+      if (special) {
+        cell.classList.add("is-special", `is-${special.kind}`);
+        cell.append(make("span", "calendar-special", `${special.icon} ${special.name}`));
+        cell.setAttribute("aria-label", `${special.name}, ${cell.getAttribute("aria-label")}`);
+      }
       entries.forEach(({ style, hitcha }, index) => {
         const chip = make("span", `calendar-chip is-${style}`, labels[index]);
         if (hitcha && style !== "hitcha") chip.prepend(make("span", "hitcha-mark"));
@@ -154,6 +168,11 @@
     const weekday = "일월화수목금토"[new Date(selected).getUTCDay()];
     byId("scheduleDayTitle").textContent = `${month}월 ${day}일 (${weekday})`;
     const entries = entriesOn(selected);
+    const special = specialOf(selected);
+    const banner = byId("scheduleSpecial");
+    banner.hidden = !special;
+    banner.className = `day-special is-${special?.kind}`;
+    banner.textContent = special ? `${special.icon} ${special.name}` : "";
     const button = (label, name, onClick) => {
       const node = make("button", "mixer-button mixer-button--secondary", label);
       node.type = "button";
@@ -228,8 +247,7 @@
   }
 
   // ---------- 추가·수정·삭제·순서 (관리 비밀번호) ----------
-  // 세부 일정란 안에서 처리한다. 비밀번호는 저장하지 않고, 한 번 확인하면 서버가 준 확인값을
-  // 이 브라우저에 남겨 잠그기 전까지(최대 1년) 다시 묻지 않는다.
+  // 세부 일정란 안에서 처리한다. 비밀번호 확인은 전적 페이지와 같이 records-auth.js가 기억한다.
   const panel = byId("schedulePanel");
   const passwordForm = byId("schedulePasswordForm");
   const passwordInput = passwordForm.elements.password;
@@ -238,24 +256,6 @@
   const status = byId("schedulePanelStatus");
   const { date: dateInput, category: categoryInput, title: titleInput, hitcha: hitchaInput } = editor.elements;
   let operation;
-  let credential = "";
-  try {
-    const saved = localStorage.getItem(TOKEN_KEY) ?? "";
-    if (Number(saved.split(".")[0]) > Date.now()) credential = saved;
-  } catch {
-    // 저장소를 못 쓰면 이번 방문에만 기억한다.
-  }
-  byId("scheduleLock").hidden = !credential;
-  function remember(token) {
-    credential = token;
-    byId("scheduleLock").hidden = !token;
-    try {
-      if (token) localStorage.setItem(TOKEN_KEY, token);
-      else localStorage.removeItem(TOKEN_KEY);
-    } catch {
-      // 위와 같다.
-    }
-  }
   let busy = false;
 
   function toggleTitle() {
@@ -285,7 +285,7 @@
   function start(action, entry, keys) {
     if (busy) return;
     operation = { action, entry, keys, date: selected, id: entry?.id ?? crypto.randomUUID() };
-    if (credential) { proceed(); return; }
+    if (recordsAuth.get()) { proceed(); return; }
     showPanel("관리자 확인", passwordForm);
     passwordInput.focus();
   }
@@ -323,7 +323,7 @@
       });
       if (response.ok) return response;
       if (response.status === 401 && payload.token) {
-        remember("");
+        recordsAuth.set("");
         showPanel("관리자 확인", passwordForm);
         status.textContent = "확인이 만료됐습니다. 비밀번호를 다시 입력해 주세요.";
         return null;
@@ -356,14 +356,14 @@
     const password = passwordInput.value;
     const response = await send("authorize", { password });
     if (!response || !operation) return;
-    remember((await response.json()).token);
+    recordsAuth.set((await response.json()).token);
     passwordInput.value = "";
     panel.hidden = true;
     proceed();
   });
 
   async function write(action, id, updatedAt, record) {
-    const response = await send("records", { token: credential, action, id, updatedAt, record });
+    const response = await send("records", { token: recordsAuth.get(), action, id, updatedAt, record });
     if (!response) return false;
     ++loading;  // 먼저 시작한 읽기가 방금 저장한 내용을 덮지 않게 한다.
     schedules = await response.json();
@@ -494,7 +494,6 @@
   for (const button of panel.querySelectorAll("[data-close-schedule]")) button.addEventListener("click", closePanel);
   panel.addEventListener("keydown", (event) => { if (event.key === "Escape") closePanel(); });
   byId("scheduleLock").addEventListener("click", () => {
-    remember("");
     closePanel();
   });
 
