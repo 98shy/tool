@@ -177,9 +177,24 @@
 .pubg-members strong { color: var(--muted); font-size: 11px; line-height: 16px; }
 .pubg-factory { display: grid; gap: 8px; }
 .pubg-factory[hidden], .pubg-members [hidden] { display: none; }
-#pubgEditor :is(.pubg-surrender, .pubg-checkbox) { display: flex; align-self: end; align-items: center; min-height: 34px; gap: 6px; }
-#pubgEditor .pubg-checkbox { margin-inline-start: 16px; }
-#pubgEditor :is(.pubg-surrender, .pubg-checkbox) input { width: 16px; min-height: 0; height: 16px; }
+/* 서렌·시간 제한: 일정표의 휴방·힛차처럼 누르면 색이 차는 알약 버튼 */
+#pubgEditor .pubg-toggle { position: relative; display: flex; align-self: end; justify-self: start; align-items: center; min-height: 34px; cursor: pointer; --tone: #9a6a0b; --fill: linear-gradient(135deg, #e0a52e, #a8720c); }
+#pubgEditor .pubg-toggle.is-surrender { --tone: #c0392b; --fill: linear-gradient(135deg, #e4604f, #b02a1f); }
+#pubgEditor .pubg-toggle[hidden] { display: none; }
+#pubgEditor .pubg-toggle input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.pubg-toggle span { display: flex; align-items: center; gap: 6px; padding: 5px 13px 5px 9px; border: 1.5px solid #d6cfc0; border-radius: 999px; background: #fff; color: #6d6557; font-size: 13px; font-weight: 800; line-height: 1.4; transition: background .15s, border-color .15s, color .15s; }
+.pubg-toggle span::before { content: "✓"; display: grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid #c9c2b5; border-radius: 50%; color: transparent; font-size: 10.5px; font-weight: 900; line-height: 1; }
+.pubg-toggle:hover span { border-color: var(--tone); color: var(--tone); }
+.pubg-toggle input:checked + span { border-color: transparent; background: var(--fill); color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 18%); }
+.pubg-toggle input:checked + span::before { border-color: #fff; background: #fff; color: var(--tone); }
+.pubg-toggle input:focus-visible + span { outline: 2px solid var(--tone); outline-offset: 2px; }
+/* 펀딩 형태: 일반 옆에 파전 팀 수를 한 줄로 고른다. */
+.pubg-formats { align-items: center; }
+.pubg-formats__multi { display: flex; align-items: center; gap: 3px; padding: 2px 2px 2px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.pubg-formats__multi b { margin-inline-end: 6px; color: var(--muted); font-size: 12px; }
+.pubg-formats__multi span { padding-block: 4px; border-color: transparent; }
+.pubg-formats__multi:has(:checked) { border-color: var(--navy); }
+.pubg-formats__multi:has(:checked) b { color: var(--navy); }
 @media (max-width: 1020px) {
   .pubg-type-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pubg-chemistry { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }

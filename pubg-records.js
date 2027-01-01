@@ -677,12 +677,10 @@ function updateEditor() {
   byId("pubgTimeLimit").hidden = !allowsTimeLimit;
   fields.timeLimited.disabled = !allowsTimeLimit;
   const isFunding = type === "funding";
-  const isMulti = isFunding && fields.fundingFormat.value === "multi";
-  const teamCount = isMulti ? Number(fields.teamCount.value) : 1;
+  const teamCount = isFunding ? Number(fields.teamCount.value) : 1;  // 2팀부터가 파전이다.
+  const isMulti = teamCount > 1;
   byId("pubgFundingFormat").hidden = !isFunding;
   byId("pubgFundingFormat").disabled = !isFunding;
-  byId("pubgTeamCount").hidden = !isMulti;
-  byId("pubgTeamCount").disabled = !isMulti;
   byId("pubgScoreLabel").textContent = isPlacement ? "팀 점수" : "우리 팀 점수";
   opponentTeamBoxes.forEach((box, index) => {
     box.hidden = isPlacement || index >= teamCount;
@@ -791,7 +789,6 @@ function openManage(nextAction, record = null) {
     fields.timeLimited.checked = record.timeLimited === true;
     const sides = opponentSides(record);
     if (record.opponentTeams) {
-      fields.fundingFormat.value = "multi";
       fields.teamCount.value = String(sides.length);
     }
     for (const [name, members] of [["team", record.team],
@@ -849,7 +846,7 @@ expandMembersButton.addEventListener("click", () => {
 });
 
 editor.addEventListener("change", (event) => {
-  if (["type", "landFormat", "fundingFormat", "teamCount", "surrendered"].includes(event.target.name)) updateEditor();
+  if (["type", "landFormat", "teamCount", "surrendered"].includes(event.target.name)) updateEditor();
 });
 editor.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -858,7 +855,7 @@ editor.addEventListener("submit", async (event) => {
   const type = data.get("type");
   const landFormat = data.get("landFormat");
   const isPlacement = isPlacementType(type, landFormat);
-  const isMulti = type === "funding" && data.get("fundingFormat") === "multi";
+  const isMulti = type === "funding" && Number(data.get("teamCount")) > 1;
   const teamCount = isPlacement ? 0 : isMulti ? Number(data.get("teamCount")) : 1;
   const names = ["team", ...Array.from({ length: teamCount }, (_, index) => opponentTeamName(index))]
     .map((name) => data.getAll(name).map((value) => value.trim()));

@@ -7,10 +7,10 @@
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=189" />
-    <link rel="stylesheet" href="pubg-records.css?v=43" />
+    <link rel="stylesheet" href="pubg-records.css?v=44" />
     <script src="records-auth.js?v=1" defer></script>
     <script src="champion-search.js?v=1" defer></script>
-    <script src="pubg-records.js?v=44" defer></script>
+    <script src="pubg-records.js?v=45" defer></script>
     <script type="module" src="category-cats.js?v=19"></script>
     <script src="year-tabs.js?v=1" defer></script>
   </head>
@@ -150,17 +150,14 @@
         </fieldset>
         <fieldset id="pubgFundingFormat" class="pubg-fieldset" hidden disabled>
           <legend>형태</legend>
-          <div class="pubg-options">
-            <label><input type="radio" name="fundingFormat" value="single" checked /><span>일반</span></label>
-            <label><input type="radio" name="fundingFormat" value="multi" /><span>파전</span></label>
-          </div>
-        </fieldset>
-        <fieldset id="pubgTeamCount" class="pubg-fieldset" hidden disabled>
-          <legend>상대 팀 수</legend>
-          <div class="pubg-options">
-            <label><input type="radio" name="teamCount" value="2" checked /><span>2팀</span></label>
-            <label><input type="radio" name="teamCount" value="3" /><span>3팀</span></label>
-            <label><input type="radio" name="teamCount" value="4" /><span>4팀</span></label>
+          <div class="pubg-options pubg-formats">
+            <label><input type="radio" name="teamCount" value="1" checked /><span>일반</span></label>
+            <div class="pubg-formats__multi" role="group" aria-label="파전 상대 팀 수">
+              <b aria-hidden="true">파전</b>
+              <label><input type="radio" name="teamCount" value="2" aria-label="파전 상대 2팀" /><span>2팀</span></label>
+              <label><input type="radio" name="teamCount" value="3" aria-label="파전 상대 3팀" /><span>3팀</span></label>
+              <label><input type="radio" name="teamCount" value="4" aria-label="파전 상대 4팀" /><span>4팀</span></label>
+            </div>
           </div>
         </fieldset>
         <fieldset class="pubg-fieldset">
@@ -182,14 +179,14 @@
           <label class="pubg-extra-score" hidden>상대 팀 3 점수<input name="opponentScore3" type="number" min="-99999" max="99999" inputmode="text" disabled required /></label>
           <label class="pubg-extra-score" hidden>상대 팀 4 점수<input name="opponentScore4" type="number" min="-99999" max="99999" inputmode="text" disabled required /></label>
           <label>목표 점수<input name="targetScore" type="number" min="-99999" max="99999" inputmode="text" /></label>
-          <label id="pubgTimeLimit" class="pubg-checkbox" hidden>
-            <input name="timeLimited" type="checkbox" disabled />시간 제한
+          <label id="pubgTimeLimit" class="pubg-toggle is-time" hidden>
+            <input name="timeLimited" type="checkbox" disabled /><span>시간 제한</span>
           </label>
         </div>
         <div id="pubgFactoryFields" class="pubg-factory" hidden>
           <div class="pubg-scores">
             <label>등수<input name="rank" type="number" min="1" max="100" inputmode="numeric" disabled required /></label>
-            <label class="pubg-surrender"><input name="surrendered" type="checkbox" disabled />서렌</label>
+            <label class="pubg-toggle is-surrender"><input name="surrendered" type="checkbox" disabled /><span>서렌</span></label>
           </div>
         </div>
         <div class="history-manage__actions">
