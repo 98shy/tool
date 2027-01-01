@@ -791,7 +791,7 @@ function paintSun() {
 }
 
 function drawSunrise(elapsed, now) {
-  const time = Date.now(), since = time - MIDNIGHT, dawn = time - SUNRISE_AT;
+  const time = Date.now() + sunOffset, since = time - MIDNIGHT, dawn = time - SUNRISE_AT;
   setSunMusic(sunTrack(time));
   // 0시 앞뒤로는 불꽃놀이가 화면을 맡고, 끝날 때는 어둠을 거쳐 새벽 화면으로 돌아간다.
   const edge = Math.abs(since - MIDNIGHT_SHOW);
@@ -906,7 +906,7 @@ function drawSunrise(elapsed, now) {
     const left = width / 2 - context.measureText(now).width / 2;  // 방금 쓴 시각의 글꼴로 잰다.
     context.shadowColor = "rgba(0,0,0,.8)";
     context.shadowBlur = 8;
-    write("현재 시각", left - label * 0.7, height * 0.16 + size * 1.7 + (size * 2 - label) * 0.8, "#fff", label, "right");
+    write(sunOffset ? "그날 시각" : "현재 시각", left - label * 0.7, height * 0.16 + size * 1.7 + (size * 2 - label) * 0.8, "#fff", label, "right");
     context.shadowBlur = 0;
   }
 }
@@ -964,7 +964,13 @@ function start() {
   unlockAudio();
 }
 
+// 일출이 지난 뒤에 열면 일출 20초 전부터 그날 아침을 다시 보여준다.
+const REPLAY_AFTER = 10 * 60_000, REPLAY_LEAD = 20_000;
+let sunOffset = 0;
+
 function startSunrise() {
+  const now = Date.now();
+  sunOffset = now < SUNRISE_AT + REPLAY_AFTER ? 0 : SUNRISE_AT - REPLAY_LEAD - now;
   open("sunrise", "2027 방구석 해돋이", "산과 탑, 호수 위로 해가 떠오르는 아스키 아트");
   unlockAudio();  // 누른 순간에 깨워 두어야 0시와 일출 때 음악이 나온다.
 }
@@ -977,16 +983,8 @@ byId("wrappedDone").addEventListener("click", () => {
 byId("openSunrise").addEventListener("click", () => startSunrise());
 byId("wrappedReplay").addEventListener("click", start);
 
-// 두 버튼은 한국 시각으로 2026년 12월 31일 0시부터 2027년 1월 1일 밤 12시까지만 보인다.
-const OPENS_AT = Date.parse("2026-12-31T00:00:00+09:00");
-const CLOSES_AT = Date.parse("2027-01-02T00:00:00+09:00");
-function revealLaunch() {
-  const now = Date.now();
-  document.querySelector(".wrapped-launch").classList.toggle("is-waiting", now < OPENS_AT || now >= CLOSES_AT);
-  // 잠든 기기도 늦지 않게 1분마다 다시 본다.
-  if (now < CLOSES_AT) setTimeout(revealLaunch, Math.min((now < OPENS_AT ? OPENS_AT : CLOSES_AT) - now, 60_000));
-}
-revealLaunch();
+const archive = byId("archiveDialog");
+byId("openArchive").addEventListener("click", () => archive.showModal());
 dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => {
   dialog.close();
 }));
