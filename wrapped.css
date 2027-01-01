@@ -1,21 +1,18 @@
-/* 지난 특별 컨텐츠를 모아 둔 창. 버튼은 관리자 문의와 같은 줄의 왼쪽에 둔다. */
-.archive-open { display: flex; align-items: center; gap: 7px; min-height: 38px; margin-inline-end: auto; padding: 5px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.archive-open:hover { border-color: var(--gold); }
-.archive-open:focus-visible { outline: 2px solid #3262ae; outline-offset: 3px; }
-.archive-dialog { width: min(440px, calc(100% - 32px)); padding: 20px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
-.archive-dialog::backdrop { background: rgb(0 0 0 / .64); }
-.archive-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.archive-heading h2 { margin: 0; font-size: 22px; }
-.archive-heading button { min-width: 36px; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 18px; cursor: pointer; }
-.wrapped-launch { display: grid; gap: 12px; }
-.wrapped-launch button {
-  min-width: 0; min-height: 84px; padding: 16px 8px; word-break: keep-all; border: 1px solid #3b2f55; border-radius: 999px; cursor: pointer;
-  background: linear-gradient(100deg, #17122b, #3a1d4d 55%, #17122b); color: #ffe6b8;
-  font-family: inherit; font-size: clamp(16px, 4.3vw, 22px); font-weight: 800; line-height: 1.2; letter-spacing: 0;
+/* 지난 특별 컨텐츠 모음: 첫 화면 왼쪽 위 여백에 둔다. */
+.archive-shelf { position: absolute; top: 16px; left: max(16px, calc((100% - var(--category-shell-width)) / 2)); z-index: 2; display: flex; align-items: center; gap: 8px; }
+.archive-shelf h2 { margin: 0 2px 0 0; color: var(--muted); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.archive-shelf button { min-height: 36px; padding: 6px 14px; border: 1px solid; border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap; color: #ffe6b8; }
+.archive-shelf button:hover, .archive-shelf button:focus-visible { filter: brightness(1.15); }
+.archive-shelf button:focus-visible { outline: 2px solid #3262ae; outline-offset: 2px; }
+/* 좁은 화면에서는 카드 위의 고양이와 겹치지 않게 한 줄만큼 내려 둔다. */
+@media (max-width: 700px) {
+  .category-home .category-home__shell { padding-top: calc(var(--category-top) + 42px); }
+  .archive-shelf { gap: 6px; }
+  .archive-shelf button { padding: 6px 10px; font-size: 12px; }
 }
-.wrapped-launch button:hover, .wrapped-launch button:focus-visible { filter: brightness(1.15); }
+@media (max-width: 360px) { .archive-shelf h2 { display: none; } }
 /* 연말결산은 불꽃놀이 밤하늘, 해돋이는 호수 위로 해가 뜨는 새벽하늘 */
-.wrapped-launch #openWrapped {
+.archive-shelf #openWrapped {
   border-color: #4a3a78; text-shadow: 0 1px 8px #000;
   background:
     radial-gradient(circle at 14% 30%, #ff9677 0 2px, transparent 3px), radial-gradient(circle at 14% 30%, transparent 9px, #ff967799 10px 11px, transparent 13px),
@@ -24,7 +21,7 @@
     radial-gradient(circle at 26% 84%, #be96ff 0 1.5px, transparent 2.5px), radial-gradient(circle at 60% 88%, #5ae1eb 0 1.5px, transparent 2.5px),
     linear-gradient(180deg, #05060f, #171337 62%, #35204f);
 }
-.wrapped-launch #openSunrise {
+.archive-shelf #openSunrise {
   border-color: #f0a569; color: #fff; text-shadow: 0 1px 6px #5a2030, 0 0 2px #5a2030;
   background:
     radial-gradient(circle at 50% 100%, #fff8d8 0 17%, #ffd25e 18% 25%, #ffb04e66 34%, transparent 52%),

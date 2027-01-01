@@ -983,8 +983,6 @@ byId("wrappedDone").addEventListener("click", () => {
 byId("openSunrise").addEventListener("click", () => startSunrise());
 byId("wrappedReplay").addEventListener("click", start);
 
-const archive = byId("archiveDialog");
-byId("openArchive").addEventListener("click", () => archive.showModal());
 dialog.querySelectorAll("[data-close-wrapped]").forEach((button) => button.addEventListener("click", () => {
   dialog.close();
 }));
