@@ -1,25 +1,15 @@
-/* 지난 특별 컨텐츠 모음: 배틀그라운드 카드 왼쪽 여백에 둔다. 여백이 좁은 화면에서는 왼쪽 위에 가로로 둔다. */
-.archive-shelf { position: absolute; top: 16px; left: max(16px, calc((100% - var(--category-shell-width)) / 2)); z-index: 2; display: flex; align-items: center; gap: 8px; }
+/* 지난 특별 컨텐츠 모음: 프로필 아래, 관리자 문의와 같은 줄의 왼쪽에 둔다. 좁으면 문의가 다음 줄로 간다. */
+.category-home__contact { flex-wrap: wrap; align-items: center; gap: 10px; }
+.archive-shelf { display: flex; align-items: center; gap: 8px; margin-inline-end: auto; }
 .archive-shelf h2 { margin: 0 2px 0 0; color: var(--muted); font-size: 12px; font-weight: 800; white-space: nowrap; }
-.archive-shelf button { min-height: 36px; padding: 6px 14px; border: 1px solid; border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap; color: #ffe6b8; }
+.archive-shelf button { min-height: 38px; padding: 6px 14px; border: 1px solid; border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap; color: #ffe6b8; }
 .archive-shelf button:hover, .archive-shelf button:focus-visible { filter: brightness(1.15); }
 .archive-shelf button:focus-visible { outline: 2px solid #3262ae; outline-offset: 2px; }
-/* 좁은 화면에서는 카드 위의 고양이와 겹치지 않게 한 줄만큼 내려 둔다. */
 @media (max-width: 700px) {
-  .category-home .category-home__shell { padding-top: calc(var(--category-top) + 42px); }
   .archive-shelf { gap: 6px; }
   .archive-shelf button { padding: 6px 10px; font-size: 12px; }
 }
 @media (max-width: 360px) { .archive-shelf h2 { display: none; } }
-@media (min-width: 1400px) {
-  .archive-shelf {
-    --archive-width: min(190px, calc((100% - var(--category-shell-width)) / 2 - 28px));
-    top: var(--category-top); left: calc((100% - var(--category-shell-width)) / 2 - var(--archive-width) - 14px);
-    width: var(--archive-width); flex-direction: column; align-items: stretch; gap: 10px;
-  }
-  .archive-shelf h2 { margin: 0; text-align: center; }
-  .archive-shelf button { min-height: 76px; padding: 10px 8px; border-radius: 12px; font-size: 14px; white-space: normal; word-break: keep-all; }
-}
 /* 연말결산은 불꽃놀이 밤하늘, 해돋이는 호수 위로 해가 뜨는 새벽하늘 */
 .archive-shelf #openWrapped {
   border-color: #4a3a78; text-shadow: 0 1px 8px #000;
