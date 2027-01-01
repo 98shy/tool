@@ -240,7 +240,6 @@
       const actions = make("div", "day-entry__actions");
       if (entry.items) {
         const games = entry.items.map(entry.category === "pubg" ? pubgGame : landGame);
-        const count = (result) => games.filter((game) => game.result === result).length;
         const list = make("ul", "game-list");
         list.append(...games.map(({ result, text, balance }) => {
           const row = make("li", `game-row is-${result}`);
@@ -255,10 +254,6 @@
           return row;
         }));
         item.append(list);
-        if (games.length > 1) {
-          const total = [`${count("win")}승`, count("draw") ? `${count("draw")}무` : "", `${count("loss")}패`].filter(Boolean).join(" ");
-          actions.append(make("span", "day-entry__total", `합계 ${total}`));
-        }
       } else if (entry.id === confirming) {
         // 지우기 전 확인은 그 일정 카드 안에서 받는다.
         const remove = button("삭제", `${entry.name} 삭제 확인`, () => void save());

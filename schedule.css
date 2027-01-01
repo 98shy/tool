@@ -44,14 +44,14 @@
 
 /* 생일(분홍)과 방송 주년(금색) */
 .calendar-day.is-birthday { background: linear-gradient(160deg, #ffe3ec, #fff6e4); border-color: #ec7fa4; }
-.calendar-day.is-anniversary { background: linear-gradient(160deg, #fff0c2, #fffaf0); border-color: #d9a32c; }
+.calendar-day.is-anniversary { background: linear-gradient(160deg, #f3dce4, #fff8ee); border-color: #8e2c4f; }
 .calendar-special { display: block; flex: 0 0 auto; border-radius: 6px; font-size: 12px; font-weight: 800; line-height: 1.5; text-align: center; word-break: keep-all; }
 .is-birthday .calendar-special { background: #e85d8c; color: #fff; }
-.is-anniversary .calendar-special { background: #e3ac2f; color: #3b2a05; }
+.is-anniversary .calendar-special { background: #8e2c4f; color: #ffe7b0; }
 .day-special { margin: 0 0 10px; padding: 6px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 800; text-align: center; }
 .day-special[hidden] { display: none; }
 .day-special.is-birthday { background: linear-gradient(135deg, #ff9ab9, #e85d8c); color: #fff; }
-.day-special.is-anniversary { background: linear-gradient(135deg, #ffd977, #e3ac2f); color: #3b2a05; }
+.day-special.is-anniversary { background: linear-gradient(135deg, #a33a60, #641a38); color: #ffe7b0; }
 /* 힛차는 눈에 잘 띄게 조금 크게 */
 .calendar-grid .calendar-chip:is(.is-hitcha, .is-off) { font-size: 12.5px; text-align: center; }
 .calendar-grid .calendar-chip:is(.is-hitcha, .is-off)::before { width: 13px; height: 13px; }
@@ -128,7 +128,6 @@
 .day-entry.is-confirming { border-color: var(--danger); background: #fbeeec; }
 .day-entry__confirm { margin-right: auto; color: var(--danger); font-size: 13.5px; font-weight: 800; }
 .day-entry__actions button.is-danger { color: #fff; background: var(--danger); border-color: var(--danger); }
-.day-entry__total { margin-right: auto; font-size: 13px; font-weight: 800; }
 .day-entry__actions :is(a, button) { display: inline-flex; align-items: center; min-height: 30px; padding: 3px 12px; font-size: 13px; text-decoration: none; }
 @media (max-width: 1200px) {
   .calendar-day { padding: 5px 4px; }
