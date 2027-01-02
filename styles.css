@@ -175,13 +175,17 @@ button { color: inherit; }
   padding: var(--category-top) 0 40px;
 }
 .category-home__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* 카드가 높아진 40px만큼 위로 올린다. 고양이가 잘리지 않게 92px는 남긴다. */
+@media (min-width: 701px) {
+  .category-home__shell { padding-top: max(92px, calc(var(--category-top) - 40px)); }
+}
 .category-card {
   display: flex;
   color: #fff;
   flex-direction: column;
   gap: 16px;
   justify-content: flex-end;
-  min-height: 295px;
+  min-height: 335px;
   padding: 22px;
   border: 1px solid #ffffff38;
   border-radius: 6px;
@@ -344,7 +348,7 @@ button { color: inherit; }
 
 @media (max-width: 700px) {
   .category-home__grid { grid-template-columns: 1fr; row-gap: 80px; }
-  .category-card { min-height: 148px; padding: 18px; }
+  .category-card { min-height: 280px; padding: 18px; }
   .suweet-profile { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
 
