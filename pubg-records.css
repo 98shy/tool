@@ -154,24 +154,25 @@
 .pubg-type-record__all-score { color: var(--muted); }
 #pubgDialog { max-height: calc(100dvh - 32px); overflow: auto; }
 .pubg-fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
-.pubg-kind-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: start; column-gap: 14px; }
+.pubg-kind-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: auto 40px; align-items: start; column-gap: 14px; }
 .pubg-date { display: grid; gap: 6px; grid-row: 1; }
 .pubg-kind-field { grid-column: 2; grid-row: 1; }
-.pubg-kind-field .pubg-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.pubg-kind-field .pubg-options span { text-align: center; }
-/* 유형: 고른 구분 바로 아래로 이어지는 펼침 칸 */
-.pubg-subtype { position: relative; grid-column: 2; grid-row: 2; padding-top: 9px; animation: pubg-unfold .22s ease-out; }
-.pubg-subtype .pubg-options { padding: 8px; border: 1px solid var(--navy); border-radius: 8px; background: #efebe2; }
-.pubg-subtype::before { content: ""; position: absolute; top: 4px; left: var(--notch, 12.5%); width: 9px; height: 9px; border: solid var(--navy); border-width: 1px 0 0 1px; background: #efebe2; transform: translateX(-50%) rotate(45deg); }
-.pubg-kind-row:has([name="type"][value="funding"]:checked) { --notch: 37.5%; }
-.pubg-kind-row:has([name="type"][value="land"]:checked) { --notch: 62.5%; }
-.pubg-kind-row:has([name="type"][value="bingo"]:checked) { --notch: 87.5%; }
-@keyframes pubg-unfold { from { opacity: 0; transform: translateY(-8px); } }
+.pubg-kind-field .pubg-options { flex-wrap: nowrap; gap: 4px; }
+.pubg-kind-field .pubg-options span { width: 50px; padding: 4px 0; text-align: center; }
+/* 유형: 고른 구분 아래에 항목 수만큼의 너비로 뜬다. 자리는 늘 잡혀 있어 창 높이가 바뀌지 않는다. */
+.pubg-subtype { position: relative; grid-column: 2; grid-row: 2; justify-self: start; width: max-content; margin-top: 8px; animation: pubg-unfold .18s ease-out; }
+.pubg-subtype .pubg-options { flex-wrap: nowrap; align-items: center; gap: 2px; padding: 3px; border: 1px solid #d8d1c2; border-radius: 999px; background: #efebe2; }
+.pubg-subtype .pubg-options span { padding: 3px 13px; border-color: transparent; border-radius: 999px; white-space: nowrap; }
+.pubg-subtype::before { content: ""; position: absolute; top: -4px; left: 50%; width: 7px; height: 7px; border: solid #d8d1c2; border-width: 1px 0 0 1px; background: #efebe2; translate: -50% 0; rotate: 45deg; }
+#pubgFundingFormat::before { left: 79px; }
+#pubgLandFormat { margin-left: 133px; translate: -50% 0; }
+#pubgBingoFormat { margin-left: 187px; translate: -50% 0; }
+@keyframes pubg-unfold { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .pubg-subtype { animation: none; } }
 @media (max-width: 520px) {
-  .pubg-kind-row { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
-  .pubg-kind-field, .pubg-subtype { grid-column: 1; grid-row: auto; }
-  .pubg-subtype { margin-top: -10px; }
+  .pubg-kind-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 40px; }
+  .pubg-kind-field { grid-column: 1; grid-row: 2; margin-top: 10px; }
+  .pubg-subtype { grid-column: 1; grid-row: 3; }
 }
 .pubg-fieldset legend { margin-bottom: 6px; font-size: 12px; font-weight: 800; }
 .pubg-options { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -211,10 +212,8 @@
 .pubg-toggle input:focus-visible + span { outline: 2px solid var(--tone); outline-offset: 2px; }
 /* 펀딩 형태: 일반 옆에 파전 팀 수를 한 줄로 고른다. */
 .pubg-formats { align-items: center; }
-.pubg-formats__multi { display: flex; align-items: center; gap: 3px; padding: 2px 2px 2px 10px; border: 1px solid var(--line); border-radius: 6px; }
-.pubg-formats__multi b { margin-inline-end: 6px; color: var(--muted); font-size: 12px; }
-.pubg-formats__multi span { padding-block: 4px; border-color: transparent; }
-.pubg-formats__multi:has(:checked) { border-color: var(--navy); }
+.pubg-formats__multi { display: flex; align-items: center; gap: 2px; margin-inline-start: 4px; padding-inline-start: 10px; border-left: 1px solid #c9c2b5; }
+.pubg-formats__multi b { margin-inline-end: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .pubg-formats__multi:has(:checked) b { color: var(--navy); }
 @media (max-width: 1020px) {
   .pubg-type-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }

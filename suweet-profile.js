@@ -56,5 +56,9 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).forma
 const debutDays = Math.round((Date.parse(today) - Date.parse("2018-11-04")) / 86400000);
 document.getElementById("suweet-days").textContent = `(+${debutDays.toLocaleString("ko-KR", { useGrouping: false })}일)`;
 
+// 나이는 생일(3월 5일)이 지났는지에 따라 센다.
+const age = Number(today.slice(0, 4)) - 1996 - (today.slice(5) < "03-05" ? 1 : 0);
+document.getElementById("suweet-age").textContent = `(${age}세)`;
+
 loadSoopStats();
 loadYouTubeSubscribers();

@@ -25,6 +25,27 @@
   .archive-shelf button { padding: 3px 8px; font-size: 12px; }
 }
 
+/* 연말결산은 불꽃놀이 밤하늘, 해돋이는 호수 위로 해가 뜨는 새벽하늘 */
+.archive-shelf #openWrapped {
+  border-color: #4a3a78; text-shadow: 0 1px 8px #000;
+  background:
+    radial-gradient(circle at 14% 30%, #ff9677 0 2px, transparent 3px), radial-gradient(circle at 14% 30%, transparent 9px, #ff967799 10px 11px, transparent 13px),
+    radial-gradient(circle at 87% 68%, #6ea5ff 0 2px, transparent 3px), radial-gradient(circle at 87% 68%, transparent 13px, #6ea5ff99 14px 15px, transparent 17px),
+    radial-gradient(circle at 76% 18%, #ffd46e 0 2px, transparent 3px), radial-gradient(circle at 76% 18%, transparent 6px, #ffd46e88 7px 8px, transparent 10px),
+    radial-gradient(circle at 26% 84%, #be96ff 0 1.5px, transparent 2.5px), radial-gradient(circle at 60% 88%, #5ae1eb 0 1.5px, transparent 2.5px),
+    linear-gradient(180deg, #05060f, #171337 62%, #35204f);
+}
+.archive-shelf #openSunrise {
+  border-color: #f0a569; color: #fff; text-shadow: 0 1px 6px #5a2030, 0 0 2px #5a2030;
+  background:
+    radial-gradient(circle at 50% 100%, #fff8d8 0 17%, #ffd25e 18% 25%, #ffb04e66 34%, transparent 52%),
+    linear-gradient(180deg, #2b3a72, #7d5a92 40%, #e9806a 70%, #ffc277);
+}
+.archive-shelf :is(#openWrapped, #openSunrise) { border: 1px solid; }
+.archive-shelf #openWrapped { border-color: #4a3a78; color: #ffe6b8; }
+.archive-shelf #openSunrise { border-color: #f0a569; color: #fff; }
+.archive-shelf :is(#openWrapped, #openSunrise):is(:hover, :focus-visible) { filter: brightness(1.15); }
+
 .wrapped-dialog {
   width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; padding: 0;
   border: 0; background: #05060d; color: #fff; overflow: hidden;

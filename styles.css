@@ -316,7 +316,7 @@ button { color: inherit; }
 .suweet-profile__badge { display: inline-block; margin-left: 4px; padding: 4px 8px; border-radius: 999px; background: #007d3e; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0; vertical-align: middle; }
 .suweet-profile__links { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
 .suweet-profile__grade { position: relative; display: inline-block; margin-left: 2px; vertical-align: middle; cursor: help; }
-.suweet-profile__grade img { display: block; width: 24px; height: 24px; }
+.suweet-profile__grade img { display: block; width: 20px; height: 20px; }
 .suweet-profile__grade::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 7px); left: 50%; z-index: 5; padding: 5px 10px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, 4px); transition: opacity .15s, transform .15s; }
 .suweet-profile__grade:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
 .suweet-profile__grade:focus-visible { outline: 2px solid #3262ae; outline-offset: 2px; border-radius: 50%; }
@@ -325,7 +325,7 @@ button { color: inherit; }
 .suweet-profile__info dt { min-width: 52px; padding: 2px 7px; border-radius: 4px; background: #f5e8cf; color: #6e5028; font-size: 11px; font-weight: 800; text-align: center; }
 .suweet-profile__info dd { margin: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .suweet-profile__info .suweet-profile__debut { grid-column: 1 / -1; }
-#suweet-days:not(:empty) { margin-left: 2px; color: #8a6a2f; font-weight: 800; }
+#suweet-age:not(:empty), #suweet-days:not(:empty) { margin-left: 2px; color: #8a6a2f; font-weight: 800; }
 @media (max-width: 480px) { .suweet-profile__info { grid-template-columns: max-content; } }
 .suweet-profile__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .suweet-profile__stats > div { min-width: 0; padding: 10px clamp(8px, 2vw, 20px); border: 1px solid #e7dfd1; border-radius: 5px; background: var(--surface); }
