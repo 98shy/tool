@@ -1066,7 +1066,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 
 /* Team mixer page */
 .mixer-page { position: relative; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: radial-gradient(circle at 12% 0%, rgba(48, 119, 146, .13), transparent 32rem), radial-gradient(circle at 88% 8%, rgba(200, 150, 55, .1), transparent 28rem), var(--paper); }
-.mixer-page__shell { width: min(1360px, calc(100% - 32px)); margin: 0 auto; padding: 20px 0 16px; }
+.mixer-page__shell { width: min(1360px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0; }
 .mixer-record { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 24px; margin-bottom: 16px; padding: 16px 22px; }
 .record-card, .mixer-record { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .mixer-record__summary, .mixer-record__controls, .mixer-record__results { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -1084,9 +1084,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .mixer-button--win, .score-control--win button[data-delta="1"] { color: #175c50; background: #d5f1ea; border: 1px solid #87bfb3; }
 .mixer-button--loss, .score-control--loss button[data-delta="1"] { color: #8f3630; background: #f9e4e1; border: 1px solid #d5a29d; }
 .mixer-record__hint { margin: 7px 0 0; }
-.mixer-record .history-champions { grid-template-columns: repeat(auto-fill, 34px); gap: 4px; align-content: start; max-height: 72px; overflow-y: auto; }
+.mixer-record .history-champions { grid-template-columns: repeat(auto-fill, 26px); gap: 4px; align-content: start; max-height: 56px; overflow-y: auto; }
 .mixer-record__picker { position: relative; }
-@media (min-width: 681px) { .mixer-record__search { min-height: 139px; } }
 .mixer-record__picker .mixer-record__results:not([hidden]) { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; padding: 8px; background: var(--surface); border: 1px solid #c9c2b5; border-radius: 6px; box-shadow: var(--shadow); }
 .mixer-record__search { display: grid; align-content: start; gap: 7px; min-width: 0; }
 .mixer-record__search label { font-size: 13px; font-weight: 800; }
