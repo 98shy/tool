@@ -2,8 +2,15 @@
 // 전적은 복사해 두지 않고 열 때마다 읽으므로, 전적을 고치거나 지우면 달력도 따라간다.
 (() => {
   const API = "https://tool-land-records.lol-champion-tracker.workers.dev";
-  const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", sudden: "서든어택", hitcha: "힛차", off: "휴방", outdoor: "야외방송", collab: "합동방송" };
-  const NAMED = ["pubg", "lol", "game", "minecraft", "sudden"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
+  const CATEGORIES = { pubg: "배틀그라운드", lol: "리그오브레전드", game: "종합게임", minecraft: "마인크래프트", sudden: "서든어택", hitcha: "힛차", off: "휴방", drink: "술먹방", outdoor: "야외방송", collab: "합동방송" };
+  const NAMED = ["pubg", "lol", "game", "minecraft", "sudden", "drink", "collab"];  // 일정명을 적는 분류. 나머지는 분류 이름이 일정명이다.
+  const OPTIONAL = ["drink", "collab"];  // 일정명을 비워도 되는 분류. 비우면 분류 이름을 쓴다.
+  const FIRST_MONTH = "2026-01";  // 달력은 여기부터 본다.
+  // 대한민국 공휴일(대체공휴일 포함). Google "대한민국의 휴일" 달력에서 확인한 해만 적는다.
+  const HOLIDAYS = {
+  2026: { "01-01": "신정", "02-16": "설날 연휴", "02-17": "설날", "02-18": "설날 연휴", "03-01": "삼일절", "03-02": "대체공휴일", "05-01": "노동절", "05-05": "어린이날", "05-24": "부처님오신날", "05-25": "대체공휴일", "06-03": "지방선거일", "06-06": "현충일", "07-17": "제헌절", "08-15": "광복절", "08-17": "대체공휴일", "09-24": "추석 연휴", "09-25": "추석", "09-26": "추석 연휴", "10-03": "개천절", "10-05": "대체공휴일", "10-09": "한글날", "12-25": "성탄절" },
+  2027: { "01-01": "신정", "02-07": "설날", "02-08": "설날 연휴", "02-09": "대체공휴일", "03-01": "삼일절", "05-01": "노동절", "05-03": "대체공휴일", "05-05": "어린이날", "05-13": "부처님오신날", "06-06": "현충일", "07-17": "제헌절", "07-19": "대체공휴일", "08-15": "광복절", "08-16": "대체공휴일", "09-14": "추석 연휴", "09-15": "추석", "09-16": "추석 연휴", "10-03": "개천절", "10-04": "대체공휴일", "10-09": "한글날", "10-11": "대체공휴일", "12-25": "성탄절", "12-27": "대체공휴일" },
+  };
   const PUBG_NAMES = { factory: "BKL 공장", funding: "펀딩 킬내기", land: "랜드", bingo: "미션빙고 킬내기", "bingo-normal": "빙고 킬내기" };
   const CELL_LIMIT = 3;
   const byId = (id) => document.getElementById(id);
@@ -42,6 +49,8 @@
     return entries.sort((a, b) => rank(a) - rank(b));
   }
 
+  const holidayOf = (date) => HOLIDAYS[date.slice(0, 4)]?.[date.slice(5)];
+
   // 해마다 돌아오는 특별한 날. 방송 시작일은 2018년 11월 4일이다.
   function specialOf(date) {
     const year = Number(date.slice(0, 4));
@@ -55,7 +64,7 @@
   function describeSchedule(entry) {
     if (entry.off === true) return { ...entry, key: entry.id, hitcha: false, style: "off", name: CATEGORIES.off };
     const hitcha = entry.hitcha === true || entry.category === "hitcha";
-    const style = entry.category === "hitcha" || (hitcha && !entry.title && NAMED.includes(entry.category)) ? "hitcha" : entry.category;
+    const style = entry.category === "hitcha" || (hitcha && !entry.title && NAMED.includes(entry.category) && !OPTIONAL.includes(entry.category)) ? "hitcha" : entry.category;
     return { ...entry, key: entry.id, hitcha, style, name: entry.title || CATEGORIES[style] };
   }
 
@@ -136,6 +145,7 @@
   function render() {
     const [year, month] = shownMonth.split("-").map(Number);
     byId("scheduleMonth").textContent = `${year}년 ${month}월`;
+    byId("schedulePrev").disabled = shownMonth <= FIRST_MONTH;
     const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
     const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const cells = Array.from({ length: first }, () => make("span", "calendar-blank"));
@@ -150,6 +160,12 @@
       cell.setAttribute("aria-pressed", String(date === selected));
       cell.setAttribute("aria-label", `${month}월 ${day}일, ${labels.map((label, index) => [label, parts[index] === "예정" ? "예정" : "", entries[index].hitcha ? "힛차" : ""].filter(Boolean).join(" ")).join(", ") || "일정 없음"}`);
       cell.append(make("span", "calendar-day__number", String(day)));
+      const holiday = holidayOf(date);
+      if (holiday) {
+        cell.classList.add("is-holiday");
+        cell.append(make("span", "calendar-holiday", holiday));
+        cell.setAttribute("aria-label", `${holiday}, ${cell.getAttribute("aria-label")}`);
+      }
       const special = specialOf(date);
       if (special) {
         cell.classList.add("is-special", `is-${special.kind}`);
@@ -200,6 +216,9 @@
     const weekday = "일월화수목금토"[new Date(selected).getUTCDay()];
     byId("scheduleDayTitle").textContent = `${month}월 ${day}일 (${weekday})`;
     const entries = entriesOn(selected);
+    const holiday = holidayOf(selected);
+    byId("scheduleHoliday").hidden = !holiday;
+    byId("scheduleHoliday").textContent = holiday ?? "";
     const special = specialOf(selected);
     const banner = byId("scheduleSpecial");
     banner.hidden = !special;
@@ -290,7 +309,9 @@
 
   function moveMonth(step) {
     const [year, month] = shownMonth.split("-").map(Number);
-    shownMonth = new Date(Date.UTC(year, month - 1 + step, 1)).toISOString().slice(0, 7);
+    const next = new Date(Date.UTC(year, month - 1 + step, 1)).toISOString().slice(0, 7);
+    if (next < FIRST_MONTH) return;
+    shownMonth = next;
     selected = shownMonth === today.slice(0, 7) ? today : `${shownMonth}-01`;
     closePanel();
     render();
@@ -314,6 +335,8 @@
     const off = offInput.checked;
     const named = !off && !hitchaInput.checked && NAMED.includes(categoryInput.value);
     byId("scheduleTitleField").hidden = !named;
+    titleInput.required = !OPTIONAL.includes(categoryInput.value);
+    titleInput.placeholder = titleInput.required ? "일정명을 입력하세요" : "일정명을 입력하세요 (선택)";
     titleInput.disabled = !named;  // 숨긴 칸이 저장을 막지 않게 한다.
     byId("scheduleCategoryField").hidden = off;
     byId("scheduleUntilField").hidden = !off;

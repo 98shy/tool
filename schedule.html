@@ -7,9 +7,9 @@
     <title>일정표</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
     <link rel="stylesheet" href="styles.css?v=193" />
-    <link rel="stylesheet" href="schedule.css?v=14" />
+    <link rel="stylesheet" href="schedule.css?v=15" />
     <script src="records-auth.js?v=1" defer></script>
-    <script src="schedule.js?v=17" defer></script>
+    <script src="schedule.js?v=18" defer></script>
   </head>
   <body class="history-page schedule-page">
     <main class="history-page__shell">
@@ -59,7 +59,7 @@
           </form>
           <form id="scheduleEditorForm" hidden>
             <div class="day-panel__fields">
-              <label><span id="scheduleDateLabel">날짜</span><input name="date" type="date" required /></label>
+              <label><span id="scheduleDateLabel">날짜</span><input name="date" type="date" min="2026-01-01" required /></label>
               <label id="scheduleUntilField" hidden>종료일<input name="until" type="date" required disabled /></label>
               <label id="scheduleCategoryField">카테고리
                 <select name="category">
@@ -68,6 +68,7 @@
                   <option value="game">종합게임</option>
                   <option value="minecraft">마인크래프트</option>
                   <option value="sudden">서든어택</option>
+                  <option value="drink">술먹방</option>
                   <option value="outdoor">야외방송</option>
                   <option value="collab">합동방송</option>
                 </select>
@@ -80,7 +81,7 @@
             </div>
           </form>
           <form id="scheduleNameForm" hidden>
-            <label>일정명<input name="title" type="text" lang="ko" autocomplete="off" maxlength="40" placeholder="비워 두면 랜드" /></label>
+            <label>일정명<input name="title" type="text" lang="ko" autocomplete="off" maxlength="40" placeholder="랜드 이름 (예: DN 랜드)" /></label>
             <div class="day-panel__actions">
               <button type="submit" class="mixer-button mixer-button--primary">저장</button>
               <button type="button" class="mixer-button mixer-button--secondary" data-close-schedule>취소</button>
@@ -88,6 +89,7 @@
           </form>
           <p id="schedulePanelStatus" class="day-panel__status" role="status"></p>
         </div>
+        <p id="scheduleHoliday" class="day-holiday" hidden></p>
         <p id="scheduleSpecial" class="day-special" hidden></p>
         <ul id="scheduleDayList" class="day-list"></ul>
         <p id="scheduleDayEmpty" class="history-empty" hidden>이 날의 일정이 없습니다.</p>

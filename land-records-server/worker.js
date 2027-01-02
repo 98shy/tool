@@ -122,9 +122,10 @@ function normalizePubgRecord(value) {
     result };
 }
 
-// 일정: 앞의 다섯 분류는 일정명을 적고, 나머지는 분류 이름이 그대로 일정명이 된다.
-const NAMED_CATEGORIES = ["pubg", "lol", "game", "minecraft", "sudden"];
-const FIXED_CATEGORIES = ["outdoor", "collab"];
+// 일정: 앞의 분류들은 일정명을 적고, 야외방송은 분류 이름이 그대로 일정명이 된다.
+const NAMED_CATEGORIES = ["pubg", "lol", "game", "minecraft", "sudden", "drink", "collab"];
+const OPTIONAL_TITLE = ["drink", "collab"];  // 일정명을 비워도 된다.
+const FIXED_CATEGORIES = ["outdoor"];
 
 function normalizeSchedule(value) {
   if (!isRecordDate(value?.date)) return null;
@@ -150,7 +151,7 @@ function normalizeSchedule(value) {
   const mark = value.hitcha === true ? { hitcha: true } : {};
   if (FIXED_CATEGORIES.includes(category)) return { date, category, title: "", ...mark };
   if (!NAMED_CATEGORIES.includes(category) || typeof title !== "string" || title.trim().length > 40 ||
-      (!title.trim() && !mark.hitcha)) return null;
+      (!title.trim() && !mark.hitcha && !OPTIONAL_TITLE.includes(category))) return null;
   return { date, category, title: title.trim(), ...mark };
 }
 
