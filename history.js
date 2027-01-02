@@ -153,7 +153,10 @@ function createChampionStatsItem({ id, games, wins, losses }) {
   rate.className = "history-champion-stats__rate";
   const rateLabel = document.createElement("span");
   rateLabel.textContent = "승률";
-  rate.append(rateLabel, createTextValue(decided ? `${Math.round(wins / decided * 100)}%` : "—"));
+  const value = createTextValue(decided ? `${Math.round(wins / decided * 100)}%` : "—");
+  // 배틀그라운드 전적의 궁합 색: 이긴 쪽이 많으면 초록, 진 쪽이 많으면 빨강.
+  if (wins !== losses) value.classList.add(wins > losses ? "is-win" : "is-loss");
+  rate.append(rateLabel, value);
   item.append(image, details, rate);
   return item;
 }
