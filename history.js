@@ -523,7 +523,7 @@ function renderHistoryList(records) {
       createCell("밸런스", balanceField),
       createCell("승패 전적", createTextValue(`${wins}승 ${losses}패`, "history-record-score")),
       createCell("사용 챔피언", champions),
-      createCell("승패", createTextValue({ win: "승리", draw: "무승부", loss: "패배" }[getLandResult(wins, losses)],
+      createCell("승패", createTextValue(LAND_RESULT_LABELS[getLandResult(wins, losses)],
         `history-record-result is-${getLandResult(wins, losses)}`)),
       createCell("최종 결산", createTextValue(record.kind === "ck" ? "—" : formatSettlement(settlement), settlementClass)),
       createCell("관리", actions, "history-cell--actions")

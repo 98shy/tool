@@ -7,7 +7,7 @@
     <title>팀 뽑기</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=205" />
+    <link rel="stylesheet" href="styles.css?v=206" />
     <script src="champion-search.js?v=1" defer></script>
     <script src="app.js?v=39" defer></script>
     <script type="module" src="mixer.js?v=23"></script>
@@ -31,6 +31,10 @@
                 <button type="button" data-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+</button>
               </div>
             </div>
+            <div class="mixer-record__settlement">
+              <span>최종 결산</span>
+              <strong id="mixerSettlement" aria-live="polite">0개</strong>
+            </div>
           </div>
           <div class="mixer-record__controls">
             <div class="score-control score-control--win" role="group" aria-label="승리 횟수">
@@ -44,10 +48,6 @@
               <button type="button" data-record="loss" data-delta="-1" aria-label="패배 1회 줄이기">−</button>
               <strong id="mixerLosses" aria-live="polite">0</strong>
               <button type="button" data-record="loss" data-delta="1" aria-label="패배 1회 추가">+</button>
-            </div>
-            <div class="mixer-record__settlement">
-              <span>최종 결산</span>
-              <strong id="mixerSettlement" aria-live="polite">0개</strong>
             </div>
           </div>
           <p id="mixerRecordHint" class="mixer-record__hint" role="status"></p>
