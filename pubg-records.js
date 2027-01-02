@@ -728,7 +728,7 @@ function updateEditor() {
   // 유형 칸은 접혀 있으므로 고른 유형을 구분 제목 옆에 적어 둔다.
   const picked = editor.querySelector(".pubg-subtype:not([hidden]) input:checked");
   const pickedText = picked?.nextElementSibling.textContent ?? "";
-  byId("pubgSubtypeName").textContent = isMulti ? `파전 ${pickedText}` : pickedText;
+  byId("pubgSubtypeName").textContent = pickedText && `· 유형 ${isMulti ? "파전 " : ""}${pickedText}`;
 }
 
 // 유형 칸은 구분을 누를 때만 아래 항목 위에 펼치고, 고르거나 다른 곳으로 가면 접는다.
@@ -739,8 +739,10 @@ kindRow.addEventListener("click", ({ target }) => {
   else if (target.closest(".pubg-subtype") && target.matches("input")) closeSubtype();
 });
 for (const type of ["pointerdown", "focusin"]) {
-  dialog.addEventListener(type, ({ target }) => { if (!kindRow.contains(target)) closeSubtype(); });
+  // 창 자체는 제외한다. 항목을 누르는 순간 초점이 창으로 가면서 메뉴가 먼저 닫히면 안 된다.
+  dialog.addEventListener(type, ({ target }) => { if (target !== dialog && !kindRow.contains(target)) closeSubtype(); });
 }
+dialog.addEventListener("click", ({ target }) => { if (target === dialog) closeSubtype(); });
 dialog.addEventListener("close", closeSubtype);
 
 async function refresh() {
