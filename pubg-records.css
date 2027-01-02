@@ -63,6 +63,8 @@
 .pubg-rank-list.is-worst li > strong:last-child { color: var(--danger); }
 .pubg-chemistry p { display: grid; place-items: center; min-height: 62px; margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
 .pubg-chemistry p[hidden] { display: none; }
+.pubg-rank-list.is-avoid dd .is-win { color: var(--teal); }
+.pubg-rank-list.is-avoid dd .is-loss { color: var(--danger); }
 .pubg-rank-list.is-avoid li { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 12px; }
 .pubg-rank-list dl { display: grid; gap: 4px; margin: 0; font-size: 12px; }
 .pubg-rank-list dl > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px; }

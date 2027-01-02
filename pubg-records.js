@@ -466,6 +466,8 @@ function candidateRow({ name, together, against, gap, games }) {
       const value = document.createElement("dd");
       const rate = document.createElement("strong");
       rate.textContent = winRate(counts);
+      // 궁합 순위와 같은 색: 이긴 쪽이 많으면 초록, 진 쪽이 많으면 빨강.
+      if (counts.win !== counts.loss) rate.className = counts.win > counts.loss ? "is-win" : "is-loss";
       value.append(`${resultText(counts)} · `, rate);
       record.append(title, value);
       records.append(record);
