@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="다섯 밸런스 조합을 두 팀으로 무작위 배치하는 룽바람 랜드 팀 섞기" />
-    <title>팀 섞기</title>
+    <meta name="description" content="다섯 밸런스 조합을 두 팀으로 무작위 배치하는 룽바람 랜드 팀 뽑기" />
+    <title>팀 뽑기</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=162" />
+    <link rel="stylesheet" href="styles.css?v=200" />
     <script src="champion-search.js?v=1" defer></script>
-    <script src="app.js?v=37" defer></script>
-    <script type="module" src="mixer.js?v=21"></script>
+    <script src="app.js?v=38" defer></script>
+    <script type="module" src="mixer.js?v=22"></script>
     <script type="module" src="category-cats.js?v=22"></script>
   </head>
   <body class="mixer-page">
     <main class="mixer-page__shell">
-      <h1 class="sr-only">팀 섞기</h1>
+      <h1 class="sr-only">팀 뽑기</h1>
       <nav class="main-return" aria-label="사이트 이동">
         <a href="./">메인으로</a>
       </nav>
@@ -24,7 +24,14 @@
           <div class="mixer-record__summary" aria-live="polite">
             <h2 id="mixerRecordTitle">전적 기록</h2>
             <strong id="mixerScore">0승 0패</strong>
-            <button id="mixerStake" class="mixer-button mixer-button--secondary mixer-record__stake-trigger" type="button" aria-haspopup="dialog" aria-controls="mixerStakeDialog">판당 별풍선</button>
+            <div class="mixer-record__stake">
+              <span id="mixerStakeTitle">판당 별풍선</span>
+              <div class="stake-stepper" role="group" aria-labelledby="mixerStakeTitle">
+                <button type="button" data-stake-delta="-100" aria-label="판당 별풍선 100개 줄이기">−</button>
+                <output id="mixerStakeValue">100개</output>
+                <button type="button" data-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+</button>
+              </div>
+            </div>
           </div>
           <div class="mixer-record__controls">
             <div role="group" aria-label="승리 횟수">
@@ -40,17 +47,6 @@
               <strong id="mixerSettlement" aria-live="polite">0개</strong>
             </div>
           </div>
-          <dialog id="mixerStakeDialog" class="mixer-stake-dialog" aria-labelledby="mixerStakeTitle">
-            <h3 id="mixerStakeTitle">판당 별풍선</h3>
-            <strong id="mixerStakeValue" aria-live="polite"></strong>
-            <div class="mixer-stake-dialog__controls" role="group" aria-labelledby="mixerStakeTitle">
-              <button class="mixer-button mixer-button--secondary" type="button" data-stake-delta="-100" aria-label="판당 별풍선 100개 줄이기">−100</button>
-              <button class="mixer-button mixer-button--secondary" type="button" data-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+100</button>
-            </div>
-            <form method="dialog">
-              <button class="mixer-button mixer-button--primary" autofocus>닫기</button>
-            </form>
-          </dialog>
           <p id="mixerRecordHint" class="mixer-record__hint" role="status"></p>
           <div id="mixerUsedChampions" class="history-champions" aria-label="기록된 사용 챔피언" hidden></div>
         </div>
@@ -75,7 +71,7 @@
           <p id="mixerStatus" role="status" aria-live="polite"></p>
           <div>
             <button id="mixerResetButton" class="mixer-button mixer-button--secondary" type="button">전체 초기화</button>
-            <button id="mixerShuffleButton" class="mixer-button mixer-button--primary" type="button">팀 섞기</button>
+            <button id="mixerShuffleButton" class="mixer-button mixer-button--primary" type="button">팀 뽑기</button>
             <button id="mixerCompleteButton" class="mixer-button mixer-button--complete" type="button" disabled>복사</button>
           </div>
         </div>
@@ -95,7 +91,7 @@
         <div id="mixerResultList" class="mixer-result__list"></div>
         <div id="mixerEmpty" class="mixer-empty">
           <strong>결과가 없습니다.</strong>
-          <p>10명의 이름을 입력한 뒤, 팀 섞기 버튼을 눌러주세요.</p>
+          <p>10명의 이름을 입력한 뒤, 팀 뽑기 버튼을 눌러주세요.</p>
         </div>
       </section>
       </div>

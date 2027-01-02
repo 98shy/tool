@@ -9,9 +9,9 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preconnect" href="https://ddragon.leagueoflegends.com" />
     <link rel="preload" as="image" href="assets/rongbaram-land-title.png" />
-    <link rel="stylesheet" href="styles.css?v=197" />
+    <link rel="stylesheet" href="styles.css?v=200" />
     <script src="champion-search.js?v=1" defer></script>
-    <script src="app.js?v=37" defer></script>
+    <script src="app.js?v=38" defer></script>
     <script type="module" src="category-cats.js?v=23"></script>
   </head>
   <body class="rongbaram-page">
@@ -49,12 +49,12 @@
             </div>
             <div class="settlement">
               <div class="settlement__stake">
-                <span>판당 별풍선</span>
+                <span id="stakeLabel">판당 별풍선</span>
+                <div id="stakeControls" class="stake-stepper" role="group" aria-labelledby="stakeLabel">
+                <button type="button" data-stake-delta="-100" aria-label="판당 별풍선 100개 줄이기">−</button>
                 <strong id="stakeCount">100개</strong>
+                <button type="button" data-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+</button>
               </div>
-              <div id="stakeControls" class="stake-controls" aria-label="판당 별풍선 조절">
-                <button type="button" data-stake-delta="-100" aria-label="판당 별풍선 100개 줄이기">−100</button>
-                <button type="button" data-stake-delta="100" aria-label="판당 별풍선 100개 늘리기">+100</button>
               </div>
               <div class="settlement__result">
                 <span>최종 결산</span>

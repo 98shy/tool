@@ -305,7 +305,7 @@ ui.shuffle.addEventListener("click", () => {
   state.armed = false;
   saveMixerState();
   renderResult();
-  setStatus("팀 섞기를 완료했습니다.");
+  setStatus("팀 뽑기를 완료했습니다.");
 });
 
 function formatChatLineup(result) {

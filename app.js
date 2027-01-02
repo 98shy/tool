@@ -218,7 +218,7 @@ function clearMixerSessionTracking() {
     mapping.armed = false;
     localStorage.setItem(MIXER_STORAGE_KEY, JSON.stringify(mapping));
   } catch {
-    // 팀 섞기 기록을 사용할 수 없어도 기본 전적 초기화는 계속 진행합니다.
+    // 팀 뽑기 기록을 사용할 수 없어도 기본 전적 초기화는 계속 진행합니다.
   }
 }
 
@@ -638,8 +638,6 @@ function initCompactRecord() {
   const retry = compactRecord.querySelector("#mixerChampionRetry");
   const scoreButtons = compactRecord.querySelectorAll("[data-record]");
   const stakeButtons = compactRecord.querySelectorAll("[data-stake-delta]");
-  const stakeTrigger = compactRecord.querySelector("#mixerStake");
-  const stakeDialog = compactRecord.querySelector("#mixerStakeDialog");
   const stakeValue = compactRecord.querySelector("#mixerStakeValue");
   const settlementLabel = compactRecord.querySelector("#mixerSettlement");
 
@@ -669,9 +667,7 @@ function initCompactRecord() {
     const { wins, losses, stake } = state.record;
     const settlement = (wins - losses) * stake;
     compactRecord.querySelector("#mixerScore").textContent = `${wins}승 ${losses}패`;
-    const formattedStake = `${stake.toLocaleString("ko-KR")}개`;
-    stakeTrigger.textContent = `판당 별풍선 ${formattedStake}`;
-    stakeValue.textContent = formattedStake;
+    stakeValue.textContent = `${stake.toLocaleString("ko-KR")}개`;
     settlementLabel.textContent = `${settlement > 0 ? "+" : ""}${settlement.toLocaleString("ko-KR")}개`;
     settlementLabel.classList.toggle("is-positive", settlement > 0);
     settlementLabel.classList.toggle("is-negative", settlement < 0);
@@ -767,7 +763,6 @@ function initCompactRecord() {
   for (const button of stakeButtons) {
     button.addEventListener("click", () => changeStake(Number(button.dataset.stakeDelta)));
   }
-  stakeTrigger.addEventListener("click", () => stakeDialog.showModal());
   window.addEventListener("mixer-reset", clearCurrentSession);
   window.addEventListener("mixer-lineup-change", renderCompactRecord);
   renderCompactRecord();
