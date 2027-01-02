@@ -211,6 +211,6 @@
   .pubg-chemistry, .pubg-type-records, .pubg-losing-streak { grid-template-columns: minmax(0, 1fr); }
 }
 /* 구분: 룽바람 전적처럼 알약 모양. 펀딩 남색, 랜드 회색(기본), 공장·빙고는 옅은 색. */
-.pubg-record-row .pubg-kind--funding { background: var(--navy); color: #fff; }
-.pubg-record-row .pubg-kind--factory { background: #f6e6bd; color: #6b4d07; }
-.pubg-record-row .pubg-kind--bingo { background: #d9ecf0; color: #1d5a66; }
+.pubg-record-row .pubg-kind--funding { border-color: #b79a55; background: var(--navy); color: #fff; }
+.pubg-record-row .pubg-kind--factory { border-color: #b08a2a; background: #f6e6bd; color: #553c03; }
+.pubg-record-row .pubg-kind--bingo { border-color: #2f7f8f; background: #d9ecf0; color: #10434d; }
