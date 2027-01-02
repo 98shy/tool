@@ -39,7 +39,6 @@ const ui = {
   lossCount: document.querySelector("#lossCount"),
   winControlCount: document.querySelector("#winControlCount"),
   lossControlCount: document.querySelector("#lossControlCount"),
-  winRate: document.querySelector("#winRate"),
   recordControls: document.querySelector(".record-card__controls"),
   recordReset: document.querySelector("#recordResetButton"),
   stakeCount: document.querySelector("#stakeCount"),
@@ -261,14 +260,11 @@ function saveGameState() {
 
 function renderRecord() {
   const { wins, losses, stake } = state.record;
-  const games = wins + losses;
-  const rate = games ? `${Math.round((wins / games) * 100)}%` : "—";
   const settlement = (wins - losses) * stake;
   ui.winCount.textContent = wins;
   ui.lossCount.textContent = losses;
   ui.winControlCount.textContent = wins;
   ui.lossControlCount.textContent = losses;
-  ui.winRate.textContent = rate;
   ui.stakeCount.textContent = `${stake.toLocaleString("ko-KR")}개`;
   ui.settlementResult.textContent = `${settlement > 0 ? "+" : ""}${settlement.toLocaleString("ko-KR")}개`;
   ui.settlementResult.classList.toggle("is-positive", settlement > 0);

@@ -9,14 +9,15 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preconnect" href="https://ddragon.leagueoflegends.com" />
     <link rel="preload" as="image" href="assets/rongbaram-land-title.png" />
-    <link rel="stylesheet" href="styles.css?v=137" />
+    <link rel="stylesheet" href="styles.css?v=197" />
     <script src="champion-search.js?v=1" defer></script>
-    <script src="app.js?v=35" defer></script>
+    <script src="app.js?v=37" defer></script>
     <script type="module" src="category-cats.js?v=18"></script>
   </head>
   <body class="rongbaram-page">
     <div class="app-shell">
       <nav class="main-return" aria-label="사이트 이동">
+        <button id="recordResetButton" class="record-reset" type="button">전적 초기화</button>
         <a href="./">메인으로</a>
       </nav>
       <header class="hero">
@@ -31,25 +32,20 @@
                 <span class="record-card__label">현재 전적</span>
                 <strong><span id="winCount">0</span>승 <span id="lossCount">0</span>패</strong>
               </div>
-              <div class="win-rate">
-                <span>승률</span>
-                <strong id="winRate">—</strong>
+              <div class="record-card__controls">
+                <div class="score-control score-control--win">
+                  <span>승리</span>
+                  <button type="button" data-record="win" data-delta="-1" aria-label="승리 1회 줄이기">−</button>
+                  <strong id="winControlCount">0</strong>
+                  <button type="button" data-record="win" data-delta="1" aria-label="승리 1회 추가">+</button>
+                </div>
+                <div class="score-control score-control--loss">
+                  <span>패배</span>
+                  <button type="button" data-record="loss" data-delta="-1" aria-label="패배 1회 줄이기">−</button>
+                  <strong id="lossControlCount">0</strong>
+                  <button type="button" data-record="loss" data-delta="1" aria-label="패배 1회 추가">+</button>
+                </div>
               </div>
-            </div>
-            <div class="record-card__controls">
-              <div class="score-control score-control--win">
-                <span>승리</span>
-                <button type="button" data-record="win" data-delta="-1" aria-label="승리 1회 줄이기">−</button>
-                <strong id="winControlCount">0</strong>
-                <button type="button" data-record="win" data-delta="1" aria-label="승리 1회 추가">+</button>
-              </div>
-              <div class="score-control score-control--loss">
-                <span>패배</span>
-                <button type="button" data-record="loss" data-delta="-1" aria-label="패배 1회 줄이기">−</button>
-                <strong id="lossControlCount">0</strong>
-                <button type="button" data-record="loss" data-delta="1" aria-label="패배 1회 추가">+</button>
-              </div>
-              <button id="recordResetButton" class="record-action-button record-reset" type="button">전적 초기화</button>
             </div>
             <div class="settlement">
               <div class="settlement__stake">
