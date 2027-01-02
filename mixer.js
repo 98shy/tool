@@ -106,14 +106,8 @@ function addParticipantRecord(stats, target, record, teamResult) {
   const sameTeam = participantIsBlue === suhitIsBlue;
   const wins = Math.max(0, Number.parseInt(record.wins, 10) || 0);
   const losses = Math.max(0, Number.parseInt(record.losses, 10) || 0);
-  const stake = Math.max(0, Number.parseInt(record.stake, 10) || 0);
-  const storedSettlement = Number(record.settlement);
-  const settlement = Number.isFinite(storedSettlement)
-    ? storedSettlement
-    : (wins - losses) * stake;
   stats.wins += sameTeam ? wins : losses;
   stats.losses += sameTeam ? losses : wins;
-  stats.settlement += sameTeam ? settlement : -settlement;
   return stats;
 }
 
@@ -129,7 +123,6 @@ function participantStats(name) {
             {
               wins: match?.result === "win" ? 1 : 0,
               losses: match?.result === "loss" ? 1 : 0,
-              stake: match?.stake,
             },
             match?.teamResult,
           );
@@ -138,7 +131,7 @@ function participantStats(name) {
       }
       return addParticipantRecord(totals, target, record, record?.teamResult);
     },
-    { wins: 0, losses: 0, settlement: 0 },
+    { wins: 0, losses: 0 },
   );
   window.getCompletedTeamEvents().forEach((match) => {
     addParticipantRecord(
@@ -147,16 +140,11 @@ function participantStats(name) {
       {
         wins: match?.result === "win" ? 1 : 0,
         losses: match?.result === "loss" ? 1 : 0,
-        stake: match?.stake,
       },
       match?.teamResult,
     );
   });
   return stats;
-}
-
-function formatSettlement(value) {
-  return `${value > 0 ? "+" : ""}${value.toLocaleString("ko-KR")}개`;
 }
 
 function setStatus(message, isError = false) {
@@ -199,7 +187,7 @@ function createPairInputs() {
   ui.pairs.replaceChildren(fragment);
 }
 
-function createPlayer(name, team, showSettlement) {
+function createPlayer(name, team) {
   const player = document.createElement("div");
   player.className = `mixer-player mixer-player--${team}`;
   const playerName = document.createElement("strong");
@@ -213,14 +201,6 @@ function createPlayer(name, team, showSettlement) {
   record.className = "mixer-player__record";
   record.textContent = `${stats.wins}승 ${stats.losses}패`;
   statsBox.append(record);
-  if (showSettlement) {
-    const settlement = document.createElement("span");
-    settlement.className = "mixer-player__settlement";
-    settlement.textContent = formatSettlement(stats.settlement);
-    if (stats.settlement > 0) settlement.classList.add("is-positive");
-    if (stats.settlement < 0) settlement.classList.add("is-negative");
-    statsBox.append(settlement);
-  }
   player.append(statsBox);
   return player;
 }
@@ -234,8 +214,6 @@ function renderResult() {
     return;
   }
 
-  const { wins, losses } = window.readStoredRecord();
-  const showSettlement = wins + losses > 0;
   const fragment = document.createDocumentFragment();
   state.result.forEach(([left, right], index) => {
     const row = document.createElement("div");
@@ -249,9 +227,9 @@ function renderResult() {
     versus.className = "mixer-result__versus";
     versus.textContent = "VS";
     matchup.append(
-      createPlayer(left, "a", showSettlement),
+      createPlayer(left, "a"),
       versus,
-      createPlayer(right, "b", showSettlement),
+      createPlayer(right, "b"),
     );
     row.append(number, matchup);
     fragment.append(row);
