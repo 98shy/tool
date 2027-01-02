@@ -798,7 +798,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-manage__picks li { touch-action: none; user-select: none; -webkit-user-select: none; }
 .history-manage__picks button { cursor: grab; }
 .history-manage__picks li.is-dragging { opacity: .55; outline: 2px dashed var(--gold); outline-offset: 1px; border-radius: 4px; }
-.history-kind { display: inline-block; white-space: nowrap; padding: 2px 9px; border: 1.5px solid #8f8676; border-radius: 999px; background: #e9e6df; color: #3f3a31; font-size: 13px; font-weight: 800; }
+.history-kind { display: inline-block; white-space: nowrap; padding: 2px 9px; border: 1.5px solid #8f8676; border-radius: 999px; background: #e9e6df; color: #3f3a31; font-size: 12px; font-weight: 800; }
 .history-kind--ck { border-color: #b79a55; background: var(--navy); color: #fff; }
 .history-manage .history-manage__status { margin-top: 10px; color: var(--danger); font-size: 12px; }
 
