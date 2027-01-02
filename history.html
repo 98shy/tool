@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="styles.css?v=206" />
     <script src="records-auth.js?v=1" defer></script>
     <script src="champion-search.js?v=1" defer></script>
-    <script src="history.js?v=46" defer></script>
+    <script src="history.js?v=47" defer></script>
     <script type="module" src="category-cats.js?v=19"></script>
     <script src="year-tabs.js?v=1" defer></script>
   </head>
@@ -47,9 +47,14 @@
 
       <section class="history-card" aria-labelledby="historyListTitle">
         <div class="history-card__title">
-          <h2 id="historyListTitle" class="history-section-title">최근 전적</h2>
+          <h2 id="historyListTitle" class="history-section-title">최근 룽바람 전적</h2>
           <div class="history-card__filters">
             <span id="historyUpdatedAt" aria-live="polite"></span>
+            <select id="historyKindFilter" aria-label="구분">
+              <option value="">전체 구분</option>
+              <option value="ck">CK</option>
+              <option value="land">랜드</option>
+            </select>
             <select id="historyMonth" aria-label="조회 월" disabled>
               <option value="">전체 기간</option>
             </select>

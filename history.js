@@ -16,6 +16,7 @@ const ui = {
   emptyGuide: document.querySelector("#historyEmptyGuide"),
   year: document.querySelector("#historyYear"),
   month: document.querySelector("#historyMonth"),
+  kind: document.querySelector("#historyKindFilter"),
   listTotals: document.querySelector("#historyListTotals"),
   resultChart: document.querySelector("#historyResultChart"),
   totalScore: document.querySelector("#historyTotalScore"),
@@ -438,7 +439,9 @@ function renderHistoryListTotals(records, showRecent) {
 
 function renderHistoryList(records) {
   const month = ui.month.value;
-  const visibleRecords = month ? records.filter((record) => recordMonth(record) === month) : records.slice();
+  const kind = ui.kind.value;
+  const visibleRecords = records.filter((record) => (!month || recordMonth(record) === month)
+    && (!kind || (record.kind === "ck" ? "ck" : "land") === kind));
   const fragment = document.createDocumentFragment();
 
   visibleRecords.sort(compareRecordDates);
@@ -534,9 +537,10 @@ function renderHistoryList(records) {
   ui.list.replaceChildren(fragment);
   ui.listMore.hidden = visibleRecords.length <= historyListLimit;
   ui.empty.hidden = sharedRecords === null || visibleRecords.length !== 0;
-  ui.emptyTitle.textContent = month ? "이 달에 저장된 전적이 없습니다."
+  ui.emptyTitle.textContent = kind ? "선택한 구분에 저장된 전적이 없습니다."
+    : month ? "이 달에 저장된 전적이 없습니다."
     : ui.year.value ? "선택한 연도에 저장된 전적이 없습니다." : "아직 저장된 전적이 없습니다.";
-  ui.emptyGuide.hidden = !!(month || ui.year.value);
+  ui.emptyGuide.hidden = !!(kind || month || ui.year.value);
   renderLatestSavedAt(visibleRecords);
 }
 
@@ -557,6 +561,11 @@ ui.year.addEventListener("change", () => {
   balanceListLimit = BALANCE_PAGE_SIZE;
   championStatsRows = CHAMPION_STATS_ROW_STEP;
   renderHistory();
+});
+
+ui.kind.addEventListener("change", () => {
+  historyListLimit = HISTORY_PAGE_SIZE;
+  renderHistoryList(yearRecords());
 });
 
 ui.month.addEventListener("change", () => {
