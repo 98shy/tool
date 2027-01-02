@@ -159,29 +159,26 @@
 .pubg-kind-field .pubg-options { flex-wrap: nowrap; align-items: center; gap: 4px; min-height: 34px; }  /* 날짜 칸 높이의 가운데에 맞춘다. */
 .pubg-kind-field .pubg-options span { width: 50px; padding: 4px 0; text-align: center; }
 .pubg-kind-field legend small { margin-inline-start: 4px; color: var(--muted); font-size: 11px; font-weight: 700; }
-/* 유형: 누른 구분 아래로 내려오는 목록. 아래 항목 위에 겹쳐 떠서 창 높이가 바뀌지 않는다. */
-.pubg-subtype { position: absolute; top: calc(100% + 2px); left: 218px; z-index: 5; display: none; width: 92px; padding: 5px; background: var(--surface); border: 1px solid #d8d1c2; border-radius: 10px; box-shadow: 0 14px 30px rgba(20, 28, 40, .18); }
-.is-open > .pubg-subtype:not([hidden]) { display: block; animation: pubg-unfold .14s ease-out; }
-.pubg-subtype .pubg-options { flex-direction: column; flex-wrap: nowrap; gap: 2px; }
-.pubg-subtype .pubg-options span { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; border: 0; border-radius: 6px; white-space: nowrap; }
-.pubg-subtype .pubg-options label:hover span { background: #f3efe6; }
-.pubg-subtype .pubg-options input:checked + span { color: #fff; background: var(--navy); }
-.pubg-subtype .pubg-options input:checked + span::after { content: "✓"; color: var(--gold-bright); font-weight: 900; }
-#pubgFundingFormat { width: 150px; }
-#pubgLandFormat { left: 272px; }
-#pubgBingoFormat { left: 326px; }
-/* 파전은 팀 수만 가로로 고른다. */
-.pubg-formats__multi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 3px; padding-top: 5px; border-top: 1px solid var(--line); }
-.pubg-formats__multi b { grid-column: 1 / -1; padding-inline-start: 4px; color: var(--muted); font-size: 11px; }
-.pubg-subtype .pubg-formats__multi span { justify-content: center; padding-inline: 0; border: 1px solid var(--line); }
-.pubg-subtype .pubg-formats__multi input:checked + span::after { content: none; }
+/* 유형: 누른 구분 아래에 뜨는 둥근 가로 막대. 아래 항목 위에 겹쳐 떠서 창 높이가 바뀌지 않는다. */
+.pubg-subtype { position: absolute; top: calc(100% + 4px); z-index: 5; display: none; width: max-content; }
+.is-open > .pubg-subtype:not([hidden]) { display: block; animation: pubg-unfold .16s ease-out; }
+.pubg-subtype .pubg-options { flex-wrap: nowrap; align-items: center; gap: 2px; padding: 3px; border: 1px solid #d8d1c2; border-radius: 999px; background: #efebe2; box-shadow: 0 10px 22px rgba(20, 28, 40, .18); }
+.pubg-subtype .pubg-options span { padding: 3px 13px; border-color: transparent; border-radius: 999px; white-space: nowrap; }
+.pubg-subtype .pubg-options label:hover input:not(:checked) + span { background: var(--surface); }
+#pubgFundingFormat { left: 164px; }
+#pubgLandFormat { left: 297px; translate: -50% 0; }
+#pubgBingoFormat { left: 351px; translate: -50% 0; }
+/* 파전은 팀 수만 고른다. */
+.pubg-formats__multi { display: flex; align-items: center; gap: 2px; margin-inline-start: 4px; padding-inline-start: 8px; border-left: 1px solid #d8d1c2; }
+.pubg-formats__multi b { margin-inline-end: 3px; color: var(--muted); font-size: 11px; }
+.pubg-subtype .pubg-formats__multi span { padding-inline: 8px; }
 @keyframes pubg-unfold { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .is-open > .pubg-subtype:not([hidden]) { animation: none; } }
 @media (max-width: 520px) {
   .pubg-kind-row { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
-  #pubgFundingFormat { left: 54px; }
-  #pubgLandFormat { left: 108px; }
-  #pubgBingoFormat { left: 162px; }
+  #pubgFundingFormat { left: 0; }
+  #pubgLandFormat { left: 133px; }
+  #pubgBingoFormat { left: 187px; }
 }
 .pubg-fieldset legend { margin-bottom: 6px; font-size: 12px; font-weight: 800; }
 .pubg-options { display: flex; flex-wrap: wrap; gap: 6px; }
