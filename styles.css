@@ -292,7 +292,8 @@ button { color: inherit; }
   align-items: center;
   gap: 22px 28px;
   margin-top: 24px;
-  padding: clamp(16px, 3vw, 28px);
+  padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 28px) var(--profile-foot);
+  --profile-foot: clamp(16px, 2vw, 20px);
   border: 1px solid var(--line);
   border-radius: 6px;
   background: radial-gradient(ellipse at 0 0, #f9edd9, transparent 60%), var(--surface);
@@ -313,9 +314,19 @@ button { color: inherit; }
 }
 .suweet-profile h2 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 38px); line-height: 1.15; letter-spacing: -.045em; }
 .suweet-profile__badge { display: inline-block; margin-left: 4px; padding: 4px 8px; border-radius: 999px; background: #007d3e; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0; vertical-align: middle; }
-.suweet-profile__dates,
 .suweet-profile__links { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
-.suweet-profile__dates li { padding: 4px 8px; border-radius: 4px; background: #f5e8cf; color: #6e5028; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.suweet-profile__grade { position: relative; display: inline-block; margin-left: 2px; vertical-align: middle; cursor: help; }
+.suweet-profile__grade img { display: block; width: 24px; height: 24px; }
+.suweet-profile__grade::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 7px); left: 50%; z-index: 5; padding: 5px 10px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, 4px); transition: opacity .15s, transform .15s; }
+.suweet-profile__grade:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+.suweet-profile__grade:focus-visible { outline: 2px solid #3262ae; outline-offset: 2px; border-radius: 50%; }
+.suweet-profile__info { display: grid; grid-template-columns: repeat(2, max-content); gap: 6px 18px; margin: 0; }
+.suweet-profile__info > div { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.suweet-profile__info dt { min-width: 52px; padding: 2px 7px; border-radius: 4px; background: #f5e8cf; color: #6e5028; font-size: 11px; font-weight: 800; text-align: center; }
+.suweet-profile__info dd { margin: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.suweet-profile__info .suweet-profile__debut { grid-column: 1 / -1; }
+#suweet-days:not(:empty) { margin-left: 2px; color: #8a6a2f; font-weight: 800; }
+@media (max-width: 480px) { .suweet-profile__info { grid-template-columns: max-content; } }
 .suweet-profile__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .suweet-profile__stats > div { min-width: 0; padding: 10px clamp(8px, 2vw, 20px); border: 1px solid #e7dfd1; border-radius: 5px; background: var(--surface); }
 .suweet-profile__stats dt { display: flex; align-items: center; gap: 4px; min-height: 19px; color: #4f575c; font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -326,7 +337,7 @@ button { color: inherit; }
 .suweet-profile__stats small { margin-left: 3px; color: var(--muted); font-size: 12px; }
 .suweet-profile__links {
   grid-column: 1 / -1;
-  padding-top: 16px;
+  padding-top: var(--profile-foot);
   border-top: 1px solid var(--line);
 }
 .category-home__contact { display: flex; justify-content: flex-end; margin-top: 12px; }

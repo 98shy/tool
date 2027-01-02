@@ -51,5 +51,10 @@ async function loadYouTubeSubscribers() {
   }
 }
 
+// 방송 데뷔일부터 지난 날수. 날짜는 한국 시간 기준이다.
+const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+const debutDays = Math.round((Date.parse(today) - Date.parse("2018-11-04")) / 86400000);
+document.getElementById("suweet-days").textContent = `(+${debutDays.toLocaleString("ko-KR", { useGrouping: false })}일)`;
+
 loadSoopStats();
 loadYouTubeSubscribers();
