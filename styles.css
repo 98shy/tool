@@ -166,26 +166,25 @@ button { color: inherit; }
 .category-home {
   position: relative;
   --category-shell-width: 1120px;
-  --category-top: calc(clamp(24px, 5vw, 64px) + clamp(34.5px, 5.75vw, 55.2px) + 22px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-height: 100vh;
 }
 .category-home__shell {
   width: min(var(--category-shell-width), calc(100% - 32px));
   margin: 0 auto;
-  padding: var(--category-top) 0 40px;
+  /* 위아래 여백을 같게 한다. 84px는 카드 위 고양이가 들어갈 자리다. */
+  padding: 84px 0;
 }
 .category-home__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-/* 카드가 높아진 40px만큼 위로 올린다. 고양이가 잘리지 않게 92px는 남긴다. */
-@media (min-width: 701px) {
-  .category-home__shell { padding-top: max(92px, calc(var(--category-top) - 40px)); }
-}
 .category-card {
   display: flex;
   color: #fff;
   flex-direction: column;
   gap: 16px;
   justify-content: flex-end;
-  min-height: 335px;
+  min-height: 315px;
   padding: 22px;
   border: 1px solid #ffffff38;
   border-radius: 6px;
@@ -348,7 +347,7 @@ button { color: inherit; }
 
 @media (max-width: 700px) {
   .category-home__grid { grid-template-columns: 1fr; row-gap: 80px; }
-  .category-card { min-height: 280px; padding: 18px; }
+  .category-card { min-height: 272px; padding: 18px; }
   .suweet-profile { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
 
