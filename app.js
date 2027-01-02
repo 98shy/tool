@@ -15,7 +15,6 @@ const state = {
   query: "",
   role: "all",
   status: "all",
-  history: [],
   record: readStoredRecord(),
   matchState: readStoredMatchState(),
   replacingMatchId: null,
@@ -29,10 +28,7 @@ const ui = {
   search: document.querySelector("#searchInput"),
   roles: document.querySelector("#roleFilters"),
   statuses: document.querySelector("#statusFilters"),
-  resultCount: document.querySelector("#resultCount"),
   patchInfo: document.querySelector("#patchInfo"),
-  undo: document.querySelector("#undoButton"),
-  reset: document.querySelector("#resetButton"),
   retry: document.querySelector("#retryButton"),
   toast: document.querySelector("#toast"),
   winCount: document.querySelector("#winCount"),
@@ -49,6 +45,7 @@ const ui = {
   matchHistoryBadge: document.querySelector("#matchHistoryBadge"),
   matchHistoryDialog: document.querySelector("#matchHistoryDialog"),
   matchHistoryClose: document.querySelector("#matchHistoryCloseButton"),
+  pendingMatchSection: document.querySelector("#pendingMatchSection"),
   pendingMatchCount: document.querySelector("#pendingMatchCount"),
   pendingMatchList: document.querySelector("#pendingMatchList"),
   completedMatchCount: document.querySelector("#completedMatchCount"),
@@ -223,7 +220,6 @@ function clearMixerSessionTracking() {
 }
 
 function clearCurrentSession() {
-  state.history = [];
   state.used.clear();
   state.record = { ...state.record, wins: 0, losses: 0 };
   state.matchState = { matches: [], pendingResults: [], pendingChampions: [], replacement: null };
@@ -240,15 +236,6 @@ function createMatchId() {
 
 function getChampionName(id) {
   return state.champions.find((champion) => champion.id === id)?.name ?? id;
-}
-
-function takeSnapshot() {
-  state.history.push({
-    used: [...state.used],
-    record: { ...state.record },
-    matchState: JSON.parse(JSON.stringify(state.matchState)),
-  });
-  if (state.history.length > 50) state.history.shift();
 }
 
 function saveGameState() {
@@ -331,16 +318,6 @@ function renderMatchHistory() {
     ui.mappingStatus.hidden = false;
     ui.mappingStatusText.textContent = `${resultLabel(replacement.result)} 기록에 다시 연결할 챔피언을 선택하세요.`;
     ui.cancelChampionChange.hidden = false;
-  } else if (pendingCount) {
-    const wins = pendingResults.filter(({ result }) => result === "win").length;
-    const losses = pendingResults.length - wins;
-    const parts = [];
-    if (wins) parts.push(`승리 ${wins}`);
-    if (losses) parts.push(`패배 ${losses}`);
-    if (pendingChampions.length) parts.push(`챔피언 ${pendingChampions.length}`);
-    ui.mappingStatus.hidden = false;
-    ui.mappingStatusText.textContent = `매핑 대기 · ${parts.join(" · ")}`;
-    ui.cancelChampionChange.hidden = true;
   } else {
     ui.mappingStatus.hidden = true;
     ui.cancelChampionChange.hidden = true;
@@ -371,7 +348,7 @@ function renderMatchHistory() {
     row.append(text, createSmallButton("선택 취소", "remove-pending-champion", index));
     pendingFragment.append(row);
   });
-  if (!pendingCount) pendingFragment.append(createEmptyMessage("현재 매핑을 기다리는 기록이 없습니다."));
+  ui.pendingMatchSection.hidden = pendingCount === 0;
   ui.pendingMatchList.replaceChildren(pendingFragment);
 
   const completedFragment = document.createDocumentFragment();
@@ -536,8 +513,6 @@ function render() {
   ui.grid.replaceChildren(fragment);
   ui.empty.hidden = filtered.length !== 0 || state.champions.length === 0;
   ui.grid.hidden = filtered.length === 0;
-  ui.resultCount.textContent = `${filtered.length}명 표시 중`;
-  ui.undo.disabled = state.history.length === 0;
 }
 
 function toggleChampion(id) {
@@ -551,7 +526,6 @@ function toggleChampion(id) {
       return showToast("챔피언 변경을 취소했습니다.");
     }
     if (state.used.has(id)) return showToast("이미 사용한 챔피언은 선택할 수 없습니다.");
-    takeSnapshot();
     const previousChampionId = changingMatch.championId;
     changingMatch.championId = id;
     state.used.delete(previousChampionId);
@@ -563,7 +537,6 @@ function toggleChampion(id) {
   }
 
   if (state.matchState.replacement && !state.used.has(id)) {
-    takeSnapshot();
     const replacement = state.matchState.replacement;
     state.matchState.matches.push({
       id: replacement.id ?? createMatchId(),
@@ -581,7 +554,6 @@ function toggleChampion(id) {
   }
 
   const wasUsed = state.used.has(id);
-  takeSnapshot();
   if (wasUsed) {
     const pendingIndex = state.matchState.pendingChampions.indexOf(id);
     const matchIndex = state.matchState.matches.findIndex((match) => match.championId === id);
@@ -666,7 +638,8 @@ function initCompactRecord() {
   renderCompactRecord = () => {
     const { wins, losses, stake } = state.record;
     const settlement = (wins - losses) * stake;
-    compactRecord.querySelector("#mixerScore").textContent = `${wins}승 ${losses}패`;
+    compactRecord.querySelector("#mixerWins").textContent = wins;
+    compactRecord.querySelector("#mixerLosses").textContent = losses;
     stakeValue.textContent = `${stake.toLocaleString("ko-KR")}개`;
     settlementLabel.textContent = `${settlement > 0 ? "+" : ""}${settlement.toLocaleString("ko-KR")}개`;
     settlementLabel.classList.toggle("is-positive", settlement > 0);
@@ -814,34 +787,6 @@ ui.statuses.addEventListener("click", (event) => {
   render();
 });
 
-ui.undo.addEventListener("click", () => {
-  const previous = state.history.pop();
-  if (!previous) return;
-  state.used = new Set(previous.used);
-  state.record = { ...previous.record, stake: state.record.stake };
-  state.matchState = JSON.parse(JSON.stringify(previous.matchState));
-  state.replacingMatchId = null;
-  saveGameState();
-  renderGameState();
-  showToast("마지막 변경을 취소했습니다.");
-});
-
-ui.reset.addEventListener("click", () => {
-  if (!state.used.size) return showToast("초기화할 기록이 없습니다.");
-  takeSnapshot();
-  const returnedResults = state.matchState.matches.map(({ id, result }) => ({ id, result }));
-  if (state.matchState.replacement) returnedResults.push(state.matchState.replacement);
-  state.matchState.pendingResults = [...returnedResults, ...state.matchState.pendingResults];
-  state.matchState.matches = [];
-  state.matchState.pendingChampions = [];
-  state.matchState.replacement = null;
-  state.replacingMatchId = null;
-  state.used.clear();
-  saveGameState();
-  renderGameState();
-  showToast("모든 사용 기록을 초기화했습니다.");
-});
-
 ui.retry.addEventListener("click", loadChampions);
 }
 
@@ -849,7 +794,6 @@ function changeRecord(button) {
   const result = button.dataset.record;
   const key = result === "win" ? "wins" : "losses";
   const delta = Number(button.dataset.delta);
-  state.history = [];
   if (delta > 0) {
     state.record[key] += 1;
     const entry = { id: createMatchId(), result };
@@ -932,7 +876,6 @@ function cancelChampionReplacement() {
     return showToast("챔피언 변경을 취소했습니다.");
   }
   if (!state.matchState.replacement) return;
-  state.history = [];
   state.matchState.pendingResults.unshift(state.matchState.replacement);
   state.matchState.replacement = null;
   const created = attemptMatches();
@@ -984,7 +927,6 @@ ui.pendingMatchList.addEventListener("click", (event) => {
   if (!button) return;
   const action = button.dataset.action;
   if (action === "cancel-replacement") return cancelChampionReplacement();
-  state.history = [];
   const index = Number(button.dataset.value);
   if (action === "remove-pending-result") {
     const [entry] = state.matchState.pendingResults.splice(index, 1);
@@ -1020,7 +962,6 @@ ui.completedMatchList.addEventListener("click", (event) => {
   if (button.dataset.action === "delete-match") {
     const gameNumber = getOrderedMatches().findIndex((item) => item.id === match.id) + 1;
     if (!window.confirm(`${gameNumber}경기의 기록을 삭제할까요?`)) return;
-    state.history = [];
     state.matchState.matches.splice(matchIndex, 1);
     const key = match.result === "win" ? "wins" : "losses";
     revokeMixerAssignment(match, state.record[key]);
@@ -1060,7 +1001,6 @@ renderMatchHistory();
 window.addEventListener("storage", (event) => {
   if ([null, STORAGE_KEY, RECORD_STORAGE_KEY, MATCH_STORAGE_KEY].includes(event.key)) {
     refreshStoredGameState();
-    state.history = [];
     state.replacingMatchId = null;
     renderGameState();
   } else if (compactRecord && event.key === MIXER_STORAGE_KEY) {

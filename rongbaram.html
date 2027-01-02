@@ -9,9 +9,9 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
     <link rel="preconnect" href="https://ddragon.leagueoflegends.com" />
     <link rel="preload" as="image" href="assets/rongbaram-land-title.png" />
-    <link rel="stylesheet" href="styles.css?v=200" />
+    <link rel="stylesheet" href="styles.css?v=202" />
     <script src="champion-search.js?v=1" defer></script>
-    <script src="app.js?v=38" defer></script>
+    <script src="app.js?v=39" defer></script>
     <script type="module" src="category-cats.js?v=23"></script>
   </head>
   <body class="rongbaram-page">
@@ -104,11 +104,6 @@
               <button type="button" data-status="unused">미사용</button>
               <button type="button" data-status="used">사용 완료</button>
             </div>
-            <div class="toolbar__actions">
-              <span id="resultCount" class="result-count"></span>
-              <button id="undoButton" class="text-button" type="button" disabled>실행 취소</button>
-              <button id="resetButton" class="text-button text-button--danger" type="button">전체 초기화</button>
-            </div>
           </div>
         </section>
 
@@ -148,9 +143,9 @@
         <button id="matchHistoryCloseButton" class="match-dialog__close" type="button" aria-label="전적 기록 닫기">×</button>
       </div>
       <div class="match-dialog__body">
-        <section class="match-dialog__section" aria-labelledby="pendingMatchTitle" hidden>
+        <section id="pendingMatchSection" class="match-dialog__section" aria-labelledby="pendingMatchTitle" hidden>
           <div class="match-dialog__section-title">
-            <h3 id="pendingMatchTitle">매핑 대기</h3>
+            <h3 id="pendingMatchTitle">대기 중</h3>
             <span id="pendingMatchCount">0개</span>
           </div>
           <div id="pendingMatchList" class="pending-match-list"></div>
