@@ -285,7 +285,10 @@ function renderBalances(filtered) {
       const date = document.createElement("span");
       date.textContent = displayDate(match.date);
       const type = document.createElement("span");
-      type.textContent = TYPES[match.type];
+      const kind = document.createElement("span");
+      kind.className = `history-kind pubg-kind--${match.type}`;
+      kind.textContent = TYPES[match.type];
+      type.append(kind);
       const result = document.createElement("strong");
       result.className = `history-summary__result history-summary__result--${match.result}`;
       result.textContent = RESULTS[match.result];

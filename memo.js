@@ -28,7 +28,6 @@ const FONT_FAMILIES = {
 
 const memoEditor = document.querySelector("#memoEditor");
 const memoSaveStatus = document.querySelector("#memoSaveStatus");
-const memoCharacterCount = document.querySelector("#memoCharacterCount");
 const memoClearButton = document.querySelector("#memoClearButton");
 const memoFontFamily = document.querySelector("#memoFontFamily");
 const memoFontSmaller = document.querySelector("#memoFontSmaller");
@@ -85,17 +84,12 @@ function updateFontSize(delta) {
   savePreferences();
 }
 
-function updateCharacterCount() {
-  memoCharacterCount.textContent = `${memoEditor.value.length.toLocaleString("ko-KR")}자`;
-}
-
 function loadMemo() {
   try {
     memoEditor.value = localStorage.getItem(MEMO_STORAGE_KEY) ?? "";
   } catch {
     memoSaveStatus.textContent = "저장소를 사용할 수 없음";
   }
-  updateCharacterCount();
 }
 
 function saveMemo() {
@@ -105,7 +99,6 @@ function saveMemo() {
   } catch {
     memoSaveStatus.textContent = "저장하지 못함";
   }
-  updateCharacterCount();
 }
 
 function insertMemoIndent() {

@@ -154,6 +154,25 @@
 .pubg-type-record__all-score { color: var(--muted); }
 #pubgDialog { max-height: calc(100dvh - 32px); overflow: auto; }
 .pubg-fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.pubg-kind-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: start; column-gap: 14px; }
+.pubg-date { display: grid; gap: 6px; grid-row: 1; }
+.pubg-kind-field { grid-column: 2; grid-row: 1; }
+.pubg-kind-field .pubg-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pubg-kind-field .pubg-options span { text-align: center; }
+/* 유형: 고른 구분 바로 아래로 이어지는 펼침 칸 */
+.pubg-subtype { position: relative; grid-column: 2; grid-row: 2; padding-top: 9px; animation: pubg-unfold .22s ease-out; }
+.pubg-subtype .pubg-options { padding: 8px; border: 1px solid var(--navy); border-radius: 8px; background: #efebe2; }
+.pubg-subtype::before { content: ""; position: absolute; top: 4px; left: var(--notch, 12.5%); width: 9px; height: 9px; border: solid var(--navy); border-width: 1px 0 0 1px; background: #efebe2; transform: translateX(-50%) rotate(45deg); }
+.pubg-kind-row:has([name="type"][value="funding"]:checked) { --notch: 37.5%; }
+.pubg-kind-row:has([name="type"][value="land"]:checked) { --notch: 62.5%; }
+.pubg-kind-row:has([name="type"][value="bingo"]:checked) { --notch: 87.5%; }
+@keyframes pubg-unfold { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .pubg-subtype { animation: none; } }
+@media (max-width: 520px) {
+  .pubg-kind-row { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+  .pubg-kind-field, .pubg-subtype { grid-column: 1; grid-row: auto; }
+  .pubg-subtype { margin-top: -10px; }
+}
 .pubg-fieldset legend { margin-bottom: 6px; font-size: 12px; font-weight: 800; }
 .pubg-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .pubg-options label { position: relative; cursor: pointer; }
@@ -210,7 +229,8 @@
 @media (max-width: 600px) {
   .pubg-chemistry, .pubg-type-records, .pubg-losing-streak { grid-template-columns: minmax(0, 1fr); }
 }
-/* 구분: 룽바람 전적처럼 알약 모양. 펀딩 남색, 랜드 회색(기본), 공장·빙고는 옅은 색. */
-.pubg-record-row .pubg-kind--funding { border-color: #b79a55; background: var(--navy); color: #fff; }
-.pubg-record-row .pubg-kind--factory { border-color: #b08a2a; background: #f6e6bd; color: #553c03; }
-.pubg-record-row .pubg-kind--bingo { border-color: #2f7f8f; background: #d9ecf0; color: #10434d; }
+/* 구분: 룽바람 전적처럼 알약 모양. 펀딩 남색, 랜드 보라, 공장·빙고는 옅은 색. */
+.pubg-records-page .pubg-kind--land { border-color: #8a66b8; background: #ebe1f6; color: #4b2d73; }
+.pubg-records-page .pubg-kind--funding { border-color: #b79a55; background: var(--navy); color: #fff; }
+.pubg-records-page .pubg-kind--factory { border-color: #b08a2a; background: #f6e6bd; color: #553c03; }
+.pubg-records-page .pubg-kind--bingo { border-color: #2f7f8f; background: #d9ecf0; color: #10434d; }

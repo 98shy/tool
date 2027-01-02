@@ -796,6 +796,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .history-manage__picks button { cursor: grab; }
 .history-manage__picks li.is-dragging { opacity: .55; outline: 2px dashed var(--gold); outline-offset: 1px; border-radius: 4px; }
 .history-kind { display: inline-block; white-space: nowrap; padding: 2px 9px; border: 1.5px solid #8f8676; border-radius: 999px; background: #e9e6df; color: #3f3a31; font-size: 12px; font-weight: 800; }
+.history-kind--land { border-color: #8a66b8; background: #ebe1f6; color: #4b2d73; }
 .history-kind--ck { border-color: #b79a55; background: var(--navy); color: #fff; }
 .history-manage .history-manage__status { margin-top: 10px; color: var(--danger); font-size: 12px; }
 
@@ -1303,7 +1304,6 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .memo-editor::placeholder { color: #9a9d9b; }
 .memo-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 14px; }
 .memo-card__status { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
-.memo-character-count { color: var(--muted); font-size: 11px; }
 .memo-clear { padding: 7px 10px; color: var(--danger); background: transparent; border: 1px solid rgba(167, 71, 63, .42); border-radius: 3px; cursor: pointer; font-size: 11px; font-weight: 700; }
 .memo-clear:hover,
 .memo-clear:focus-visible { color: #fff; background: var(--danger); outline: none; }

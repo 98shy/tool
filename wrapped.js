@@ -1029,6 +1029,9 @@ function startSunrise(from, lapse = false) {
   unlockAudio();  // 누른 순간에 깨워 두어야 0시와 일출 때 음악이 나온다.
 }
 
+byId("archiveToggle").addEventListener("click", ({ currentTarget }) => {
+  currentTarget.setAttribute("aria-expanded", String(currentTarget.getAttribute("aria-expanded") !== "true"));
+});
 byId("openWrapped").addEventListener("click", start);
 byId("wrappedDone").addEventListener("click", () => {
   setScene("leave");

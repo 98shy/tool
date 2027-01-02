@@ -239,7 +239,7 @@ function renderResult() {
 
 function validatePairs() {
   const names = state.pairs.flat().map((name) => name.trim());
-  if (names.some((name) => !name)) return "열 명의 이름을 모두 입력해 주세요.";
+  if (names.some((name) => !name)) return "10명의 이름을 모두 입력해 주세요.";
   const canonical = names.map(canonicalParticipant);
   if (new Set(canonical).size !== canonical.length) {
     return "중복된 이름이 있습니다. 각 참가자를 한 번씩만 입력해 주세요.";

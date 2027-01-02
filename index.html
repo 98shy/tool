@@ -7,11 +7,11 @@
     <title>SUWEET PAGE</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=195" />
+    <link rel="stylesheet" href="styles.css?v=210" />
     <link rel="stylesheet" href="ladder.css?v=10" />
     <link rel="stylesheet" href="ball-draw.css?v=15" />
-    <link rel="stylesheet" href="wrapped.css?v=33" />
-    <script type="module" src="wrapped.js?v=54"></script>
+    <link rel="stylesheet" href="wrapped.css?v=34" />
+    <script type="module" src="wrapped.js?v=55"></script>
     <script src="suweet-profile.js?v=4" defer></script>
     <script type="module" src="ladder.js?v=16"></script>
     <script type="module" src="ball-draw.js?v=20"></script>
@@ -99,10 +99,12 @@
       </section>
 
       <div class="category-home__contact">
-        <nav class="archive-shelf" aria-labelledby="archiveTitle">
-          <h2 id="archiveTitle">아카이브</h2>
+        <nav class="archive-shelf" aria-label="아카이브">
+          <button id="archiveToggle" class="archive-toggle" type="button" aria-expanded="false" aria-controls="archiveItems">아카이브</button>
+          <div id="archiveItems" class="archive-items"><div>
           <button id="openWrapped" type="button" aria-haspopup="dialog" aria-controls="wrappedDialog">2026 Wrapped 연말결산</button>
           <button id="openSunrise" type="button" aria-haspopup="dialog" aria-controls="wrappedDialog">2027 방구석 해돋이</button>
+          </div></div>
         </nav>
         <a href="https://discord.com/users/1401617533408383036" target="_blank" rel="noopener noreferrer" aria-label="관리자 문의 (디스코드)">
           <svg class="suweet-profile__icon suweet-profile__icon--discord" viewBox="0 0 24 24" aria-hidden="true">

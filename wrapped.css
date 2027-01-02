@@ -1,10 +1,15 @@
 /* 지난 특별 컨텐츠 모음: 프로필 아래, 관리자 문의와 같은 줄의 왼쪽에 둔다. 좁으면 문의가 다음 줄로 간다. */
 .category-home__contact { flex-wrap: wrap; align-items: center; gap: 10px; }
-.archive-shelf { display: flex; align-items: center; gap: 8px; margin-inline-end: auto; }
-.archive-shelf h2 { margin: 0 2px 0 0; color: var(--muted); font-size: 12px; font-weight: 800; white-space: nowrap; }
-.archive-shelf button { min-height: 38px; padding: 6px 14px; border: 1px solid; border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap; color: #ffe6b8; }
-.archive-shelf button:hover, .archive-shelf button:focus-visible { filter: brightness(1.15); }
-.archive-shelf button:focus-visible { outline: 2px solid #3262ae; outline-offset: 2px; }
+.archive-shelf { display: inline-flex; align-items: center; margin-inline-end: auto; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 6px 18px rgba(20, 28, 40, .08); }
+.archive-shelf button { min-height: 30px; padding: 3px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; transition: background .18s, color .18s; }
+.archive-shelf button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.archive-shelf button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -2px; }
+.archive-shelf .archive-toggle[aria-expanded="true"] { background: var(--navy); color: #fff; box-shadow: 0 2px 8px rgba(20, 28, 40, .25); }
+.archive-items { display: grid; grid-template-columns: 0fr; visibility: hidden; transition: grid-template-columns .3s ease, visibility .3s; }
+.archive-items > div { display: flex; gap: 2px; min-width: 0; overflow: hidden; }
+.archive-toggle[aria-expanded="true"] + .archive-items { grid-template-columns: 1fr; visibility: visible; }
+.archive-toggle[aria-expanded="true"] + .archive-items > div { padding-inline-start: 2px; }
+@media (prefers-reduced-motion: reduce) { .archive-items { transition: none; } }
 .suweet-profile__sheet { margin-inline-start: auto; }  /* 채널 링크와 같은 줄의 오른쪽 끝 */
 .sheet-open { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 14px; border: 1px solid #b4ddc4; border-radius: 4px; background: #edf8f1; color: #14663a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .sheet-open:hover { border-color: #1e8e50; background: #e0f3e8; }
@@ -16,26 +21,8 @@
   .suweet-profile__links li > :is(a, button) { justify-content: center; width: 100%; height: 100%; }
 }
 .sheet-open:focus-visible { outline: 2px solid #3262ae; outline-offset: 3px; }
-@media (max-width: 700px) {
-  .archive-shelf { gap: 6px; }
-  .archive-shelf button { padding: 6px 10px; font-size: 12px; }
-}
-@media (max-width: 360px) { .archive-shelf h2 { display: none; } }
-/* 연말결산은 불꽃놀이 밤하늘, 해돋이는 호수 위로 해가 뜨는 새벽하늘 */
-.archive-shelf #openWrapped {
-  border-color: #4a3a78; text-shadow: 0 1px 8px #000;
-  background:
-    radial-gradient(circle at 14% 30%, #ff9677 0 2px, transparent 3px), radial-gradient(circle at 14% 30%, transparent 9px, #ff967799 10px 11px, transparent 13px),
-    radial-gradient(circle at 87% 68%, #6ea5ff 0 2px, transparent 3px), radial-gradient(circle at 87% 68%, transparent 13px, #6ea5ff99 14px 15px, transparent 17px),
-    radial-gradient(circle at 76% 18%, #ffd46e 0 2px, transparent 3px), radial-gradient(circle at 76% 18%, transparent 6px, #ffd46e88 7px 8px, transparent 10px),
-    radial-gradient(circle at 26% 84%, #be96ff 0 1.5px, transparent 2.5px), radial-gradient(circle at 60% 88%, #5ae1eb 0 1.5px, transparent 2.5px),
-    linear-gradient(180deg, #05060f, #171337 62%, #35204f);
-}
-.archive-shelf #openSunrise {
-  border-color: #f0a569; color: #fff; text-shadow: 0 1px 6px #5a2030, 0 0 2px #5a2030;
-  background:
-    radial-gradient(circle at 50% 100%, #fff8d8 0 17%, #ffd25e 18% 25%, #ffb04e66 34%, transparent 52%),
-    linear-gradient(180deg, #2b3a72, #7d5a92 40%, #e9806a 70%, #ffc277);
+@media (max-width: 420px) {
+  .archive-shelf button { padding: 3px 8px; font-size: 12px; }
 }
 
 .wrapped-dialog {

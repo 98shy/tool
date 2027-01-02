@@ -6,11 +6,11 @@
     <meta name="description" content="배틀그라운드 킬내기 전적" />
     <title>배틀그라운드 전적</title>
     <link rel="icon" href="assets/favicon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=199" />
-    <link rel="stylesheet" href="pubg-records.css?v=48" />
+    <link rel="stylesheet" href="styles.css?v=210" />
+    <link rel="stylesheet" href="pubg-records.css?v=49" />
     <script src="records-auth.js?v=1" defer></script>
     <script src="champion-search.js?v=1" defer></script>
-    <script src="pubg-records.js?v=48" defer></script>
+    <script src="pubg-records.js?v=49" defer></script>
     <script type="module" src="category-cats.js?v=19"></script>
     <script src="year-tabs.js?v=1" defer></script>
   </head>
@@ -138,8 +138,9 @@
         </div>
       </form>
       <form id="pubgEditor" class="history-manage__form history-manage__editor" hidden>
-        <label>날짜<input name="date" type="date" required /></label>
-        <fieldset class="pubg-fieldset">
+        <div class="pubg-kind-row">
+        <label class="pubg-date">날짜<input name="date" type="date" required /></label>
+        <fieldset class="pubg-fieldset pubg-kind-field">
           <legend>구분</legend>
           <div class="pubg-options">
             <label><input type="radio" name="type" value="factory" checked /><span>공장</span></label>
@@ -148,15 +149,15 @@
             <label><input type="radio" name="type" value="bingo" /><span>빙고</span></label>
           </div>
         </fieldset>
-        <fieldset id="pubgLandFormat" class="pubg-fieldset" hidden disabled>
-          <legend>유형</legend>
+        <fieldset id="pubgLandFormat" class="pubg-fieldset pubg-subtype" hidden disabled>
+          <legend class="sr-only">유형</legend>
           <div class="pubg-options">
             <label><input type="radio" name="landFormat" value="funding" /><span>일반</span></label>
             <label><input type="radio" name="landFormat" value="factory" checked /><span>공장</span></label>
           </div>
         </fieldset>
-        <fieldset id="pubgFundingFormat" class="pubg-fieldset" hidden disabled>
-          <legend>유형</legend>
+        <fieldset id="pubgFundingFormat" class="pubg-fieldset pubg-subtype" hidden disabled>
+          <legend class="sr-only">유형</legend>
           <div class="pubg-options pubg-formats">
             <label><input type="radio" name="teamCount" value="1" checked /><span>일반</span></label>
             <label><input type="radio" name="teamCount" value="0" /><span>공장</span></label>
@@ -168,13 +169,14 @@
             </div>
           </div>
         </fieldset>
-        <fieldset id="pubgBingoFormat" class="pubg-fieldset" hidden disabled>
-          <legend>유형</legend>
+        <fieldset id="pubgBingoFormat" class="pubg-fieldset pubg-subtype" hidden disabled>
+          <legend class="sr-only">유형</legend>
           <div class="pubg-options">
             <label><input type="radio" name="bingoFormat" value="normal" checked /><span>일반</span></label>
             <label><input type="radio" name="bingoFormat" value="mission" /><span>미션</span></label>
           </div>
         </fieldset>
+        </div>
         <fieldset class="pubg-fieldset">
           <legend>멤버</legend>
           <div class="pubg-members">
