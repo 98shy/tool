@@ -122,7 +122,7 @@ function walkToEdge(cat, now) {
 function roamAboveRecord(cat, now) {
   const stop = route[cat.stop];
   cat.restSpot = null;
-  if (landTitle && cat.searchWalks-- === 0) {
+  if (landTitle && route.length > 1 && cat.searchWalks-- === 0) {
     cat.direction = -1;
     walkToEdge(cat, now);
     return;
@@ -151,7 +151,7 @@ function roamAboveRecord(cat, now) {
 
 function arrive(cat, now) {
   const stop = route[cat.stop];
-  if (stop.platform === roamingPlatform) {
+  if (stop.platform === roamingPlatform || (landTitle && route.length === 1)) {
     if (landTitle) cat.searchWalks = 3 + Math.floor(Math.random() * 3);
     roamAboveRecord(cat, now);
     return;
@@ -198,15 +198,16 @@ function cross(cat, now) {
   cat.stop += cat.direction;
   cat.crossingsSinceTurn++;
   const x = landTitle || cat.direction < 0 ? next.right : next.left;
-  if (landTitle && !next.hasJumpGap) {
+  const distance = Math.hypot(x - cat.x, next.y - cat.y);
+  const lift = Math.min(58, 12 + distance * .2);
+  if (landTitle && (!next.hasJumpGap || jumpCrossesTitle(cat.x, cat.y, x, next.y, lift))) {
     // The title and record stack at narrow widths, so there is no side gap to jump across.
     move(cat, "transfer", x, next.y, 180, "arrive", now);
     return;
   }
-  const distance = Math.hypot(x - cat.x, next.y - cat.y);
   const duration = Math.min(1250, Math.max(650, distance * 5)) * (landTitle ? 1.25 : 1);
   move(cat, "jump", x, next.y, duration, "arrive", now);
-  cat.motion.lift = Math.min(58, 12 + distance * .2);
+  cat.motion.lift = lift;
 }
 
 function advance(now) {
@@ -240,7 +241,7 @@ function advance(now) {
     } else if (after === "turn") {
       walk(cat, fromX, "walk", now);
     } else if (after === "walk") {
-      if (route[cat.stop].platform === roamingPlatform) roamAboveRecord(cat, now);
+      if (route[cat.stop].platform === roamingPlatform || (landTitle && route.length === 1)) roamAboveRecord(cat, now);
       else walkToEdge(cat, now);
     } else if (after === "arrive") arrive(cat, now);
     else cross(cat, now);
@@ -258,13 +259,29 @@ function landRoute(origin) {
   const titleLeft = title.left + title.width * .105;
   const titleRight = title.left + title.width * .927;
   const searchRight = hasJumpGap ? record.left : toolbar.right;
+  const toolbarY = landToolbar.parentElement.getBoundingClientRect().top - origin.top;
+  // 검색창 위를 걷는 고양이의 머리가 타이틀 높이까지 닿으면 타이틀 오른쪽에서만 움직인다.
+  const underTitle = toolbarY - catBaseline < title.bottom - origin.top;
+  const toolbarLeft = Math.max(toolbar.left + 4, underTitle ? title.right : 0) - origin.left + halfCat;
+  const toolbarRight = searchRight - origin.left - halfCat - 4;
+  const titleStop = { platform: landTitle, left: titleLeft - origin.left + halfCat, right: titleRight - origin.left - halfCat,
+    y: title.top - origin.top, hasJumpGap };
 
-  return [
-    { platform: landTitle, left: titleLeft - origin.left + halfCat, right: titleRight - origin.left - halfCat,
-      y: title.top - origin.top + title.height * .25, hasJumpGap },
-    { platform: landToolbar, left: toolbar.left - origin.left + halfCat + 4, right: searchRight - origin.left - halfCat - 4,
-      y: landToolbar.parentElement.getBoundingClientRect().top - origin.top, hasJumpGap },
-  ];
+  // 자리가 없으면 아래로는 내려가지 않는다.
+  return toolbarRight < toolbarLeft ? [titleStop]
+    : [titleStop, { platform: landToolbar, left: toolbarLeft, right: toolbarRight, y: toolbarY, hasJumpGap }];
+}
+
+// 점프하는 동안 고양이가 타이틀 이미지를 지나가는지 확인한다.
+function jumpCrossesTitle(fromX, fromY, x, y, lift) {
+  const origin = layer.getBoundingClientRect();
+  const title = landTitle.getBoundingClientRect();
+  return Array.from({ length: 21 }, (_, index) => index / 20).some((p) => {
+    const left = fromX + (x - fromX) * p - catWidth / 2 + origin.left;
+    const feet = fromY + (y - fromY) * p - 4 * lift * p * (1 - p) + origin.top;
+    return left < title.right && left + catWidth > title.left &&
+      feet > title.top + 1 && feet - catBaseline < title.bottom;
+  });
 }
 
 function updateRoute() {
