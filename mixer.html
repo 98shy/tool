@@ -7,7 +7,7 @@
     <title>팀 뽑기</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=1" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=1" />
-    <link rel="stylesheet" href="styles.css?v=202" />
+    <link rel="stylesheet" href="styles.css?v=204" />
     <script src="champion-search.js?v=1" defer></script>
     <script src="app.js?v=39" defer></script>
     <script type="module" src="mixer.js?v=22"></script>
@@ -33,21 +33,17 @@
             </div>
           </div>
           <div class="mixer-record__controls">
-            <div class="mixer-tally mixer-tally--win" role="group" aria-label="승리 횟수">
-              <button class="mixer-tally__add" type="button" data-record="win" data-delta="1" aria-label="승리 1회 추가">
-                <span>승리</span>
-                <strong id="mixerWins" aria-live="polite">0</strong>
-                <b aria-hidden="true">+1</b>
-              </button>
-              <button class="mixer-tally__undo" type="button" data-record="win" data-delta="-1" aria-label="승리 1회 줄이기">−1</button>
+            <div class="score-control score-control--win" role="group" aria-label="승리 횟수">
+              <span>승리</span>
+              <button type="button" data-record="win" data-delta="-1" aria-label="승리 1회 줄이기">−</button>
+              <strong id="mixerWins" aria-live="polite">0</strong>
+              <button type="button" data-record="win" data-delta="1" aria-label="승리 1회 추가">+</button>
             </div>
-            <div class="mixer-tally mixer-tally--loss" role="group" aria-label="패배 횟수">
-              <button class="mixer-tally__add" type="button" data-record="loss" data-delta="1" aria-label="패배 1회 추가">
-                <span>패배</span>
-                <strong id="mixerLosses" aria-live="polite">0</strong>
-                <b aria-hidden="true">+1</b>
-              </button>
-              <button class="mixer-tally__undo" type="button" data-record="loss" data-delta="-1" aria-label="패배 1회 줄이기">−1</button>
+            <div class="score-control score-control--loss" role="group" aria-label="패배 횟수">
+              <span>패배</span>
+              <button type="button" data-record="loss" data-delta="-1" aria-label="패배 1회 줄이기">−</button>
+              <strong id="mixerLosses" aria-live="polite">0</strong>
+              <button type="button" data-record="loss" data-delta="1" aria-label="패배 1회 추가">+</button>
             </div>
             <div class="mixer-record__settlement">
               <span>최종 결산</span>
