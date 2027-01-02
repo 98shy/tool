@@ -725,7 +725,23 @@ function updateEditor() {
   byId("pubgFactoryFields").hidden = !isPlacement;
   fields.surrendered.disabled = !isPlacement;
   fields.rank.disabled = !isPlacement || fields.surrendered.checked;
+  // 유형 칸은 접혀 있으므로 고른 유형을 구분 제목 옆에 적어 둔다.
+  const picked = editor.querySelector(".pubg-subtype:not([hidden]) input:checked");
+  const pickedText = picked?.nextElementSibling.textContent ?? "";
+  byId("pubgSubtypeName").textContent = isMulti ? `파전 ${pickedText}` : pickedText;
 }
+
+// 유형 칸은 구분을 누를 때만 아래 항목 위에 펼치고, 고르거나 다른 곳으로 가면 접는다.
+const kindRow = editor.querySelector(".pubg-kind-row");
+const closeSubtype = () => kindRow.classList.remove("is-open");
+kindRow.addEventListener("click", ({ target }) => {
+  if (target.name === "type") kindRow.classList.add("is-open");
+  else if (target.closest(".pubg-subtype") && target.matches("input")) closeSubtype();
+});
+for (const type of ["pointerdown", "focusin"]) {
+  dialog.addEventListener(type, ({ target }) => { if (!kindRow.contains(target)) closeSubtype(); });
+}
+dialog.addEventListener("close", closeSubtype);
 
 async function refresh() {
   const version = ++requestVersion;
